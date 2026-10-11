@@ -1050,6 +1050,21 @@ const mp4소리 = /^(aac|mp3)$/;
 /* 고른 그릇(mp4 · mov)으로 옮길 때 무엇을 그대로 두고 무엇을 다시 만드는가 */
 function 변환계획(속, 그릇) {
   const v = 속.vcodec, a = 속.acodec;
+  /* PPT 용 — 프리미어는 여는데 파워포인트가 못 올리는 영상이 있다 (HEVC · ProRes ·
+     10bit · 4:4:4 등). 무엇이 걸렸는지 가리지 않고 그림을 늘 다시 만든다.
+     H.264 8bit 4:2:0 + AAC 가 든 mp4 는 파워포인트가 가장 탈 없이 받는다.
+     4:2:0 은 가로·세로가 짝수여야 해서 홀수면 한 줄을 잘라 낸다. */
+  if (그릇 === "ppt") {
+    const 소리그대로 = !a || a === "aac";
+    return {
+      ext: ".mp4", 끝: "_PPT용", remux: false,
+      그림: ["-c:v", "libx264", "-preset", "fast", "-crf", "15", "-profile:v", "high",
+             "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"],
+      소리: !a ? [] : 소리그대로 ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "320k"],
+      video: "H.264 8bit (새로 인코딩)",
+      audio: !a ? "" : 소리그대로 ? "그대로" : "AAC 320k",
+    };
+  }
   if (그릇 === "mp4") {
     const 그림그대로 = mp4그림.test(v), 소리그대로 = !a || mp4소리.test(a);
     return {
@@ -1073,6 +1088,9 @@ function 변환계획(속, 그릇) {
     audio: !a ? "" : 소리그대로 ? "그대로" : "WAV (무압축)",
   };
 }
+/* 사본이 놓일 자리 — PPT 용은 [영상_PPT용.mp4] 로, 프리미어용 mp4 와 겹치지 않게 */
+const 사본자리 = (destNoExt, 계획) =>
+  (계획.끝 ? destNoExt.replace(/_프리미어용$/, "") + 계획.끝 : destNoExt) + 계획.ext;
 /* 전에 만들어 둔 사본인가 (원본보다 나중에 만든 것만) */
 function 만들어둔것(dest, src) {
   try {
@@ -1087,10 +1105,11 @@ ipcMain.handle("premiereCheck", async (_e, src, destNoExt) => {
   const 까닭 = 프리미어진단(src, 속);
   /* 그릇마다 무엇이 바뀌는지와, 전에 만들어 둔 것이 있는지 */
   const plans = {};
-  for (const 그릇 of ["mp4", "mov"]) {
+  for (const 그릇 of ["mp4", "mov", "ppt"]) {
     const p = 변환계획(속, 그릇);
+    const 자리 = destNoExt ? 사본자리(destNoExt, p) : "";
     plans[그릇] = { remux: p.remux, video: p.video, audio: p.audio,
-                    existing: destNoExt && 만들어둔것(destNoExt + p.ext, src) ? destNoExt + p.ext : "" };
+                    existing: 자리 && 만들어둔것(자리, src) ? 자리 : "" };
   }
   return { ok: true, need: 까닭.length > 0, reasons: 까닭, plans,
            duration: 속.duration, vcodec: 속.vcodec, acodec: 속.acodec };
@@ -1101,11 +1120,11 @@ ipcMain.handle("premiereMake", async (e, { src, destNoExt, jobId, format }) => {
   const 속 = await 매체속내용(src);
   if (!속 || !속.vcodec) return { ok: false, error: "영상 정보를 읽지 못했습니다" };
 
-  const 계획 = 변환계획(속, format === "mp4" ? "mp4" : "mov");
+  const 계획 = 변환계획(속, format === "mp4" || format === "ppt" ? format : "mov");
   const { ext, 그림, 소리 } = 계획;
 
   /* 이미 만들어 둔 것이 있으면 그대로 쓴다 */
-  const dest = destNoExt + ext;
+  const dest = 사본자리(destNoExt, 계획);
   if (만들어둔것(dest, src)) {
     let size = 0;
     try { size = fs.statSync(dest).size; } catch (x) {}
@@ -1113,7 +1132,7 @@ ipcMain.handle("premiereMake", async (e, { src, destNoExt, jobId, format }) => {
   }
 
   try { fs.mkdirSync(path.dirname(dest), { recursive: true }); } catch (x) {}
-  const tmp = destNoExt + ".만드는중" + ext;
+  const tmp = dest.slice(0, -ext.length) + ".만드는중" + ext;
   const dur = 속.duration || 0;
   return await new Promise((resolve) => {
     const ff = spawn(ffmpegPath(), [
@@ -1244,6 +1263,111 @@ ipcMain.handle("cmpDir", () => {
     }
   } catch (e) {}
   return d;
+});
+/* ---------- 비교 재생에서 보던 모습 그대로 영상 한 편으로 내보내기 ----------
+   items  [{src, off, dur, w, h, snd}]  — 칸 순서대로. off 는 타임라인에서 민 만큼(초)
+   view   side 나란히(cols 칸씩 줄지어) · mix 고르게 섞기 · diff 차이
+   start · dur  타임라인의 어디서부터 얼마만큼
+   ★ 칸 크기는 첫 영상을 따른다. 나머지는 그 칸 안에 비율을 지켜 넣는다 (남는 곳은 검게).
+     전체가 4K(3840×2160)를 넘으면 그 안에 들도록 줄인다.
+   ★ 영상이 아직 시작하지 않았거나 이미 끝난 시점은 검은 화면으로 채운다.
+   ★ 소리는 켜 둔 칸의 것을 모두 섞는다. 깎이지 않게 크기는 그대로 더한다.
+   진행률과 그만두기는 구간 영상과 같은 통로를 쓴다 (clipProgress · clipCancel). */
+ipcMain.handle("cmpExport", async (e, o) => {
+  const { items, view, start, dur, jobId } = o || {};
+  if (!items || !items.length) return { ok: false, error: "내보낼 영상이 없습니다" };
+  if (!(dur > 0)) return { ok: false, error: "구간이 너무 짧습니다" };
+  const n = items.length;
+  const 겹 = view === "mix" || view === "diff";
+  const 열 = 겹 ? 1 : Math.max(1, Math.min(n, o.cols || n)), 줄 = 겹 ? 1 : Math.ceil(n / 열);
+  const 짝수 = (v) => Math.max(2, Math.round(v / 2) * 2);
+  let W = items[0].w || 1920, H = items[0].h || 1080;
+  const 줄임 = Math.min(1, 3840 / (W * 열), 2160 / (H * 줄));
+  W = 짝수(W * 줄임); H = 짝수(H * 줄임);
+  const F = o.fps > 0 ? +(+o.fps).toFixed(3) : 30;
+
+  const 입력 = [], 그래프 = [], 소리 = [];
+  for (let i = 0; i < n; i++) {
+    const it = items[i];
+    const 앞 = Math.max(0, start - it.off);        // 이 영상의 어디서부터 쓰는가
+    const 늦게 = Math.max(0, it.off - start);       // 몇 초 뒤에 나오는가
+    const 있다 = 앞 < it.dur - 0.02 && 늦게 < dur;
+    if (있다) 입력.push("-ss", 앞.toFixed(4), "-i", it.src);
+    else 입력.push("-f", "lavfi", "-t", String(dur), "-i", `color=c=black:s=${W}x${H}:r=${F}`);
+    그래프.push(`[${i}:v:0]fps=${F},scale=${W}:${H}:force_original_aspect_ratio=decrease,` +
+      `pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,` +
+      `tpad=start_duration=${늦게.toFixed(4)}:stop_duration=${Math.ceil(dur) + 1}:color=black` +
+      /* 차이는 색(RGB)끼리 빼야 한다 — YUV 로 빼면 색 성분이 엉뚱하게 뜬다 */
+      (view === "diff" ? ",format=gbrp" : "") + `[v${i}]`);
+    if (있다 && it.snd) {
+      const 속 = await 매체속내용(it.src);
+      if (속 && 속.acodec) {
+        그래프.push(`[${i}:a:0]aresample=48000,aformat=channel_layouts=stereo,` +
+          `adelay=${Math.round(늦게 * 1000)}:all=1[a${i}]`);
+        소리.push(`[a${i}]`);
+      }
+    }
+  }
+  const 칸들 = items.map((_, i) => `[v${i}]`);
+  if (n === 1) 그래프.push(`[v0]format=yuv420p[vout]`);
+  else if (view === "mix") 그래프.push(`${칸들.join("")}mix=inputs=${n},format=yuv420p[vout]`);
+  else if (view === "diff") {
+    let 앞것 = "[v0]";
+    for (let i = 1; i < n; i++) {
+      그래프.push(`${앞것}[v${i}]blend=all_mode=difference[d${i}]`);
+      앞것 = `[d${i}]`;
+    }
+    그래프.push(`${앞것}format=yuv420p[vout]`);
+  } else {
+    const 자리 = items.map((_, i) => `${(i % 열) * W}_${Math.floor(i / 열) * H}`).join("|");
+    그래프.push(`${칸들.join("")}xstack=inputs=${n}:layout=${자리}:fill=black,format=yuv420p[vout]`);
+  }
+  if (소리.length > 1)
+    그래프.push(`${소리.join("")}amix=inputs=${소리.length}:normalize=0:duration=longest[aout]`);
+  const 소리줄 = 소리.length > 1 ? "[aout]" : 소리[0];
+
+  const dest = 빈자리(String(o.dest || ""));
+  const ext = path.extname(dest) || ".mp4";
+  const tmp = dest.slice(0, dest.length - ext.length) + ".만드는중" + ext;
+  return await new Promise((resolve) => {
+    const ff = spawn(ffmpegPath(), [
+      "-v", "info", "-hide_banner", "-y", ...입력,
+      "-filter_complex", 그래프.join(";"),
+      "-map", "[vout]", ...(소리줄 ? ["-map", 소리줄] : ["-an"]),
+      "-t", String(dur),
+      "-c:v", "libx264", "-preset", "fast", "-crf", "15", "-pix_fmt", "yuv420p",
+      ...(소리줄 ? ["-c:a", "aac", "-b:a", "256k"] : []),
+      "-movflags", "+faststart", tmp,
+    ], { windowsHide: true });
+    let err = "", killed = false;
+    CLIP.set(jobId, () => { killed = true; try { ff.kill("SIGKILL"); } catch (x) {} });
+    ff.stderr.on("data", (d) => {
+      const t = d.toString();
+      const ts = t.match(/time=(\d+):(\d\d):(\d\d(?:\.\d+)?)/g);
+      if (ts) {
+        const l = ts[ts.length - 1].match(/time=(\d+):(\d\d):(\d\d(?:\.\d+)?)/);
+        const at = (+l[1]) * 3600 + (+l[2]) * 60 + parseFloat(l[3]);
+        e.sender.send("clipProgress", { jobId, percent: Math.max(0, Math.min(100, at / dur * 100)) });
+      }
+      err = (err + t).slice(-4000);
+    });
+    ff.on("error", (x) => {
+      CLIP.delete(jobId);
+      resolve({ ok: false, error: "ffmpeg 를 실행하지 못했습니다: " + x.message });
+    });
+    ff.on("close", (code) => {
+      CLIP.delete(jobId);
+      if (killed || code !== 0) {
+        try { fs.rmSync(tmp, { force: true }); } catch (x) {}
+        return resolve(killed ? { ok: false, aborted: true } : { ok: false, error: readErr(err, null) });
+      }
+      try { fs.renameSync(tmp, dest); }
+      catch (x) { return resolve({ ok: false, error: String(x.message || x) }); }
+      let size = 0;
+      try { size = fs.statSync(dest).size; } catch (x) {}
+      resolve({ ok: true, path: dest, size, width: W * 열, height: H * 줄 });
+    });
+  });
 });
 /* 탐색기에서 복사(Ctrl+C)한 파일의 위치.
    화면 쪽 붙여넣기가 파일 위치를 알려주지 않을 때 여기서 읽는다 (윈도우 전용). */

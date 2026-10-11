@@ -9,6 +9,7 @@
      ③ mkv 속 H.264+AAC 는 다시 만들지 않고 그릇만 mp4 로 바꾸는가
      ④ webm 속 VP9+opus 는 ProRes 422 HQ + PCM 이 든 mov 로 바뀌는가
      ⑥ 같은 webm 을 MP4 로 고르면 H.264 + AAC mp4 로 바뀌는가
+     ⑦ 프리미어가 여는 영상(H.264 10bit)도 PPT용을 고르면 H.264 8bit mp4 로 새로 만드는가
      ⑤ 길이가 그대로인가 · 한 번 만든 것은 다시 쓰는가
 
    쓰는 법:  npm run test:premiere
@@ -57,7 +58,7 @@ function 속내용(f) {
   const a = t.match(/Stream #\d+:\d+.*: Audio: (\w+)/);
   return {
     duration: dur ? (+dur[1]) * 3600 + (+dur[2]) * 60 + parseFloat(dur[3]) : 0,
-    video: v ? v[1] : "", audio: a ? a[1] : "",
+    video: v ? v[1] : "", audio: a ? a[1] : "", raw: t,
   };
 }
 
@@ -67,6 +68,9 @@ app.whenReady().then(async () => {
     const 보통 = 만들기("보통.mp4", H264, AAC);
     const 엠케이 = 만들기("그릇만.mkv", H264, AAC);
     const 웹엠 = 만들기("유튜브식.webm", VP9, OPUS);
+    /* 프리미어는 여는데 PPT 는 못 올리는 것 — H.264 10bit, 세로가 홀수 */
+    const 십비트 = 만들기("십비트.mp4",
+      ["-c:v", "libx264", "-pix_fmt", "yuv444p10le", "-vf", "crop=320:179"], AAC);
     const 저장 = path.join(시험방.저장, "프리미어결과");
     fs.rmSync(저장, { recursive: true, force: true });
     fs.mkdirSync(저장, { recursive: true });
@@ -88,6 +92,10 @@ app.whenReady().then(async () => {
         destNoExt:${JSON.stringify(칸)}+"웹엠_프리미어용", jobId:"p3", format:"mov"}, ()=>{});
       out.웹엠mp4 = await CG.premiereMake({src:${JSON.stringify(슬래시(웹엠))},
         destNoExt:${JSON.stringify(칸)}+"웹엠_프리미어용", jobId:"p4", format:"mp4"}, ()=>{});
+      out.피피티 = await CG.premiereMake({src:${JSON.stringify(슬래시(십비트))},
+        destNoExt:${JSON.stringify(칸)}+"십비트_프리미어용", jobId:"p5", format:"ppt"}, ()=>{});
+      out.피피티진단 = await CG.premiereCheck(${JSON.stringify(슬래시(십비트))},
+        ${JSON.stringify(칸)}+"십비트_프리미어용");
       return out;
     })()`, true);
 
@@ -132,11 +140,24 @@ app.whenReady().then(async () => {
     }
     if (!r.웹엠진단 || !r.웹엠진단.plans || r.웹엠진단.plans.mov.video !== "ProRes 422 HQ")
       f.push("[webm] 변환 전 안내에 MOV 가 무엇으로 바뀌는지 나오지 않는다");
+    /* ⑦ */
+    if (!r.피피티 || !r.피피티.ok) f.push(`[PPT용] 만들지 못했다 — ${(r.피피티 && r.피피티.error) || ""}`);
+    else {
+      const p = 속내용(r.피피티.path);
+      if (path.basename(r.피피티.path) !== "십비트_PPT용.mp4") f.push(`[PPT용] 이름이 ${path.basename(r.피피티.path)} 다`);
+      if (r.피피티.remux) f.push("[PPT용] 그림을 새로 만들지 않고 그릇만 바꿨다");
+      if (p.video !== "h264" || p.audio !== "aac") f.push(`[PPT용] 속이 ${p.video}+${p.audio} 다`);
+      if (!/yuv420p\(|yuv420p,/.test(p.raw)) f.push("[PPT용] 그림이 8bit 4:2:0 이 아니다");
+      if (!/320x178/.test(p.raw)) f.push("[PPT용] 홀수 세로를 짝수로 맞추지 않았다");
+      if (Math.abs(p.duration - 4) > 0.3) f.push(`[PPT용] 길이가 ${p.duration.toFixed(2)}초다`);
+    }
+    if (!r.피피티진단 || !r.피피티진단.ok || r.피피티진단.need) f.push("[PPT용] 프리미어가 여는 영상인데 바꿔야 한다고 답했다");
+    else if (!r.피피티진단.plans.ppt || !r.피피티진단.plans.ppt.existing) f.push("[PPT용] 만들어 둔 사본을 알아보지 못했다");
     /* ⑤ */
     if (!r.또 || !r.또.ok || !r.또.reused) f.push("[webm] 한 번 만든 사본을 다시 쓰지 않고 또 만들었다");
 
     console.log("");
-    for (const k of ["음원", "엠케이", "웹엠", "웹엠mp4"]) {
+    for (const k of ["음원", "엠케이", "웹엠", "웹엠mp4", "피피티"]) {
       const x = r[k];
       const p = x && x.ok ? 속내용(x.path) : null;
       console.log(`${k.padEnd(4)} ${x && x.ok ? path.basename(x.path) : "실패"}`

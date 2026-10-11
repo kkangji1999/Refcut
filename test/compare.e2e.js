@@ -148,6 +148,90 @@ app.whenReady().then(async () => {
      넷.바뀐이름 === "C.mp4" && Math.abs(넷.물려받음 - 1) < 0.001, 넷.바뀐이름 + " · " + 넷.물려받음 + "초");
   ok("영상마다 제 초당 장수를 읽는다", 넷.장수.includes(24) && 넷.장수.includes(30), 넷.장수.join(","));
 
+  /* ---- 5-1) 겹쳐 보기 · 차이 · 소리 ---- */
+  const 겹 = await js("(async()=>{ const 칸=()=>[...document.querySelectorAll('#cmpStage .cmpPane')];" +
+    " const 자리=()=>칸().map(p=>{ const r=p.getBoundingClientRect(); return [r.left,r.top,r.width,r.height].map(Math.round).join(','); });" +
+    " const r={}; CMP.view('mix'); await new Promise(r=>setTimeout(r,200));" +
+    " r.포갬=new Set(자리()).size===1; r.옅기=CMP.C.items.map(x=>+getComputedStyle(x.v).opacity);" +
+    " CMP.view('diff'); await new Promise(r=>setTimeout(r,200));" +
+    " r.섞기=CMP.C.items.map(x=>getComputedStyle(x.v).mixBlendMode); r.차이옅기=CMP.C.items.map(x=>+getComputedStyle(x.v).opacity);" +
+    " CMP.view('side'); await new Promise(r=>setTimeout(r,200)); r.다시=new Set(자리()).size;" +
+    " const [a,b]=CMP.C.items; r.처음=CMP.C.items.map(x=>x.snd);" +
+    " CMP.sound(b); r.둘다=[!a.v.muted,!b.v.muted];" +
+    " r.단추=[a,b].map(x=>x.pane.querySelector('.au').textContent);" +
+    " r.단추보임=[a,b].every(x=>x.pane.querySelector('.au').offsetWidth>0);" +
+    " CMP.sound(a); r.B만=[!a.v.muted,!b.v.muted]; r.꺼진단추=a.pane.querySelector('.au').textContent;" +
+    " CMP.sound(a); CMP.sound(b); return r; })()");
+  console.log("\n=== 겹쳐 보기 · 소리 ===");
+  ok("겹쳐 보기는 모든 칸을 한자리에 포갠다", 겹.포갬);
+  ok("둘째 칸은 50% 로 얹힌다", Math.abs(겹.옅기[0] - 1) < 0.01 && Math.abs(겹.옅기[1] - 0.5) < 0.01,
+     겹.옅기.map((x) => x.toFixed(2)).join(","));
+  ok("차이 보기는 위 칸을 difference 로 섞는다",
+     겹.섞기[0] === "normal" && 겹.섞기.slice(1).every((x) => x === "difference") && 겹.차이옅기.every((x) => x === 1),
+     겹.섞기.join(","));
+  ok("나란히로 돌아오면 칸이 다시 흩어진다", 겹.다시 === 4, 겹.다시 + "자리");
+  ok("처음에는 첫 영상만 소리가 켜져 있다", 겹.처음[0] === true && 겹.처음.slice(1).every((x) => !x), 겹.처음.join(","));
+  ok("소리를 양쪽 다 켤 수 있다", 겹.둘다[0] && 겹.둘다[1]);
+  ok("소리 단추가 마우스를 올리지 않아도 보이고 켜짐을 적는다",
+     겹.단추보임 && 겹.단추.every((t) => /🔊 소리 켜짐/.test(t)), 겹.단추.join(" / "));
+  ok("한쪽만 끌 수 있고 단추가 꺼짐으로 바뀐다", !겹.B만[0] && 겹.B만[1] && /🔇 소리 꺼짐/.test(겹.꺼진단추), 겹.꺼진단추);
+
+  /* ---- 5-2) Tab 영상 정보 · 보기 단추 ---- */
+  await 누르기("Tab"); await 쉼(1500);
+  const 정보 = await js("(()=>{ const d=[...document.querySelectorAll('#cmpStage .cmpDetail')];" +
+    " const r={보임:d.filter(x=>x.offsetWidth>0).length, 글:d[0].textContent};" +
+    " document.querySelector('#cmpView [data-v=diff]').click(); r.차이=CMP.C.view;" +
+    " r.켜진단추=[...document.querySelectorAll('#cmpView .on')].map(b=>b.dataset.v).join(',');" +
+    " document.querySelector('#cmpView [data-v=side]').click(); r.나란히=CMP.C.view; return r; })()");
+  await 누르기("Tab");
+  const 정보닫힘 = await js("[...document.querySelectorAll('#cmpStage .cmpDetail')].filter(x=>x.offsetWidth>0).length");
+  console.log("\n=== 영상 정보 · 보기 단추 ===");
+  ok("Tab 을 누르면 칸마다 영상 정보가 뜬다", 정보.보임 === 4, 정보.보임 + "칸");
+  ok("정보에 해상도와 코덱이 적힌다", /640×360/.test(정보.글) && /h264/.test(정보.글), 정보.글.slice(0, 90));
+  ok("Tab 을 다시 누르면 닫힌다", 정보닫힘 === 0);
+  ok("[차이] 단추로 곧바로 차이 보기가 된다", 정보.차이 === "diff" && 정보.켜진단추 === "diff" && 정보.나란히 === "side");
+
+  /* ---- 5-3) 영상으로 내보내기 ---- */
+  const 낼곳 = path.join(OUT, "내보내기");
+  fs.rmSync(낼곳, { recursive: true, force: true });
+  const 냄 = await js("(async()=>{ const 곳=" + JSON.stringify(낼곳.split(path.sep).join("/")) + ";" +
+    " while(CMP.C.items.length>2) CMP.remove(CMP.C.items[2]);" +
+    " CMP.setOff(CMP.C.items[1],1); CMP.C.inP=1.5; CMP.C.outP=3.5;" +
+    " const r={}; r.구간=await CMP.exportNow({name:'겹침 구간', dir:곳, range:true, view:'mix'});" +
+    " r.전체=await CMP.exportNow({name:'나란히:전체', dir:곳, range:false, view:'side'});" +
+    " r.차이=await CMP.exportNow({name:'차이', dir:곳, range:true, view:'diff'});" +
+    " r.길이=CMP.total(); CMP.C.inP=CMP.C.outP=null; return r; })()");
+  const 속 = (f) => {
+    let t = "";
+    try { execFileSync(FF, ["-hide_banner", "-i", f], { stdio: ["ignore", "ignore", "pipe"] }); }
+    catch (x) { t = String(x.stderr || ""); }
+    const d = t.match(/Duration:\s*(\d+):(\d\d):(\d\d(?:\.\d+)?)/), s = t.match(/Video:.*?(\d{2,5})x(\d{2,5})/);
+    return { 길이: d ? (+d[1]) * 3600 + (+d[2]) * 60 + parseFloat(d[3]) : 0,
+             크기: s ? s[1] + "x" + s[2] : "", 소리: /Audio:/.test(t) };
+  };
+  console.log("\n=== 내보내기 ===");
+  for (const [이름, 길이, 크기, 파일] of [["구간", 2, "640x360", "겹침 구간.mp4"],
+       ["전체", 냄.길이, "1280x360", "나란히_전체.mp4"], ["차이", 2, "640x360", "차이.mp4"]]) {
+    const r = 냄[이름];
+    if (!r || !r.ok) { ok(이름 + " 내보내기", false, (r && r.error) || "응답 없음"); continue; }
+    const p = 속(r.path);
+    ok(이름 + " — 정한 이름으로, 그 길이와 크기로 나온다",
+       path.basename(r.path) === 파일 && Math.abs(p.길이 - 길이) < 0.2 && p.크기 === 크기 && p.소리,
+       path.basename(r.path) + " · " + p.길이.toFixed(2) + "초 · " + p.크기 + (p.소리 ? " · 소리" : " · 소리 없음"));
+  }
+
+  /* ---- 5-4) 추출 기록 · 즐겨찾기에서 보내기 ---- */
+  const 보냄 = await js("(async()=>{ while(CMP.C.items.length) CMP.remove(CMP.C.items[0]); CMP.close();" +
+    " await sendToCompare([{path:" + JSON.stringify(A) + ",name:'가'},{path:" + JSON.stringify(A) + "}," +
+    "{path:" + JSON.stringify(B) + "},{path:" + JSON.stringify(path.join(OUT, "없는파일.mp4")) + "}]);" + 준비 +
+    " const r={켜짐:document.getElementById('cmp').classList.contains('on'), 칸:CMP.C.items.length," +
+    "  이름:CMP.C.items.map(x=>x.name).join(','), 상태:CMP.C.items.map(x=>x.state).join(',')};" +
+    " await sendToCompare([{path:" + JSON.stringify(B) + "}]); r.또=CMP.C.items.length; return r; })()");
+  console.log("\n=== 비교 재생으로 보내기 ===");
+  ok("보내면 비교 재생이 열리고 영상이 올라간다", 보냄.켜짐 && 보냄.상태 === "ready,ready", 보냄.상태);
+  ok("같은 영상은 한 번만, 없는 파일은 빼고 올린다", 보냄.칸 === 2 && 보냄.이름 === "가,B.mp4", 보냄.이름);
+  ok("이미 올라간 영상은 또 넣지 않는다", 보냄.또 === 2);
+
   /* ---- 6) 닫기 ---- */
   await 누르기("Escape");
   const 닫힘 = await js("!document.getElementById('cmp').classList.contains('on')");

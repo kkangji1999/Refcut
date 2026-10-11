@@ -10,10 +10,15 @@
                    (다른 막대의 앞뒤 · 재생 머리에 달라붙는다, Alt 를 누르면 안 붙는다)
      보는 법     · 한 칸에서 휠로 확대하면 모든 칸이 같은 자리를 함께 확대한다
                  · 1~4 로 한 칸만 크게 — 같은 자리에서 A/B 를 번갈아 볼 때 쓴다
+                 · 위쪽 단추나 V 로 나란히 → 겹쳐 보기(고르게 섞기) → 차이(같은 곳은 까맣게)
+                 · Tab 으로 칸마다 영상 정보 (해상도 · 길이 · 코덱 · 소리)
+     내보내는 법 · ⬇ 내보내기(E) — 이름과 폴더를 정하고, 전체나 잡아둔 구간을
+                   지금 보는 모습(나란히 · 겹쳐 보기 · 차이) 그대로 영상 한 편으로 뽑는다
+     듣는 법     · 소리는 칸마다 따로 켜고 끈다 — 둘 다 켜 놓고 함께 들을 수도 있다
 
    ★ 재생을 어떻게 맞추는가.
      영상마다 따로 재생시키면 몇 초 만에 한두 장씩 어긋난다. 그래서 소리가
-     나는 영상 하나를 '기준' 으로 삼아 그 시각을 타임라인의 시각으로 쓰고,
+     나는 영상 하나(여럿이면 앞의 것)를 '기준' 으로 삼아 그 시각을 타임라인의 시각으로 쓰고,
      나머지는 매 화면마다 그 시각과 견주어 조금 빠르게·느리게 따라붙게 한다.
      많이 벌어졌을 때만(0.12초) 그 자리로 건너뛴다.
      멈춰 있을 때는 모든 영상을 '그 장의 한가운데' 로 정확히 옮긴다.
@@ -37,10 +42,11 @@ const css=`
 #cmp.on{display:flex}
 .cmpTop{display:flex; align-items:baseline; gap:12px; padding:13px 20px 11px;
   border-bottom:1px solid var(--border); flex-shrink:0}
-.cmpTitle{font-size:17px; font-weight:700}
+.cmpTitle{font-size:17px; font-weight:700; white-space:nowrap; flex-shrink:0}
 .cmpTitle::first-letter{color:#5eb8ff}
-.cmpSub{font-size:12px; color:var(--muted)}
-.cmpTopBtns{margin-left:auto; display:flex; gap:6px}
+.cmpSub{font-size:12px; color:var(--muted); flex:1; min-width:0; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis}
+.cmpTopBtns{margin-left:auto; display:flex; gap:6px; flex-shrink:0}
 .cmpStage{flex:1; min-height:0; display:grid; gap:3px; padding:3px; background:#000; position:relative}
 .cmpPane{position:relative; overflow:hidden; background:#07080a; min-width:0; min-height:0;
   outline:1px solid #1d2129; cursor:default}
@@ -63,12 +69,72 @@ const css=`
 .cmpInfo b{color:#fff; font-size:12.5px; font-weight:600}
 .cmpPaneBtns{position:absolute; left:8px; bottom:8px; display:flex; gap:5px; z-index:3; opacity:0;
   transition:opacity .12s}
-.cmpPane:hover .cmpPaneBtns,.cmpPane.aud .cmpPaneBtns{opacity:1}
+.cmpPaneBtns{opacity:1}
 .cmpPaneBtns button{background:rgba(0,0,0,.66); border:1px solid #3a4150; color:#c9cfdb;
   border-radius:6px; padding:4px 8px; font-size:11px; font-family:inherit; cursor:pointer}
 .cmpPaneBtns button:hover{color:#fff; border-color:#5c6478}
-.cmpPane:not(:hover) .cmpPaneBtns button:not(.on){display:none}
-.cmpPaneBtns button.on{color:var(--c); border-color:var(--c)}
+.cmpPane:not(:hover) .cmpPaneBtns button:not(.au){display:none}
+/* ★ 소리 단추는 늘 보인다 — 마우스를 올려야만 나타나서 어디서 켜고 끄는지 찾기 어려웠다.
+   켜진 것은 그 칸의 색으로 빛나게, 꺼진 것은 붉게 — 멀리서도 한눈에 갈린다.
+   (바탕을 칸 색으로 칠하면 회색인 🔊 그림이 묻혀서, 바탕은 어둡게 둔다) */
+.cmpPaneBtns button.au{font-size:12.5px; font-weight:700; padding:5px 11px; background:rgba(0,0,0,.78)}
+.cmpPaneBtns button.au.on{color:var(--c); border-color:var(--c); box-shadow:0 0 0 1px var(--c), 0 0 12px color-mix(in srgb, var(--c) 45%, transparent)}
+.cmpPaneBtns button.au:not(.on){color:#ff9a9a; border-color:#7a3b3b}
+/* ---- 겹쳐 보기 · 차이 — 모든 칸을 한자리에 포갠다 (이름표는 줄줄이 내려 적는다) ---- */
+.cmpStage.ov:not(.solo) .cmpPane{grid-area:1/1; outline:none}
+.cmpStage.ov:not(.solo) .cmpPane:not(:first-child),
+.cmpStage.ov:not(.solo) .cmpPane:not(:first-child) video{background:transparent}
+.cmpStage.ov:not(.solo) .cmpPane.out video{opacity:0 !important}
+.cmpStage.ov:not(.solo) .cmpOutNote{display:none !important}
+.cmpStage.ov:not(.solo) .cmpTag{top:calc(8px + var(--i)*32px)}
+.cmpStage.ov:not(.solo) .cmpInfo{top:calc(8px + var(--i)*48px)}
+.cmpStage.ov:not(.solo) .cmpPaneBtns{bottom:calc(8px + var(--i)*36px)}
+.cmpStage.ov:not(.solo) .cmpPaneBtns button:not(.au){display:none}
+.cmpStage.ov:not(.solo) .cmpMsg{inset:auto 0 calc(var(--i)*40px) auto; padding:8px 14px;
+  flex-direction:row; border-radius:8px 0 0 8px}
+.cmpStage.ov:not(.solo) .cmpMsgBar{width:120px}
+.cmpStageWrap{position:relative; flex:1; min-height:0; display:flex}
+/* 보는 방식 — 단추 셋을 한 줄로 붙여 지금 것이 무엇인지 늘 보이게 한다 */
+.cmpSeg{display:inline-flex}
+.cmpSeg .mini{border-radius:0; margin-left:-1px}
+.cmpSeg .mini:first-child{border-radius:7px 0 0 7px; margin-left:0}
+.cmpSeg .mini:last-child{border-radius:0 7px 7px 0}
+.cmpSeg .mini.on{background:var(--accent); border-color:var(--accent); color:#111; font-weight:700}
+.cmpTopBtns>.mini.on{border-color:var(--accent); color:var(--accent)}
+.cmpTopBtns>.mini.go{border-color:#3d7a5c; color:#8fe3b5}
+/* 영상 정보 (Tab) — 칸마다 오른쪽 위, 시각 표시 아래에 */
+.cmpDetail{position:absolute; right:8px; top:58px; z-index:2; pointer-events:none;
+  display:grid; grid-template-columns:auto auto; gap:3px 12px; max-width:min(330px,90%);
+  background:rgba(8,10,14,.92); border:1px solid color-mix(in srgb, var(--c) 55%, #2a2f3a);
+  border-radius:8px; padding:9px 12px; font-size:11.5px; line-height:1.45}
+.cmpDetail span{color:#8a94a8; white-space:nowrap}
+.cmpDetail b{color:#e8eaf0; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.cmpStage.ov:not(.solo) .cmpDetail{top:210px; right:calc(8px + var(--i)*250px); max-width:240px}
+/* 내보내는 동안 — 화면 위쪽 가운데에 얼마나 됐는지 */
+.cmpExBar{position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:6; display:none;
+  align-items:center; gap:12px; background:rgba(12,14,18,.94); border:1px solid #3d7a5c;
+  border-radius:10px; padding:9px 14px; font-size:12.5px; color:#dfe3ec; white-space:nowrap;
+  box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.cmpExBar.on{display:flex}
+.cmpExBar .cmpMsgBar{width:180px}
+.cmpExBar .cmpMsgBar i{background:#6ee7b7}
+.cmpExForm{display:grid; grid-template-columns:auto 1fr; gap:10px 12px; align-items:center;
+  text-align:left; font-size:12.5px; margin-top:4px}
+.cmpExForm>span{color:var(--muted); white-space:nowrap}
+.cmpExForm .row.nw{flex-wrap:nowrap}
+.cmpExForm input[type=text]{flex:1; min-width:0; box-sizing:border-box; background:#0b0f15; color:var(--fg);
+  border:1px solid var(--border); border-radius:7px; padding:7px 9px; font-size:12.5px; font-family:inherit}
+.cmpExForm .row{display:flex; gap:8px; align-items:center; min-width:0; flex-wrap:wrap}
+.cmpExForm .dir{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  color:#c9cfdb; direction:rtl; text-align:left}
+.cmpExForm label{display:inline-flex; gap:5px; align-items:center; cursor:pointer; white-space:nowrap}
+.cmpExForm label.dim{opacity:.45; cursor:default}
+.cmpExForm small{grid-column:2; color:#6b7385; font-size:11px; margin-top:-6px}
+
+.cmpViewNote{position:absolute; left:50%; bottom:10px; transform:translateX(-50%); z-index:4;
+  background:rgba(0,0,0,.7); border-radius:99px; padding:4px 14px; font-size:11.5px; color:#c9cfdb;
+  pointer-events:none; display:none; white-space:nowrap}
+.cmpStage.ov:not(.solo) ~ .cmpViewNote{display:block}
 .cmpMsg{position:absolute; inset:0; display:none; flex-direction:column; align-items:center;
   justify-content:center; gap:10px; text-align:center; padding:20px; z-index:1;
   font-size:13px; color:#c9cfdb; background:rgba(7,8,10,.86); line-height:1.6; white-space:pre-line}
@@ -99,6 +165,7 @@ const css=`
   font-family:inherit; cursor:pointer; white-space:nowrap}
 .cmpBar .cb:hover{border-color:#5c6478}
 .cmpBar .cb.on{border-color:var(--accent); color:var(--accent)}
+.cmpBar .cb.off{border-color:#7a3b3b; color:#ff9a9a}
 .cmpBar .cb.play{min-width:46px; background:var(--accent); color:#111; border-color:var(--accent); font-weight:700}
 .cmpBar select.cb{padding:0 5px}
 .cmpBar .gap{width:1px; height:20px; background:var(--border); margin:0 5px}
@@ -126,6 +193,8 @@ const css=`
   padding:2px 5px; font-size:11px; font-family:inherit; cursor:pointer; line-height:1.2}
 .cmpTH button:hover{border-color:#3a4150; color:var(--fg)}
 .cmpTH button.on{color:var(--c)}
+.cmpTH button.a{font-size:14px; padding:1px 5px}
+.cmpTH button.a:not(.on){color:#ff9a9a}
 .cmpTLScroll{flex:1; min-width:0; overflow-x:auto; overflow-y:hidden; position:relative}
 .cmpTLInner{position:relative; min-width:100%}
 #cmpRuler{position:sticky; left:0; display:block; height:${눈금높이}px; cursor:ew-resize;
@@ -159,14 +228,27 @@ root.innerHTML=`
     <div class="cmpSub">내 영상의 A · B 버전을 나란히 놓고 함께 재생합니다 — 기록에 남기지 않고 보기만 합니다</div>
     <span class="cmpTopBtns">
       <button class="mini" id="cmpAdd" title="영상 파일 고르기 (끌어다 놓거나 Ctrl+V 로도 됩니다)">＋ 영상 추가</button>
+      <span class="cmpSeg" id="cmpView" title="보는 방식 — V 를 누를 때마다 차례로 바뀝니다">
+        <button class="mini" data-v="side" title="칸을 나란히 놓고 봅니다">◫ 나란히</button>
+        <button class="mini" data-v="mix" title="한자리에 포개어 고르게 섞어 봅니다 (둘이면 50%씩)">◩ 겹쳐 보기</button>
+        <button class="mini" data-v="diff" title="같은 곳은 까맣게 지우고 달라진 곳만 봅니다">◪ 차이</button>
+      </span>
       <button class="mini" id="cmpLayout" title="칸을 어떻게 늘어놓을지"></button>
       <button class="mini" id="cmpZoom" title="확대해 둔 화면을 원래 크기로 (Z)">화면 100%</button>
+      <button class="mini" id="cmpInfoBtn" title="칸마다 영상 정보 보기 — 해상도 · 길이 · 코덱 · 소리 (Tab)">ℹ 정보</button>
+      <button class="mini go" id="cmpExport" title="지금 보는 모습 그대로 영상 한 편으로 내보내기 (E) — 전체 또는 잡아둔 구간">⬇ 내보내기</button>
       <button class="mini" id="cmpHelp" title="단축키 보기">⌨ 단축키</button>
       <button class="mini" id="cmpFull" title="전체화면 (F)">⛶ 전체화면</button>
       <button class="mini" id="cmpClose" title="닫기 (Esc)">✕ 닫기 <span style="opacity:.6">Esc</span></button>
     </span>
   </div>
-  <div class="cmpStage" id="cmpStage"></div>
+  <div class="cmpStageWrap">
+    <div class="cmpStage" id="cmpStage"></div>
+    <div class="cmpViewNote" id="cmpViewNote"></div>
+    <div class="cmpExBar" id="cmpExBar"><span id="cmpExTxt"></span>
+      <div class="cmpMsgBar"><i id="cmpExFill"></i></div>
+      <button class="mini" id="cmpExStop">그만두기</button></div>
+  </div>
   <div class="cmpBar">
     <button class="cb" id="cmpHome" title="맨 앞으로 (Home)">⏮</button>
     <button class="cb" id="cmpPrev" title="한 장 뒤로 (←)">◀</button>
@@ -183,7 +265,7 @@ root.innerHTML=`
     <button class="cb" id="cmpClr" title="구간 지우기 (X)">구간 해제</button>
     <span id="cmpRangeTxt"></span>
     <span class="sp"></span>
-    <button class="cb" id="cmpMute" title="소리 끄기 / 켜기 (M)">🔊</button>
+    <button class="cb" id="cmpMute" title="전체 소리 끄기 / 켜기 (M) — 칸마다 따로 켜고 끄려면 칸의 소리 단추를 누릅니다">🔊 소리 켜짐</button>
     <input type="range" id="cmpVol" min="0" max="1" step="0.01" value="1" title="소리 크기">
   </div>
   <div class="cmpTL">
@@ -204,10 +286,13 @@ $("cmpRate").value="1";
 
 /* ------------------------------ 상태 ------------------------------ */
 const C={ items:[], T:0, playing:false, rate:1, loop:false, inP:null, outP:null,
-  pxs:60, sel:null, audio:null, solo:null, muted:false, vol:1,
-  layout:"auto", z:{s:1,x:0,y:0}, seq:0, restored:false };
+  pxs:60, sel:null, solo:null, muted:false, vol:1,
+  layout:"auto", view:"side", info:false, z:{s:1,x:0,y:0}, seq:0, restored:false };
 const 켜짐=()=>root.classList.contains("on");
 const 준비된=()=>C.items.filter(it=>it.state==="ready");
+/* 보는 방식 — 나란히 · 겹쳐 보기(고르게 섞는다) · 차이(같은 곳은 까맣게 사라진다) */
+const 보기이름={side:"나란히", mix:"겹쳐 보기", diff:"차이"};
+const 겹침=()=>C.view!=="side" && !C.solo;
 const total=()=>준비된().reduce((m,it)=>Math.max(m,it.off+it.dur),0);
 /* 타임라인의 한 장 — 고른 영상의 초당 장수를 따른다 */
 const fpsM=()=>{ const it=(C.sel&&C.sel.state==="ready")?C.sel:준비된()[0]; return (it&&it.fps)||30; };
@@ -233,15 +318,16 @@ function 밀림글(it){
 /* ------------------------------ 영상 한 칸 ------------------------------ */
 function 새칸(name){
   const it={ id:++C.seq, name:name||"영상", path:null, url:null, blob:null, off:0, dur:0, fps:30,
-    w:0, h:0, state:"busy", msg:"여는 중...", pct:null, dead:false, tried:false, pend:null, lastJump:0 };
+    w:0, h:0, snd:false, state:"busy", msg:"여는 중...", pct:null, dead:false, tried:false, pend:null, lastJump:0 };
   const pane=document.createElement("div"); pane.className="cmpPane busy";
   pane.innerHTML=`<video playsinline preload="auto"></video>
     <div class="cmpTag"><span class="cmpChip"></span><span class="nm"></span></div>
     <div class="cmpInfo"><b></b><br><span></span></div>
+    <div class="cmpDetail" style="display:none"></div>
     <div class="cmpOutNote">— 이 시점에는 영상이 없습니다 —</div>
     <div class="cmpMsg"><div class="t"></div><div class="cmpMsgBar"><i></i></div></div>
     <div class="cmpPaneBtns">
-      <button class="au" title="이 영상의 소리를 듣기 (S)">🔊 소리</button>
+      <button class="au" title="이 영상의 소리 켜기 / 끄기 (S) — 여러 칸을 함께 켤 수 있습니다">🔊 소리</button>
       <button class="so" title="이 칸만 크게 보기 (숫자 글쇠)">⛶ 크게</button>
       <button class="rm" title="이 영상 빼기 (Delete)">✕ 빼기</button>
     </div>`;
@@ -278,11 +364,15 @@ function 놓기(it,at){
   if(at && C.items.includes(at)){
     it.off=at.off;
     const i=C.items.indexOf(at);
-    if(C.sel===at) C.sel=it; if(C.audio===at) C.audio=it; if(C.solo===at) C.solo=it;
+    if(C.sel===at) C.sel=it; if(C.solo===at) C.solo=it;
+    it.snd=at.snd;
     치우기(at); C.items[i]=it;
-  }else C.items.push(it);
+  }else{
+    /* 처음 넣은 영상만 소리가 켜진 채로 들어온다 — 나머지는 칸에서 켠다 */
+    if(!C.items.length) it.snd=true;
+    C.items.push(it);
+  }
   if(!C.sel) C.sel=it;
-  if(!C.audio) C.audio=it;
   그리기();
 }
 function 치우기(it){
@@ -298,7 +388,7 @@ function 빼기(it){
   치우기(it);
   C.items=C.items.filter(x=>x!==it);
   if(C.sel===it) C.sel=C.items[0]||null;
-  if(C.audio===it) C.audio=C.items[0]||null;
+  if(it.snd && C.items.length && !C.items.some(x=>x.snd)) C.items[0].snd=true;
   if(C.solo===it) C.solo=null;
   그리기(); seek(Math.min(C.T,total())); 기억();
 }
@@ -324,6 +414,7 @@ async function addPath(p,opt){
   const it=새칸(opt.name||String(p).split(/[\\/]/).pop());
   it.path=p; if(opt.off) it.off=opt.off;
   놓기(it,opt.at);
+  if(typeof opt.snd==="boolean"){ it.snd=opt.snd; 칸칠하기(it); 머리그리기(); }
   await 재서틀기(it,p);
   return it;
 }
@@ -497,8 +588,8 @@ async function 고르기(){
 
 /* ------------------------------ 그리기 ------------------------------ */
 const 배치이름={auto:"자동", row:"가로로", col:"세로로", grid:"격자"};
-function 격자(n){
-  if(C.solo) return [1,1];
+function 격자(n,크게빼고){
+  if(C.solo && !크게빼고) return [1,1];
   if(C.layout==="row") return [Math.max(1,n),1];
   if(C.layout==="col") return [1,Math.max(1,n)];
   if(C.layout==="grid") return n<=1?[1,1]:[2,Math.ceil(n/2)];
@@ -512,6 +603,8 @@ function 그리기(){
   stage.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
   stage.style.gridTemplateRows=`repeat(${rows},minmax(0,1fr))`;
   stage.classList.toggle("solo",!!C.solo);
+  stage.classList.toggle("ov",C.view!=="side");
+  if(겹침()){ stage.style.gridTemplateColumns="minmax(0,1fr)"; stage.style.gridTemplateRows="minmax(0,1fr)"; }
   const 지금=[...stage.children];
   const 바뀜=n ? (지금.length!==n || C.items.some((it,i)=>지금[i]!==it.pane))
                : !stage.querySelector(".cmpEmpty");
@@ -522,7 +615,8 @@ function 그리기(){
       const em=document.createElement("div"); em.className="cmpEmpty";
       em.innerHTML=`<div class="big">비교할 영상을 넣어주세요</div>
         <div>영상 파일을 <b>여기로 끌어다 놓거나</b>, 파일·영상 주소를 복사해 <kbd>Ctrl</kbd>+<kbd>V</kbd><br>
-        한 번에 <b>${MAX}개</b>까지 나란히 놓고 함께 재생합니다</div>
+        유튜브 · 비메오 · 인스타 같은 <b>웹 영상 주소</b>도 그대로 붙여넣으면 받아서 놓습니다<br>
+        한 번에 <b>${MAX}개</b>까지 나란히 놓거나 <b>겹쳐서</b> 함께 재생합니다</div>
         <button class="mini" style="padding:9px 18px; font-size:13px">📂 영상 파일 고르기</button>`;
       em.querySelector("button").onclick=고르기;
       stage.replaceChildren(em);
@@ -530,15 +624,20 @@ function 그리기(){
   }
   C.items.forEach(칸칠하기);
   $("cmpLayout").textContent="배치 · "+배치이름[C.layout];
+  $("cmpLayout").style.display=C.view==="side"?"":"none";
+  $("cmpView").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===C.view));
+  $("cmpViewNote").textContent = C.view==="mix"
+    ? "겹쳐 보기 — 모든 영상을 고르게 섞어 보여줍니다 · V 를 누르면 차이 보기"
+    : "차이 — 같은 곳은 까맣게 사라지고 달라진 곳만 남습니다 · V 를 누르면 나란히";
   $("cmpAdd").style.display=n>=MAX?"none":"";
   머리그리기(); 줄그리기(); 시각칠하기();
 }
 function 칸칠하기(it){
   const i=C.items.indexOf(it), p=it.pane;
   if(i<0) return;
-  p.style.setProperty("--c",색[i]);
+  p.style.setProperty("--c",색[i]); p.style.setProperty("--i",i);
   p.className="cmpPane"+(it.state==="busy"?" busy":"")+(it.state==="err"?" err":"")
-    +(C.sel===it?" sel":"")+(C.solo===it?" solo":"")+(C.audio===it?" aud":"")
+    +(C.sel===it?" sel":"")+(C.solo===it?" solo":"")+(it.snd?" aud":"")
     +(C.z.s>1?" zoomed":"");
   p.querySelector(".cmpChip").textContent=글자[i];
   const nm=p.querySelector(".cmpTag .nm"); nm.textContent=it.name;
@@ -549,10 +648,59 @@ function 칸칠하기(it){
   bar.style.visibility=it.pct==null?"hidden":"visible";
   bar.firstChild.style.width=(it.pct||0)+"%";
   const au=p.querySelector(".au");
-  au.classList.toggle("on",C.audio===it);
-  au.textContent=C.audio===it ? (C.muted?"🔇 소리 꺼짐":"🔊 소리 나는 중") : "🔈 이 소리 듣기";
+  const 난다=it.snd && !C.muted;
+  au.classList.toggle("on",난다);
+  au.textContent=(겹침()?글자[i]+" ":"")+(난다 ? "🔊 소리 켜짐" : it.snd ? "🔇 전체 소리 꺼짐" : "🔇 소리 꺼짐");
   p.querySelector(".so").textContent=C.solo===it?"◫ 나란히":"⛶ 크게";
+  /* 겹쳐 보기 — 위에 얹는 칸일수록 옅게 해서 모두가 같은 몫으로 섞이게 한다 (둘이면 50%씩).
+     차이 — 아래 그림과 다른 만큼만 밝게 남긴다. */
+  it.v.style.opacity = 겹침() && C.view==="mix" && i>0 ? String(1/(i+1)) : "";
+  it.v.style.mixBlendMode = 겹침() && C.view==="diff" && i>0 ? "difference" : "";
   it.v.style.transform=C.z.s>1?`translate(${C.z.x*100}%,${C.z.y*100}%) scale(${C.z.s})`:"";
+  정보칠하기(it);
+}
+/* ------------------------------ 영상 정보 (Tab) ------------------------------
+   해상도 · 길이 · 초당 장수는 넣을 때 이미 재 두었다. 코덱 · 색 형식 · 소리는
+   정보를 처음 켤 때 한 번만 읽어 둔다 (본 화면의 정보창과 같은 것을 읽는다). */
+async function 속읽기(it){
+  if(it.meta || it.metaBusy || !IS_EL || !CG.probeFull) return;
+  const src=it.path||(it.blob?null:it.url); if(!src) return;
+  it.metaBusy=true;
+  let r=null; try{ r=await CG.probeFull(src); }catch(e){}
+  it.metaBusy=false; it.meta=(r&&r.ok)?r:{ok:false};
+  if(!it.dead) 정보칠하기(it);
+}
+function 정보칠하기(it){
+  const box=it.pane.querySelector(".cmpDetail");
+  const 보임=C.info && it.state==="ready";
+  box.style.display=보임?"":"none";
+  if(!보임) return;
+  const m=it.meta, v=(m&&m.video)||{}, a=m&&m.audio, f=(m&&m.format)||{};
+  const 속도=x=>{ x=+x; return (!x||!isFinite(x)) ? "" : x>=1e6 ? (x/1e6).toFixed(2)+" Mbps" : Math.round(x/1000)+" kbps"; };
+  const 나눔=(x,y)=>y?나눔(y,x%y):x, g=it.w&&it.h?나눔(it.w,it.h):1;
+  const 줄=[["파일",it.name],
+    ["해상도", it.w?`${it.w}×${it.h}  (${it.w/g}:${it.h/g})`:"-"],
+    ["길이", `${tc(it.dur,it.fps)}  ·  ${it.dur.toFixed(2)}초`],
+    ["프레임", `${+(+it.fps).toFixed(3)} fps`]];
+  if(!m){
+    const 읽을수있다=IS_EL && CG.probeFull && (it.path||(it.url&&!it.blob));
+    줄.push(["코덱", 읽을수있다?"읽는 중...":"이 영상은 읽을 수 없습니다"]);
+    if(읽을수있다) 속읽기(it);
+  }else if(m.ok){
+    if(+f.size) 줄.push(["용량",(f.size/1048576).toFixed(1)+" MB"]);
+    줄.push(["그릇", f.format_long_name||f.format_name||"-"]);
+    줄.push(["영상 코덱",[v.codec_name, v.profile].filter(Boolean).join(" · ")||"-"]);
+    줄.push(["색 형식",[v.pix_fmt, v.bits_per_raw_sample?v.bits_per_raw_sample+"bit":""].filter(Boolean).join(" · ")||"-"]);
+    줄.push(["영상 속도", 속도(v.bit_rate)||(속도(f.bit_rate)?"≈ "+속도(f.bit_rate):"-")]);
+    줄.push(["소리", a ? [a.codec_name, a.channels?a.channels+"ch":"",
+      a.sample_rate?Math.round(a.sample_rate/1000)+"kHz":"", 속도(a.bit_rate)].filter(Boolean).join("  ") : "없음"]);
+  }else 줄.push(["코덱","읽지 못했습니다"]);
+  box.innerHTML=줄.map(([k,val])=>`<span>${k}</span><b>${escHtml(String(val))}</b>`).join("");
+}
+function 정보(on){
+  C.info = typeof on==="boolean" ? on : !C.info;
+  $("cmpInfoBtn").classList.toggle("on",C.info);
+  C.items.forEach(정보칠하기);
 }
 /* 타임라인 왼쪽 — 영상마다 이름 · 밀어둔 만큼 · 소리 · 빼기 */
 function 머리그리기(){
@@ -570,7 +718,7 @@ function 머리그리기(){
       <button class="l" title="한 장 앞당기기 ( , )  Shift = 10장">◀</button>
       <span class="off${it.off?" moved":""}" title="시작 시점을 민 만큼 — 더블클릭하면 0 으로">${밀림글(it)}</span>
       <button class="r" title="한 장 늦추기 ( . )  Shift = 10장">▶</button>
-      <button class="a${C.audio===it?" on":""}" title="이 영상의 소리 듣기">${C.audio===it?"🔊":"🔈"}</button>
+      <button class="a${it.snd&&!C.muted?" on":""}" title="이 영상의 소리 켜기 / 끄기 — 여러 개를 함께 켤 수 있습니다">${it.snd&&!C.muted?"🔊":"🔇"}</button>
       <button class="x" title="빼기">✕</button>`;
     d.querySelector(".nm").textContent=it.name; d.querySelector(".nm").title=it.name;
     d.onclick=()=>고름(it);
@@ -680,10 +828,11 @@ function 옮기기(it,t){
 }
 function 소리맞추기(){
   for(const it of C.items){
-    it.v.muted=C.muted || C.audio!==it;
+    it.v.muted=C.muted || !it.snd;
     it.v.volume=C.vol;
   }
-  $("cmpMute").textContent=C.muted?"🔇":"🔊";
+  $("cmpMute").textContent=C.muted?"🔇 전체 소리 꺼짐":"🔊 소리 켜짐";
+  $("cmpMute").classList.toggle("off",C.muted);
 }
 function seek(T){
   C.T=clamp(T,0,Math.max(0,total()));
@@ -694,11 +843,11 @@ function seek(T){
   }
   시각칠하기();
 }
-/* 기준 영상 — 소리 나는 영상이 지금 돌고 있으면 그것, 아니면 돌고 있는 아무 영상 */
+/* 기준 영상 — 소리 나는 영상이 지금 돌고 있으면 그것(여럿이면 앞의 것), 아니면 돌고 있는 아무 영상 */
 function 기준(){
   const 도는=it=>it && it.state==="ready" && !it.v.paused && !it.v.seeking && it.v.readyState>=3
     && C.T-it.off>=0 && C.T-it.off<it.dur-0.06;
-  return 도는(C.audio) ? C.audio : 준비된().find(도는)||null;
+  return C.items.find(it=>it.snd && 도는(it)) || 준비된().find(도는) || null;
 }
 function 맞추기(L,now){
   for(const it of 준비된()){
@@ -776,8 +925,15 @@ function 속도옮기기(d){
 /* ------------------------------ 고르기 · 소리 · 크게 ------------------------------ */
 function 고름(it){ if(C.sel===it) return; C.sel=it; C.items.forEach(칸칠하기); 머리그리기(); 줄그리기(); }
 function 소리고르기(it){
-  if(C.audio===it) C.muted=!C.muted; else{ C.audio=it; C.muted=false; }
-  소리맞추기(); C.items.forEach(칸칠하기); 머리그리기();
+  /* 칸마다 따로 켜고 끈다. 전체 소리를 꺼 둔 채로 누르면 '이 칸을 듣겠다' 는 뜻이다. */
+  if(C.muted){ C.muted=false; it.snd=true; } else it.snd=!it.snd;
+  소리맞추기(); C.items.forEach(칸칠하기); 머리그리기(); 기억();
+}
+function 보기바꿈(v){
+  const 순=["side","mix","diff"];
+  C.view = 보기이름[v] ? v : 순[(순.indexOf(C.view)+1)%순.length];
+  그리기(); 기억();
+  toast("보기 · "+보기이름[C.view]);
 }
 function 크게(it){
   C.solo=(C.solo===it)?null:it;
@@ -882,7 +1038,8 @@ stage.addEventListener("wheel",e=>{
 },{passive:false});
 stage.addEventListener("mousedown",e=>{
   const p=e.target.closest(".cmpPane"); if(!p || e.button!==0 || e.target.closest("button")) return;
-  const it=C.items.find(x=>x.pane===p); if(it) 고름(it);
+  /* 겹쳐 놓았을 때는 늘 맨 위 칸이 눌린다 — 고르는 것은 타임라인에서 한다 */
+  const it=C.items.find(x=>x.pane===p); if(it && !겹침()) 고름(it);
   if(C.z.s<=1) return;
   e.preventDefault();
   const r=p.getBoundingClientRect(), x0=e.clientX, y0=e.clientY, z0={...C.z}, 한=(z0.s-1)/2;
@@ -897,7 +1054,7 @@ stage.addEventListener("mousedown",e=>{
 stage.addEventListener("dblclick",e=>{
   const p=e.target.closest(".cmpPane"); if(!p || e.target.closest("button")) return;
   if(C.z.s>1) return 확대풀기();
-  const it=C.items.find(x=>x.pane===p); if(it) 크게(it);
+  const it=겹침() ? C.sel : C.items.find(x=>x.pane===p); if(it) 크게(it);
 });
 
 /* ------------------------------ 단추 ------------------------------ */
@@ -918,8 +1075,103 @@ function 구간(어느){
 $("cmpIn").onclick=()=>구간("in");
 $("cmpOut").onclick=()=>구간("out");
 $("cmpClr").onclick=()=>구간("clr");
-$("cmpMute").onclick=()=>{ C.muted=!C.muted; 소리맞추기(); C.items.forEach(칸칠하기); };
-$("cmpVol").oninput=()=>{ C.vol=parseFloat($("cmpVol").value); if(C.vol>0) C.muted=false; 소리맞추기(); };
+$("cmpMute").onclick=()=>{ C.muted=!C.muted; 소리맞추기(); C.items.forEach(칸칠하기); 머리그리기(); };
+$("cmpView").querySelectorAll("button").forEach(b=>b.onclick=()=>보기바꿈(b.dataset.v));
+$("cmpInfoBtn").onclick=()=>정보();
+
+/* ------------------------------ 내보내기 ------------------------------
+   지금 보는 모습(나란히 · 겹쳐 보기 · 차이)과 밀어둔 시점 그대로 영상 한 편으로 뽑는다.
+   이름과 폴더를 먼저 정하고, 전체를 뽑을지 잡아둔 구간(I · O)만 뽑을지 고른다.
+   화면 확대와 '한 칸만 크게' 는 보는 동안만 쓰는 것이라 내보낼 때는 따르지 않는다. */
+const 이름다듬기=x=>String(x||"").replace(/[\\/:*?"<>|]+/g,"_").replace(/\s+/g," ").trim().replace(/[. ]+$/,"");
+const 줄기=nm=>String(nm||"").replace(/\.[a-z0-9]{2,5}$/i,"");
+async function 내보낼폴더(){
+  let d=""; try{ d=localStorage.getItem("cg_cmp_out")||""; }catch(e){}
+  if(!d && CG.getRoot){ try{ d=String(await CG.getRoot()).replace(/[\\/]+$/,"")+"/비교 재생"; }catch(e){} }
+  return d;
+}
+let _내보냄=null;
+function 내보냄표시(p){
+  $("cmpExBar").classList.toggle("on",p!=null);
+  if(p==null) return;
+  $("cmpExTxt").textContent=`⬇ 내보내는 중  ${p.toFixed(0)}%`;
+  $("cmpExFill").style.width=p+"%";
+}
+$("cmpExStop").onclick=()=>{ if(_내보냄) CG.clipCancel(_내보냄); };
+/* o = {name, dir, range(잡아둔 구간만), view} */
+async function 내보내기실행(o){
+  if(_내보냄) return {ok:false, error:"이미 내보내는 중입니다"};
+  const 목=준비된();
+  if(!목.length) return {ok:false, error:"내보낼 영상이 없습니다"};
+  if(목.some(it=>!it.path && (it.blob || !it.url)))
+    return {ok:false, error:"위치를 알 수 없는 영상이 섞여 있어 내보낼 수 없습니다 — 그 영상을 파일로 다시 넣어주세요"};
+  const 처음=o.range?시작점():0, 끝=o.range?끝점():total();
+  if(!(끝-처음>0.05)) return {ok:false, error:"내보낼 구간이 너무 짧습니다"};
+  pause();
+  _내보냄="cx"+Date.now(); 내보냄표시(0);
+  let r=null;
+  try{
+    r=await CG.cmpExport({ jobId:_내보냄, view:보기이름[o.view]?o.view:C.view,
+      cols:격자(목.length,true)[0], start:처음, dur:끝-처음, fps:fpsM(),
+      dest:`${o.dir}/${이름다듬기(o.name)||"비교"}.mp4`,
+      items:목.map(it=>({src:it.path||it.url, off:it.off, dur:it.dur, w:it.w, h:it.h,
+        snd:it.snd && !C.muted})) },
+      m=>{ if(typeof m.percent==="number") 내보냄표시(m.percent); });
+  }catch(e){ r={ok:false, error:String(e&&e.message||e)}; }
+  _내보냄=null; 내보냄표시(null);
+  return r;
+}
+async function 내보내기(){
+  if(!IS_EL || !CG.cmpExport) return toast("내보내기는 설치한 프로그램에서만 됩니다");
+  if(_내보냄) return toast("이미 내보내는 중입니다 — 끝나면 다시 눌러주세요");
+  const 목=준비된();
+  if(!목.length) return toast("먼저 비교할 영상을 넣어주세요");
+  if(C.playing) pause();
+  const 구간있음=C.inP!=null || C.outP!=null;
+  const 고른={ name:("비교_"+목.map(it=>줄기(it.name)).join("_vs_")).slice(0,90),
+    dir:await 내보낼폴더(), range:구간있음, view:C.view };
+  const 소리=목.filter(it=>it.snd && !C.muted).map(it=>글자[C.items.indexOf(it)]);
+  const 고름=(nm,값,글,끔)=>`<label${끔?' class="dim"':""}><input type="radio" name="${nm}" value="${값}"`+
+    `${String(고른[nm.slice(5)])===값?" checked":""}${끔?" disabled":""}> ${글}</label>`;
+  const 기다림=appDlg("⬇ 비교 영상 내보내기",
+    `<div class="cmpExForm">`+
+    `<span>이름</span><div class="row nw"><input type="text" id="cmpExName" spellcheck="false"><span style="color:var(--muted)">.mp4</span></div>`+
+    `<span>저장할 곳</span><div class="row nw"><span class="dir" id="cmpExDir"></span><button class="mini" id="cmpExPick">📂 폴더 바꾸기</button></div>`+
+    `<span>범위</span><div class="row">`+
+      고름("cmpExrange","false",`전체  <i style="font-style:normal;color:#6b7385">${tc(total())}</i>`)+
+      고름("cmpExrange","true",`잡아둔 구간  <i style="font-style:normal;color:#6b7385">${구간있음?tc(시작점())+" ~ "+tc(끝점()):"없음"}</i>`,!구간있음)+`</div>`+
+    (구간있음?"":`<small>구간만 뽑으려면 닫고 I(시작) · O(끝) 로 구간을 먼저 잡아주세요</small>`)+
+    `<span>모습</span><div class="row">`+
+      고름("cmpExview","side","◫ 나란히")+고름("cmpExview","mix","◩ 겹쳐 보기")+고름("cmpExview","diff","◪ 차이")+`</div>`+
+    `<span>소리</span><div class="row" style="color:#c9cfdb">`+
+      (소리.length?`🔊 ${소리.join(" · ")} 칸의 소리가 들어갑니다`:`🔇 소리 없이 내보냅니다 (켜 둔 칸이 없습니다)`)+`</div>`+
+    `</div>`,
+    {ok:"내보내기", cancel:"취소"});
+  const 이름칸=$("cmpExName"), 폴더칸=$("cmpExDir");
+  이름칸.value=고른.name; 이름칸.oninput=()=>{ 고른.name=이름칸.value; };
+  /* 긴 경로는 앞이 잘리고 끝(폴더 이름)이 보이게 한다 */
+  const 폴더적기=()=>{ 폴더칸.textContent="\u200e"+(고른.dir||"(폴더를 골라주세요)"); 폴더칸.title=고른.dir; };
+  폴더적기();
+  $("cmpExPick").onclick=async()=>{ const d=await CG.pickFolder(); if(d){ 고른.dir=d; 폴더적기(); } };
+  document.querySelectorAll('input[name="cmpExrange"]').forEach(el=>el.onchange=()=>{ 고른.range=el.value==="true"; });
+  document.querySelectorAll('input[name="cmpExview"]').forEach(el=>el.onchange=()=>{ 고른.view=el.value; });
+  setTimeout(()=>{ try{ 이름칸.focus(); 이름칸.select(); }catch(e){} },60);
+  if(!await 기다림) return;
+  if(!고른.dir) return toast("저장할 폴더를 골라주세요");
+  const r=await 내보내기실행(고른);
+  if(r && r.aborted) return toast("내보내기를 그만두었습니다");
+  if(!r || !r.ok)
+    return appAlert("내보내지 못했습니다.<br><br>"+escHtml((r&&r.error)||""),"비교 영상 내보내기");
+  try{ localStorage.setItem("cg_cmp_out",고른.dir); }catch(e){}
+  const 파일=String(r.path).split(/[\\/]/).pop();
+  if(await appDlg("내보내기 완료",
+      `<b>${escHtml(파일)}</b><br>${r.width}×${r.height} · ${((r.size||0)/1048576).toFixed(1)} MB`,
+      {ok:"📂 파일 위치 열기", cancel:"닫기"}))
+    CG.revealFile(String(r.path).replace(/\//g,"\\"));
+}
+$("cmpExport").onclick=내보내기;
+$("cmpVol").oninput=()=>{ C.vol=parseFloat($("cmpVol").value); if(C.vol>0) C.muted=false;
+  소리맞추기(); C.items.forEach(칸칠하기); };
 $("cmpAdd").onclick=고르기;
 $("cmpLayout").onclick=()=>{
   const 순=["auto","row","col","grid"];
@@ -939,12 +1191,16 @@ $("cmpHelp").onclick=()=>{
     ${k("↑ · ↓","앞 · 뒤 이음매로")}${k("Home · End","맨 앞 · 맨 뒤")}
     ${k("J · L","느리게 · 빠르게")}${k("R","반복 재생")}
     ${k("I · O · X","구간 시작 · 끝 · 해제")}${k("1 ~ 4","그 칸만 크게 (다시 누르면 나란히)")}
-    ${k(", · .","고른 영상을 한 장 앞당기기 · 늦추기")}${k("Tab","다음 영상 고르기")}
-    ${k("S","고른 영상의 소리 듣기")}${k("M","소리 끄기")}
+    ${k(", · .","고른 영상을 한 장 앞당기기 · 늦추기")}${k("Q","다음 영상 고르기")}
+    ${k("Tab","칸마다 영상 정보 보기 / 닫기")}${k("E","영상으로 내보내기")}
+    ${k("V","나란히 → 겹쳐 보기 → 차이")}${k("S","고른 영상의 소리 켜기 / 끄기")}
+    ${k("M","전체 소리 끄기 / 켜기")}${k("Ctrl V","복사한 파일 · 영상 주소 넣기")}
     ${k("+ · - · \\","타임라인 넓게 · 좁게 · 맞춤")}${k("Z","화면 확대 풀기")}
     ${k("F","전체화면")}${k("Delete","고른 영상 빼기")}
     </div>
     <div style="margin-top:14px; font-size:12px; color:var(--muted); line-height:1.8; text-align:left">
+    · <b>겹쳐 보기</b>는 영상들을 고르게 섞어(둘이면 50%씩), <b>차이</b>는 같은 곳을 까맣게 지우고 달라진 곳만 보여줍니다<br>
+    · 소리는 칸마다 <b>🔊 / 🔇</b> 단추로 따로 켜고 끕니다 — 여러 칸을 함께 켜 둘 수 있습니다<br>
     · 영상 화면에서 <b>휠</b>을 돌리면 모든 칸이 같은 자리를 함께 확대합니다 (끌어서 옮기기 · 더블클릭으로 풀기)<br>
     · 타임라인의 <b>영상 막대를 끌면</b> 시작 시점이 밀립니다 — 다른 막대와 재생 머리에 달라붙고, Alt 를 누르면 붙지 않습니다<br>
     · 타임라인에서 <b>Ctrl+휠</b> 로 넓히고 좁힙니다</div>`,"비교 재생 단축키");
@@ -981,10 +1237,11 @@ window.addEventListener("keydown",e=>{
     KeyR:반복, KeyI:()=>구간("in"), KeyO:()=>구간("out"), KeyX:()=>구간("clr"),
     Comma:()=>밀기(C.sel,sh?-10:-1), Period:()=>밀기(C.sel,sh?10:1),
     KeyS:()=>C.sel&&소리고르기(C.sel), KeyM:()=>$("cmpMute").onclick(),
-    KeyZ:확대풀기, KeyF:전체화면,
+    KeyV:()=>보기바꿈(), KeyZ:확대풀기, KeyF:전체화면,
     Equal:()=>줄확대(1.5), NumpadAdd:()=>줄확대(1.5), Minus:()=>줄확대(1/1.5), NumpadSubtract:()=>줄확대(1/1.5),
     Backslash:줄맞춤,
-    Tab:()=>{ if(C.items.length) 고름(C.items[(C.items.indexOf(C.sel)+(sh?C.items.length-1:1))%C.items.length]); },
+    Tab:()=>정보(), KeyE:내보내기,
+    KeyQ:()=>{ if(C.items.length) 고름(C.items[(C.items.indexOf(C.sel)+(sh?C.items.length-1:1))%C.items.length]); },
     Delete:()=>C.sel&&빼기(C.sel),
     Digit0:()=>{ C.solo=null; 그리기(); }, Backquote:()=>{ C.solo=null; 그리기(); },
     Escape:()=>{
@@ -1006,7 +1263,7 @@ window.addEventListener("paste",e=>{
   붙여넣기(e);
 },true);
 let _hot=0;
-const 놓을칸=e=>{ const p=e.target&&e.target.closest&&e.target.closest(".cmpPane");
+const 놓을칸=e=>{ if(겹침()) return null; const p=e.target&&e.target.closest&&e.target.closest(".cmpPane");
   return p ? C.items.find(x=>x.pane===p)||null : null; };
 ["dragenter","dragover"].forEach(ev=>window.addEventListener(ev,e=>{
   if(!켜짐() || 딴창()) return;
@@ -1033,9 +1290,9 @@ window.addEventListener("drop",e=>{
    (컴퓨터에 있는 파일만이다. 주소 그대로 튼 영상은 다시 넣어야 한다) */
 function 기억(){
   try{
-    localStorage.setItem("cg_cmp",JSON.stringify({ pxs:C.pxs, layout:C.layout,
+    localStorage.setItem("cg_cmp",JSON.stringify({ pxs:C.pxs, layout:C.layout, view:C.view,
       items:C.items.filter(it=>it.path && it.state==="ready")
-        .map(it=>({path:it.path, name:it.name, off:it.off})) }));
+        .map(it=>({path:it.path, name:it.name, off:it.off, snd:it.snd})) }));
   }catch(e){}
 }
 async function 되살리기(){
@@ -1045,9 +1302,10 @@ async function 되살리기(){
   if(!s) return;
   if(s.pxs>0) C.pxs=s.pxs;
   if(배치이름[s.layout]) C.layout=s.layout;
+  if(보기이름[s.view]) C.view=s.view;
   const list=(s.items||[]).slice(0,MAX);
   let 있다=[]; try{ 있다=await CG.filesExist(list.map(x=>x.path)); }catch(e){}
-  list.forEach((x,i)=>{ if(있다[i]) addPath(x.path,{name:x.name, off:x.off||0}); });
+  list.forEach((x,i)=>{ if(있다[i]) addPath(x.path,{name:x.name, off:x.off||0, snd:x.snd}); });
   줄그리기();
 }
 function open(){
@@ -1068,5 +1326,6 @@ $("openCmp").onclick=open;
 
 /* 시험과 다른 칸에서 쓸 수 있게 */
 window.CMP={ C, open, close, addPath, addUrl, addText, play, pause, seek, total, tc,
-  step:걸음, nudge:밀기, setOff:밀어두기, remove:빼기, solo:크게, fit:줄맞춤 };
+  step:걸음, nudge:밀기, setOff:밀어두기, remove:빼기, solo:크게, fit:줄맞춤,
+  view:보기바꿈, sound:소리고르기, info:정보, exportNow:내보내기실행 };
 })();

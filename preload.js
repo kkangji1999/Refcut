@@ -126,6 +126,13 @@ contextBridge.exposeInMainWorld("CG", {
   /* 비교 재생 — 임시로 받아둘 칸 · 탐색기에서 복사한 파일의 위치 */
   cmpDir: () => ipcRenderer.invoke("cmpDir"),
   clipFile: () => ipcRenderer.invoke("clipFile"),
+  /* 비교 재생에서 보던 모습을 영상 한 편으로 (그만두기는 clipCancel) */
+  cmpExport: (o, onProgress) => {
+    const h = (_e, m) => { if (m.jobId === o.jobId) onProgress && onProgress(m); };
+    ipcRenderer.on("clipProgress", h);
+    return ipcRenderer.invoke("cmpExport", o)
+      .finally(() => ipcRenderer.removeListener("clipProgress", h));
+  },
   revealFolder: (p) => ipcRenderer.invoke("revealFolder", p),
   /* 파일 하나를 탐색기에서 짚어 보여주기 (복사하지 않는다) */
   revealFile: (p) => ipcRenderer.invoke("revealFile", p),
