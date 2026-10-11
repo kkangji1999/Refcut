@@ -123,6 +123,9 @@ contextBridge.exposeInMainWorld("CG", {
   /* 파일 · 폴더 */
   pickVideos: () => ipcRenderer.invoke("pickVideos"),
   pickFolder: () => ipcRenderer.invoke("pickFolder"),
+  /* 비교 재생 — 임시로 받아둘 칸 · 탐색기에서 복사한 파일의 위치 */
+  cmpDir: () => ipcRenderer.invoke("cmpDir"),
+  clipFile: () => ipcRenderer.invoke("clipFile"),
   revealFolder: (p) => ipcRenderer.invoke("revealFolder", p),
   /* 파일 하나를 탐색기에서 짚어 보여주기 (복사하지 않는다) */
   revealFile: (p) => ipcRenderer.invoke("revealFile", p),

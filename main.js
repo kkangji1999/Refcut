@@ -1229,6 +1229,32 @@ ipcMain.handle("pickVideos", async () => {
   return r.canceled ? [] : r.filePaths;
 });
 
+/* ---------- 비교 재생이 쓰는 임시 칸 ----------
+   비교 재생은 검수하려고 잠깐 보는 것이라 저장 폴더를 어지럽히지 않는다.
+   링크로 받아온 영상과, 그대로는 재생되지 않는 형식의 사본만 여기에 둔다.
+   일주일 넘게 묵은 것은 칸을 열 때 치운다. */
+ipcMain.handle("cmpDir", () => {
+  const d = path.join(app.getPath("temp"), "Reftown_비교재생");
+  try {
+    fs.mkdirSync(d, { recursive: true });
+    const 기한 = Date.now() - 7 * 24 * 3600 * 1000;
+    for (const f of fs.readdirSync(d)) {
+      const p = path.join(d, f);
+      try { if (fs.statSync(p).mtimeMs < 기한) fs.rmSync(p, { force: true }); } catch (x) {}
+    }
+  } catch (e) {}
+  return d;
+});
+/* 탐색기에서 복사(Ctrl+C)한 파일의 위치.
+   화면 쪽 붙여넣기가 파일 위치를 알려주지 않을 때 여기서 읽는다 (윈도우 전용). */
+ipcMain.handle("clipFile", () => {
+  try {
+    if (process.platform !== "win32") return "";
+    const p = clipboard.readBuffer("FileNameW").toString("ucs2").replace(/\0+$/, "");
+    return p && fs.existsSync(p) ? p : "";
+  } catch (e) { return ""; }
+});
+
 ipcMain.handle("pickFolder", async () => {
   const r = await dialog.showOpenDialog(win, {
     title: "저장 폴더 고르기",
@@ -1708,7 +1734,12 @@ function runYt(exe, args, ms) {
       놓기();
       if (done) return;
       done = true; clearTimeout(timer);
-      c === 0 ? res(buf) : rej(new Error(err.slice(0, 400)));
+      if (c === 0) return res(buf);
+      /* 실패로 끝났어도 그때까지 내놓은 것은 함께 들려 보낸다
+         (여러 장짜리 게시물은 일부만 읽히고도 실패로 끝난다 — 묶음에서고르기) */
+      const 오류 = new Error(err.slice(0, 400));
+      오류.stdout = buf;
+      rej(오류);
     });
     p2.on("error", (e) => {
       놓기();
@@ -1717,6 +1748,41 @@ function runYt(exe, args, ms) {
     });
   });
 }
+
+/* ---------- 여러 장짜리 게시물에서 영상 한 편 고르기 ----------
+   ★ 인스타그램 게시물 가운데 유독 안 받아지는 것들이 이것이었다.
+     사진과 영상을 여러 장 묶어 올린 게시물(/p/XXXX/?img_index=1)은
+     yt-dlp 가 '묶음' 으로 읽는다. 그런데
+       ① 묶음에는 화질 목록이 없다 — 화질은 그 안의 한 장 한 장에 들어 있다.
+       ② 사진인 장마다 "No video formats found" 오류가 나서, 영상인 장을
+          멀쩡히 읽고도 전체가 실패로 끝난다.
+     그래서 묶음이면 그 안에서 영상인 장을 골라 그것만 읽고 받는다.
+   주소의 img_index 가 가리키는 장이 영상이면 그것, 아니면 첫 영상이다.
+   돌려주는 '몇째' 는 받을 때 --playlist-items 로 그대로 넘긴다 (묶음이 아니면 0). */
+function 묶음에서고르기(j, url) {
+  if (!j || j._type !== "playlist" || !Array.isArray(j.entries)) return { j, 몇째: 0 };
+  const 영상인가 = (e) => !!e && (e.formats || [])
+    .some((f) => f.vcodec && f.vcodec !== "none" && f.height);
+  let n = 0;
+  try { n = parseInt(new URL(String(url)).searchParams.get("img_index"), 10) || 0; }
+  catch (e) {}
+  const i = n >= 1 && 영상인가(j.entries[n - 1]) ? n - 1 : j.entries.findIndex(영상인가);
+  if (i < 0) return { j: null, 몇째: 0 };
+  return { j: j.entries[i], 몇째: i + 1 };
+}
+/* yt-dlp 가 내놓은 것을 읽는다. 실패로 끝났어도 묶음 속 영상이 읽혔으면 그것을 쓴다. */
+async function 정보읽기(exe, args, ms, url) {
+  let out, 실패 = null;
+  try { out = await runYt(exe, args, ms); }
+  catch (e) { if (!e.stdout) throw e; 실패 = e; out = e.stdout; }
+  let 읽은;
+  try { 읽은 = JSON.parse(out); } catch (e) { throw 실패 || e; }
+  const 고른 = 묶음에서고르기(읽은, url);
+  if (!고른.j) throw 실패 || new Error("No video formats found");
+  if (실패 && !고른.몇째) throw 실패;
+  return 고른;
+}
+const 묶음옵션 = (몇째) => 몇째 ? ["--playlist-items", String(몇째)] : [];
 
 /* 사이트가 알려주는 대표 그림 중 가장 큰 것을 고른다.
    없으면 빈 문자열 — 그때는 화면 쪽이 ffmpeg 로 한 장 떠서 쓴다. */
@@ -1843,10 +1909,9 @@ ipcMain.handle("ytInfo", async (_e, url, useCookies, referer, want) => {
        (주소를 바꿔 가는 시도는 예외다 — 다른 주소는 아직 물어보지도 않았다) */
     if (!대신 && errs.some((e) => /unsupported url|is not a valid url/i.test(e))) break;
     try {
-      const out = await runYt(exe, ["--dump-single-json", "--no-warnings",
+      const { j, 몇째 } = await 정보읽기(exe, ["--dump-single-json", "--no-warnings",
         "--no-playlist", "--socket-timeout", "10", "--retries", "1",
-        ...ffmpegLocArgs(), ...jsArgs(), ...extra, 대신 || url], 25000);
-      const j = JSON.parse(out);
+        ...ffmpegLocArgs(), ...jsArgs(), ...extra, 대신 || url], 25000, url);
       /* 이 영상이 실제로 제공하는 화질만 추린다 */
       const heights = [...new Set((j.formats || [])
         .filter((f) => f.vcodec && f.vcodec !== "none" && f.height)
@@ -1857,7 +1922,7 @@ ipcMain.handle("ytInfo", async (_e, url, useCookies, referer, want) => {
         heights,                // 고를 수 있는 화질
         /* 성공한 방식을 기억해 두었다가 받을 때 그대로 쓴다
            (주소를 바꿔서 통했다면 그 주소까지 함께 들고 간다) */
-        plan: { args: extra, url: 대신 || null } };
+        plan: { args: [...extra, ...묶음옵션(몇째)], url: 대신 || null } };
       if (제화질인가(heights[0] || 0, want)) return 읽은것;
       /* 낮게 읽혔다 — 지금까지 중 가장 좋은 것만 들고 다음 통로도 본다 */
       if (!최선 || (heights[0] || 0) > (최선.heights[0] || 0)) 최선 = 읽은것;
@@ -1873,17 +1938,16 @@ ipcMain.handle("ytInfo", async (_e, url, useCookies, referer, want) => {
     for (const br of ["chrome", "edge", "firefox"]) {
       if (Date.now() > loginDeadline) break;
       try {
-        const out = await runYt(exe, ["--dump-single-json", "--no-warnings",
+        const { j, 몇째 } = await 정보읽기(exe, ["--dump-single-json", "--no-warnings",
           "--no-playlist", "--socket-timeout", "10", "--retries", "1",
-          ...ffmpegLocArgs(), ...jsArgs(), "--cookies-from-browser", br, url], 9000);
-        const j = JSON.parse(out);
+          ...ffmpegLocArgs(), ...jsArgs(), "--cookies-from-browser", br, url], 9000, url);
         const heights = [...new Set((j.formats || [])
           .filter((f) => f.vcodec && f.vcodec !== "none" && f.height)
           .map((f) => f.height))].sort((a, b) => b - a);
         const 읽은것 = { ok: true, title: j.title || "영상", duration: j.duration || 0,
           ext: j.ext || "mp4", site: j.extractor_key || "", heights,
           thumb: pickThumb(j),
-          plan: { args: ["--cookies-from-browser", br], url: null } };
+          plan: { args: ["--cookies-from-browser", br, ...묶음옵션(몇째)], url: null } };
         if (제화질인가(heights[0] || 0, want)) return 읽은것;
         if (!최선 || (heights[0] || 0) > (최선.heights[0] || 0)) 최선 = 읽은것;
       } catch (e) { errs.push(String(e.message || e)); }
@@ -1953,6 +2017,8 @@ function friendlyYtError(msg) {
     return "브라우저의 로그인 정보를 읽지 못했습니다.\n"
          + "크롬을 완전히 종료한 뒤 다시 시도해 주세요.\n"
          + "(작업 표시줄에서 크롬을 모두 닫아야 합니다)";
+  if (m.includes("[instagram]") && m.includes("no video formats"))
+    return "이 게시물에는 영상이 없습니다 (사진만 있는 게시물입니다).";
   if (m.includes("no video formats") || m.includes("no media"))
     return "이 주소에서 영상을 찾지 못했습니다.\n"
          + "영상이 있는 페이지 주소가 맞는지 확인해 주세요.";
@@ -2055,9 +2121,14 @@ ipcMain.handle("ytDownload", async (e, { url, dest, jobId, height, plan, useCook
     /* 정보를 읽을 때 통했던 방식이 있으면 그것부터.
        (예전 모양 — 옵션 배열 하나 — 로 넘어와도 그대로 받는다) */
     const 먼저 = 시도풀기(plan);
-    const plans = (먼저.args.length || 먼저.url)
-      ? [먼저, ...retryPlans(url, useCookies, referer)]
-      : retryPlans(url, useCookies, referer);
+    /* 여러 장짜리 게시물에서 고른 한 편이면, 다른 방식으로 물러날 때도 그 한 편만 받는다 */
+    const 몇째 = 먼저.args.indexOf("--playlist-items");
+    const 묶음 = 몇째 >= 0 ? 먼저.args.slice(몇째, 몇째 + 2) : [];
+    const 나머지 = retryPlans(url, useCookies, referer).map((p) => {
+      const { args, url: 대신 } = 시도풀기(p);
+      return { args: [...args, ...묶음], url: 대신 };
+    });
+    const plans = (먼저.args.length || 먼저.url) ? [먼저, ...나머지] : 나머지;
     const dlDeadline = Date.now() + 30 * 60 * 1000;   // 큰 영상도 받을 수 있게 넉넉히
     const allErrs = [];
     let done = false;

@@ -379,10 +379,13 @@
   .compact .sub{display:none}
   .compact h1{font-size:20px}
   .head{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
-  #openFav{margin-left:auto; background:var(--panel2); border:1px solid var(--border);
+  #openFav,#openCmp{background:var(--panel2); border:1px solid var(--border);
     color:var(--fg); border-radius:10px; padding:8px 14px; font-size:13px;
     font-family:inherit; cursor:pointer; display:flex; align-items:center; gap:7px}
+  #openFav{margin-left:auto}
   #openFav:hover{border-color:#f871a0}
+  #openCmp:hover{border-color:#5eb8ff}
+  #openCmp .hIcon{color:#5eb8ff; font-size:15px}
   #openFav .hIcon{color:#f871a0; font-size:14px}
   #openFav b{color:var(--muted); font-weight:700}
   h1{font-size:25px; margin:0; letter-spacing:-.4px}
@@ -1618,6 +1621,9 @@
       <button id="openFav" title="즐겨찾기 보관함 — 내가 담은 프레임">
         <span class="hIcon">♥</span> 즐겨찾기 <b id="favCount">0</b>
       </button>
+      <button id="openCmp" title="비교 재생 — 내 영상 A · B 버전을 나란히 놓고 함께 재생합니다 (최대 4개)">
+        <span class="hIcon">◫</span> 비교 재생
+      </button>
     </div>
     <div class="sub">영상을 넣으면 컷이 바뀔 때마다 대표 프레임을 한 장씩 뽑습니다</div>
     <div id="update"></div>
@@ -2594,8 +2600,8 @@ function download(blob,name){
    같은 날 두 번째로 내보내면 26.8.1602 로 올린다.
    업데이트 확인은 마디마다 숫자로 비교하므로(verNum) 자리수가 달라도 안전하다. */
 /* 앱으로 켰으면 설치된 진짜 버전을 그대로 쓴다 (여기 숫자는 웹으로 열 때의 몫) */
-const APP_VERSION = (window.CG && window.CG.version) || "26.9.1110";
-const APP_DATE    = "2026.10.02";
+const APP_VERSION = (window.CG && window.CG.version) || "26.9.1111";
+const APP_DATE    = "2026.10.11";
 /* 최신 index.html 이 올라가 있는 주소.
    여기에 넣어두면 [업데이트] 버튼이 새 버전을 확인합니다.
    설치 폴더의 update_url.txt 에 같은 주소를 적어두면
@@ -9996,5 +10002,7 @@ paintNameBar();
 setTimeout(askOutDirOnce, 700);   // 화면이 다 그려진 뒤에 띄운다
 
 </script>
+<!-- 비교 재생 (내 영상 A·B 버전 나란히 보기) — 화면·모양·동작이 모두 이 파일 하나에 있다 -->
+<script src="compare.js"></script>
 </body>
 </html>
