@@ -132,6 +132,19 @@ app.whenReady().then(async () => {
   ok("뒤쪽 재생기는 움직이지 않는다", !돈다.뒤);
   ok("숫자 2 는 B 칸만 크게 보여준다", 크게.크게 === 1 && 크게.보이는칸 === 1);
 
+  /* ---- 4-1) 칸 위에 놓아도 · 겹쳐 둔 채 놓아도 새 칸으로 들어간다 (12/1 — 놓으면 덮여 사라졌다) ---- */
+  const 놓기 = await js("(async()=>{ const 놓아=(el,p)=>{ const dt=new DataTransfer(); dt.setData('text/plain',p);" +
+    "  el.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true})); };" +
+    " const 첫=CMP.C.items[0]; CMP.view('side'); 놓아(첫.pane," + JSON.stringify(D) + ");" +
+    " await new Promise(r=>setTimeout(r,300));" + 준비 +
+    " const r={나란히:CMP.C.items.length, 첫그대로:CMP.C.items[0]===첫 && 첫.name==='A.mp4'};" +
+    " CMP.view('mix'); 놓아(첫.pane," + JSON.stringify(D) + "); await new Promise(r=>setTimeout(r,300));" + 준비 +
+    " r.겹침=CMP.C.items.length; r.새것맨위=CMP.layers().slice(-1)[0]===CMP.C.items[3];" +
+    " while(CMP.C.items.length>2) CMP.remove(CMP.C.items[2]); CMP.view('side'); return r; })()");
+  console.log("\n=== 놓기 ===");
+  ok("나란히 볼 때 칸 위에 놓아도 그 칸을 바꾸지 않고 새 칸으로 들어간다", 놓기.나란히 === 3 && 놓기.첫그대로);
+  ok("겹쳐 볼 때 놓아도 새 칸으로 들어가고 맨 위에 얹힌다", 놓기.겹침 === 4 && 놓기.새것맨위);
+
   /* ---- 5) 4개까지 · 칸 바꾸기 · 붙여넣은 글 ---- */
   const 넷 = await js("(async()=>{ CMP.addText(" + JSON.stringify(D + "\n" + A) + ");" +
     " await new Promise(r=>setTimeout(r,300));" + 준비 +
@@ -155,7 +168,16 @@ app.whenReady().then(async () => {
     " r.포갬=new Set(자리()).size===1; r.옅기=CMP.C.items.map(x=>+getComputedStyle(x.v).opacity);" +
     " CMP.view('diff'); await new Promise(r=>setTimeout(r,200));" +
     " r.섞기=CMP.C.items.map(x=>getComputedStyle(x.v).mixBlendMode); r.차이옅기=CMP.C.items.map(x=>+getComputedStyle(x.v).opacity);" +
+    /* 겹친 순서 — 맨 위로 · 100% · 눈 끄기 */
+    " CMP.view('mix'); const I=CMP.C.items, 옅=x=>+getComputedStyle(x.v).opacity, 층=x=>+x.v.style.zIndex;" +
+    " r.판=document.querySelectorAll('#cmpLayers .cmpLyRow').length;" +
+    " CMP.toTop(I[0]); r.맨위=층(I[0])===4 && 옅(I[0])===0.5 && 옅(I[1])===1;" +
+    " r.판첫줄=document.querySelector('#cmpLayers .cmpLyRow .cmpChip').textContent;" +
+    " CMP.alpha(1); r.백=I.map(옅);" +
+    " CMP.eye(I[0]); r.끔=옅(I[0])===0 && document.querySelector('#cmpLayers .cmpLyRow.hid')!==null;" +
+    " CMP.eye(I[0]); CMP.alpha(0.5); r.되돌림=옅(I[0])===0.5;" +
     " CMP.view('side'); await new Promise(r=>setTimeout(r,200)); r.다시=new Set(자리()).size;" +
+    " r.나란히옅기=I.map(옅);" +
     " const [a,b]=CMP.C.items; r.처음=CMP.C.items.map(x=>x.snd);" +
     " CMP.sound(b); r.둘다=[!a.v.muted,!b.v.muted];" +
     " r.단추=[a,b].map(x=>x.pane.querySelector('.au').textContent);" +
@@ -169,7 +191,14 @@ app.whenReady().then(async () => {
   ok("차이 보기는 위 칸을 difference 로 섞는다",
      겹.섞기[0] === "normal" && 겹.섞기.slice(1).every((x) => x === "difference") && 겹.차이옅기.every((x) => x === 1),
      겹.섞기.join(","));
+  ok("겹쳐 볼 때 [겹친 순서] 판에 영상마다 한 줄씩 뜬다", 겹.판 === 4, 겹.판 + "줄");
+  ok("맨 위로 올리면 그 영상이 가장 위에 쌓이고 50% 로, 새 맨 아래는 100% 로 보인다", 겹.맨위);
+  ok("판의 첫 줄이 맨 위 영상(A)이다", 겹.판첫줄 === "A", 겹.판첫줄);
+  ok("100% 로 바꾸면 모두 불투명하다", 겹.백.every((x) => x === 1), 겹.백.join(","));
+  ok("눈을 끄면 그 영상이 사라지고 판에 꺼짐으로 표시된다", 겹.끔);
+  ok("눈을 다시 켜고 50% 로 돌리면 원래대로", 겹.되돌림);
   ok("나란히로 돌아오면 칸이 다시 흩어진다", 겹.다시 === 4, 겹.다시 + "자리");
+  ok("나란히에서는 숨김 · 옅기가 남지 않는다", 겹.나란히옅기.every((x) => x === 1), 겹.나란히옅기.join(","));
   ok("처음에는 첫 영상만 소리가 켜져 있다", 겹.처음[0] === true && 겹.처음.slice(1).every((x) => !x), 겹.처음.join(","));
   ok("소리를 양쪽 다 켤 수 있다", 겹.둘다[0] && 겹.둘다[1]);
   ok("소리 단추가 마우스를 올리지 않아도 보이고 켜짐을 적는다",
@@ -200,6 +229,10 @@ app.whenReady().then(async () => {
     " const r={}; r.구간=await CMP.exportNow({name:'겹침 구간', dir:곳, range:true, view:'mix'});" +
     " r.전체=await CMP.exportNow({name:'나란히:전체', dir:곳, range:false, view:'side'});" +
     " r.차이=await CMP.exportNow({name:'차이', dir:곳, range:true, view:'diff'});" +
+    /* 맨 위를 숨기고 100% 로 — 남은 영상만 그대로 나와야 한다 */
+    " const 위=CMP.layers().slice(-1)[0]; CMP.eye(위); CMP.alpha(1);" +
+    " r.숨김=await CMP.exportNow({name:'숨김', dir:곳, range:true, view:'mix'});" +
+    " CMP.eye(위); CMP.alpha(0.5);" +
     " r.길이=CMP.total(); CMP.C.inP=CMP.C.outP=null; return r; })()");
   const 속 = (f) => {
     let t = "";
@@ -211,7 +244,8 @@ app.whenReady().then(async () => {
   };
   console.log("\n=== 내보내기 ===");
   for (const [이름, 길이, 크기, 파일] of [["구간", 2, "640x360", "겹침 구간.mp4"],
-       ["전체", 냄.길이, "1280x360", "나란히_전체.mp4"], ["차이", 2, "640x360", "차이.mp4"]]) {
+       ["전체", 냄.길이, "1280x360", "나란히_전체.mp4"], ["차이", 2, "640x360", "차이.mp4"],
+       ["숨김", 2, "640x360", "숨김.mp4"]]) {
     const r = 냄[이름];
     if (!r || !r.ok) { ok(이름 + " 내보내기", false, (r && r.error) || "응답 없음"); continue; }
     const p = 속(r.path);

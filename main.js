@@ -1020,10 +1020,13 @@ function 매체속내용(file) {
         const dm = txt.match(/Duration:\s*(\d+):(\d\d):(\d\d(?:\.\d+)?)/);
         if (!vm && !am) return resolve(null);
         const pm = vm ? vm[2].match(/,\s*((?:yuv|yuvj|rgb|bgr|gbr|gray|nv|p0|ya)[a-z0-9]*)/i) : null;
+        const sm = vm ? vm[2].match(/,\s*(\d{2,5})x(\d{2,5})/) : null;
+        const fm = vm ? vm[2].match(/([\d.]+)\s*fps/) : null;
         resolve({
           format: im ? im[1] : "",
           vcodec: vm ? vm[1].toLowerCase() : "",
           pix: pm ? pm[1].toLowerCase() : "",
+          width: sm ? +sm[1] : 0, height: sm ? +sm[2] : 0, fps: fm ? +fm[1] : 0,
           acodec: am ? am[1].toLowerCase() : "",
           duration: dm ? (+dm[1]) * 3600 + (+dm[2]) * 60 + parseFloat(dm[3]) : 0,
         });
@@ -1111,7 +1114,9 @@ ipcMain.handle("premiereCheck", async (_e, src, destNoExt) => {
     plans[그릇] = { remux: p.remux, video: p.video, audio: p.audio,
                     existing: 자리 && 만들어둔것(자리, src) ? 자리 : "" };
   }
-  return { ok: true, need: 까닭.length > 0, reasons: 까닭, plans,
+  let size = 0;
+  try { size = fs.statSync(src).size; } catch (x) {}
+  return { ok: true, need: 까닭.length > 0, reasons: 까닭, plans, size,
            duration: 속.duration, vcodec: 속.vcodec, acodec: 속.acodec };
 });
 
@@ -1180,6 +1185,102 @@ ipcMain.handle("premiereCancel", (_e, jobId) => {
   const fn = PREMIERE.get(jobId);
   if (fn) fn();
   return { ok: true };
+});
+
+/* =========================================================================
+   용량 줄이기 — "200MB 이하로 올려 주세요" 같은 한도에 맞춰 다시 만든다
+   -------------------------------------------------------------------------
+   목표 용량을 길이로 나눠 초당 쓸 수 있는 양을 정하고 H.264 + AAC mp4 로 만든다.
+   ★ 한 번에 겨누는 방식이라 조금 넘칠 수 있다. 목표의 94% 를 겨누고,
+     그래도 넘치면 넘친 만큼 덜어서 한 번 더 만든다.
+   ★ 쓸 수 있는 양에 비해 화면이 크면 뭉개진다 — 그때는 1080p · 720p … 로 줄인다
+     (한 화소에 쓰는 양이 너무 적어지지 않을 때까지).
+   진행률 · 그만두기는 코덱 변환과 같은 통로(premiereProgress · premiereCancel)를 쓴다.
+   ========================================================================= */
+ipcMain.handle("shrinkMake", async (e, { src, dest, jobId, targetMB }) => {
+  const 속 = await 매체속내용(src);
+  if (!속 || !속.vcodec) return { ok: false, error: "영상 정보를 읽지 못했습니다" };
+  const dur = 속.duration || 0;
+  if (!(dur > 0)) return { ok: false, error: "영상 길이를 읽지 못했습니다" };
+  const MB = Math.max(0.01, +targetMB || 200), 목표 = MB * 1048576;
+
+  /* 같은 목표로 전에 만들어 둔 것이 있으면 그대로 쓴다 */
+  if (만들어둔것(dest, src)) {
+    let size = 0;
+    try { size = fs.statSync(dest).size; } catch (x) {}
+    if (size <= 목표) return { ok: true, path: dest, size, reused: true };
+  }
+
+  const 소리k = 속.acodec ? (목표 * 8 / dur < 1.5e6 ? 96 : 128) : 0;
+  let 영상b = 목표 * 8 * 0.94 / dur - 소리k * 1000;
+  if (영상b < 150e3)
+    return { ok: false, error: `${Math.floor(dur / 60)}분 ${Math.round(dur % 60)}초 영상을 ${MB}MB 에 담으면 ` +
+      `화면이 알아볼 수 없을 만큼 뭉개집니다 — 목표 용량을 늘려 주세요` };
+
+  /* 화면 크기 — 짧은 변 기준으로 1080 · 720 … 까지 내려 본다 */
+  const w = 속.width || 1920, h = 속.height || 1080, fps = Math.min(속.fps || 30, 60);
+  const 짧은 = Math.min(w, h);
+  let 짧게 = 짧은;
+  for (const s of [짧은, ...[1440, 1080, 720, 540, 480, 360].filter((s) => s < 짧은)]) {
+    짧게 = s;
+    const k = s / 짧은;
+    if (영상b / (w * k * h * k * fps) >= 0.045) break;
+  }
+  const vf = 짧게 < 짧은
+    ? (w <= h ? `scale=${짧게}:-2` : `scale=-2:${짧게}`)
+    : "scale=trunc(iw/2)*2:trunc(ih/2)*2";
+
+  try { fs.mkdirSync(path.dirname(dest), { recursive: true }); } catch (x) {}
+  const tmp = dest.replace(/\.mp4$/i, "") + ".만드는중.mp4";
+  let killed = false;
+  const 한번 = (vb, 차례) => new Promise((resolve) => {
+    const ff = spawn(ffmpegPath(), [
+      "-v", "info", "-hide_banner", "-y", "-i", src,
+      "-map", "0:v:0", "-map", "0:a:0?",
+      "-vf", vf, "-c:v", "libx264", "-preset", "medium",
+      "-b:v", String(Math.round(vb)), "-maxrate", String(Math.round(vb * 1.6)),
+      "-bufsize", String(Math.round(vb * 2)), "-pix_fmt", "yuv420p",
+      ...(소리k ? ["-c:a", "aac", "-b:a", 소리k + "k"] : []),
+      "-map_metadata", "0", "-movflags", "+faststart", tmp,
+    ], { windowsHide: true });
+    let err = "";
+    PREMIERE.set(jobId, () => { killed = true; try { ff.kill("SIGKILL"); } catch (x) {} });
+    ff.stderr.on("data", (d) => {
+      const t = d.toString();
+      const ts = t.match(/time=(\d+):(\d\d):(\d\d(?:\.\d+)?)/g);
+      if (ts) {
+        const l = ts[ts.length - 1].match(/time=(\d+):(\d\d):(\d\d(?:\.\d+)?)/);
+        const at = (+l[1]) * 3600 + (+l[2]) * 60 + parseFloat(l[3]);
+        e.sender.send("premiereProgress",
+          { jobId, percent: Math.max(0, Math.min(100, at / dur * 100)), retry: 차례 > 1 });
+      }
+      err = (err + t).slice(-4000);
+    });
+    ff.on("error", (x) => resolve({ ok: false, error: "ffmpeg 를 실행하지 못했습니다: " + x.message }));
+    ff.on("close", (code) => {
+      if (killed) return resolve({ ok: false, aborted: true });
+      if (code !== 0) return resolve({ ok: false, error: readErr(err, null) });
+      let size = 0;
+      try { size = fs.statSync(tmp).size; } catch (x) {}
+      resolve({ ok: true, size });
+    });
+  });
+
+  let r = await 한번(영상b, 1);
+  if (r.ok && r.size > 목표) {
+    /* 넘쳤다 — 넘친 만큼 덜어서 한 번 더 */
+    영상b = 영상b * (목표 * 0.92 / r.size);
+    r = await 한번(영상b, 2);
+  }
+  PREMIERE.delete(jobId);
+  if (!r.ok) {
+    try { fs.rmSync(tmp, { force: true }); } catch (x) {}
+    return r;
+  }
+  try { fs.rmSync(dest, { force: true }); fs.renameSync(tmp, dest); }
+  catch (x) { return { ok: false, error: String(x.message || x) }; }
+  return { ok: true, path: dest, size: r.size, over: r.size > 목표,
+           height: 짧게 < 짧은 ? 짧게 : 0 };
 });
 
 /* =========================================================================
@@ -1265,8 +1366,10 @@ ipcMain.handle("cmpDir", () => {
   return d;
 });
 /* ---------- 비교 재생에서 보던 모습 그대로 영상 한 편으로 내보내기 ----------
-   items  [{src, off, dur, w, h, snd}]  — 칸 순서대로. off 는 타임라인에서 민 만큼(초)
-   view   side 나란히(cols 칸씩 줄지어) · mix 고르게 섞기 · diff 차이
+   items  [{src, off, dur, w, h, snd, hide}]  — 나란히는 칸 순서, 겹쳐 볼 때는 아래 → 위 순서.
+          off 는 타임라인에서 민 만큼(초). hide 는 겹쳐 볼 때 감춘 영상 (그림만 빠지고 소리는 남는다)
+   view   side 나란히(cols 칸씩 줄지어) · mix 겹쳐 보기 · diff 차이
+   alpha  겹쳐 보기에서 맨 아래 위에 얹는 영상의 불투명도 (0.5 · 1) — 화면과 똑같이 쌓는다
    start · dur  타임라인의 어디서부터 얼마만큼
    ★ 칸 크기는 첫 영상을 따른다. 나머지는 그 칸 안에 비율을 지켜 넣는다 (남는 곳은 검게).
      전체가 4K(3840×2160)를 넘으면 그 안에 들도록 줄인다.
@@ -1279,26 +1382,40 @@ ipcMain.handle("cmpExport", async (e, o) => {
   if (!(dur > 0)) return { ok: false, error: "구간이 너무 짧습니다" };
   const n = items.length;
   const 겹 = view === "mix" || view === "diff";
+  const 보임 = items.map((it) => !(겹 && it.hide));
+  if (!보임.some(Boolean)) return { ok: false, error: "보이는 영상이 없습니다" };
+  /* 겹쳐 보기는 투명하게 채워 쌓는다 — 남는 곳 · 아직 시작 전인 곳으로 아래 영상이 비친다 (화면과 같다) */
+  const 투명 = view === "mix";
+  const A = Math.max(0.05, Math.min(1, +o.alpha || 0.5));
   const 열 = 겹 ? 1 : Math.max(1, Math.min(n, o.cols || n)), 줄 = 겹 ? 1 : Math.ceil(n / 열);
   const 짝수 = (v) => Math.max(2, Math.round(v / 2) * 2);
-  let W = items[0].w || 1920, H = items[0].h || 1080;
+  const 첫 = items[보임.indexOf(true)];
+  let W = 첫.w || 1920, H = 첫.h || 1080;
   const 줄임 = Math.min(1, 3840 / (W * 열), 2160 / (H * 줄));
   W = 짝수(W * 줄임); H = 짝수(H * 줄임);
   const F = o.fps > 0 ? +(+o.fps).toFixed(3) : 30;
 
   const 입력 = [], 그래프 = [], 소리 = [];
+  const 빈색 = 투명 ? "black@0" : "black";
+  let 바닥 = -1;
   for (let i = 0; i < n; i++) {
     const it = items[i];
     const 앞 = Math.max(0, start - it.off);        // 이 영상의 어디서부터 쓰는가
     const 늦게 = Math.max(0, it.off - start);       // 몇 초 뒤에 나오는가
     const 있다 = 앞 < it.dur - 0.02 && 늦게 < dur;
     if (있다) 입력.push("-ss", 앞.toFixed(4), "-i", it.src);
-    else 입력.push("-f", "lavfi", "-t", String(dur), "-i", `color=c=black:s=${W}x${H}:r=${F}`);
-    그래프.push(`[${i}:v:0]fps=${F},scale=${W}:${H}:force_original_aspect_ratio=decrease,` +
-      `pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,` +
-      `tpad=start_duration=${늦게.toFixed(4)}:stop_duration=${Math.ceil(dur) + 1}:color=black` +
-      /* 차이는 색(RGB)끼리 빼야 한다 — YUV 로 빼면 색 성분이 엉뚱하게 뜬다 */
-      (view === "diff" ? ",format=gbrp" : "") + `[v${i}]`);
+    else 입력.push("-f", "lavfi", "-t", String(dur), "-i", `color=c=${빈색}:s=${W}x${H}:r=${F}`);
+    if (보임[i]) {
+      const 얹음 = 바닥 >= 0;                       // 맨 아래 보이는 영상 위에 얹는 층인가
+      if (!얹음) 바닥 = i;
+      그래프.push(`[${i}:v:0]fps=${F},scale=${W}:${H}:force_original_aspect_ratio=decrease,` +
+        (투명 ? "format=rgba," : "") +
+        `pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:${빈색},setsar=1,` +
+        `tpad=start_duration=${늦게.toFixed(4)}:stop_duration=${Math.ceil(dur) + 1}:color=${빈색}` +
+        (투명 && 얹음 && A < 1 ? `,colorchannelmixer=aa=${A}` : "") +
+        /* 차이는 색(RGB)끼리 빼야 한다 — YUV 로 빼면 색 성분이 엉뚱하게 뜬다 */
+        (view === "diff" ? ",format=gbrp" : "") + `[v${i}]`);
+    }
     if (있다 && it.snd) {
       const 속 = await 매체속내용(it.src);
       if (속 && 속.acodec) {
@@ -1308,14 +1425,22 @@ ipcMain.handle("cmpExport", async (e, o) => {
       }
     }
   }
-  const 칸들 = items.map((_, i) => `[v${i}]`);
-  if (n === 1) 그래프.push(`[v0]format=yuv420p[vout]`);
-  else if (view === "mix") 그래프.push(`${칸들.join("")}mix=inputs=${n},format=yuv420p[vout]`);
+  const 칸들 = items.map((_, i) => `[v${i}]`).filter((_, i) => 보임[i]);
+  if (view === "mix") {
+    /* 검은 바탕 위에 아래 → 위 순서로 얹는다 */
+    그래프.push(`color=c=black:s=${W}x${H}:r=${F}:d=${(dur + 1).toFixed(3)}[bg]`);
+    let 앞것 = "[bg]";
+    칸들.forEach((c, j) => {
+      그래프.push(`${앞것}${c}overlay=eof_action=pass[m${j}]`);
+      앞것 = `[m${j}]`;
+    });
+    그래프.push(`${앞것}format=yuv420p[vout]`);
+  } else if (칸들.length === 1) 그래프.push(`${칸들[0]}format=yuv420p[vout]`);
   else if (view === "diff") {
-    let 앞것 = "[v0]";
-    for (let i = 1; i < n; i++) {
-      그래프.push(`${앞것}[v${i}]blend=all_mode=difference[d${i}]`);
-      앞것 = `[d${i}]`;
+    let 앞것 = 칸들[0];
+    for (let j = 1; j < 칸들.length; j++) {
+      그래프.push(`${앞것}${칸들[j]}blend=all_mode=difference[d${j}]`);
+      앞것 = `[d${j}]`;
     }
     그래프.push(`${앞것}format=yuv420p[vout]`);
   } else {

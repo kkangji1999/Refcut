@@ -11,6 +11,7 @@
      ⑥ 같은 webm 을 MP4 로 고르면 H.264 + AAC mp4 로 바뀌는가
      ⑦ 프리미어가 여는 영상(H.264 10bit)도 PPT용을 고르면 H.264 8bit mp4 로 새로 만드는가
      ⑤ 길이가 그대로인가 · 한 번 만든 것은 다시 쓰는가
+     ⑧ 용량 줄이기 — 목표 용량 아래로 H.264 + AAC mp4 가 나오는가 · 못 담을 만큼 작으면 거절하는가
 
    쓰는 법:  npm run test:premiere
    ========================================================================= */
@@ -71,6 +72,12 @@ app.whenReady().then(async () => {
     /* 프리미어는 여는데 PPT 는 못 올리는 것 — H.264 10bit, 세로가 홀수 */
     const 십비트 = 만들기("십비트.mp4",
       ["-c:v", "libx264", "-pix_fmt", "yuv444p10le", "-vf", "crop=320:179"], AAC);
+    /* 용량 줄이기용 — 잘 눌리지 않는(지글거리는) 720p 8초, 몇 MB 가 되게 */
+    const 큰것 = path.join(OUT, "큰것.mp4");
+    if (!fs.existsSync(큰것)) execFileSync(FF, ["-v", "error", "-y",
+      "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=8,noise=alls=40:allf=t",
+      "-f", "lavfi", "-i", "sine=frequency=440:duration=8",
+      "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", ...AAC, "-shortest", 큰것]);
     const 저장 = path.join(시험방.저장, "프리미어결과");
     fs.rmSync(저장, { recursive: true, force: true });
     fs.mkdirSync(저장, { recursive: true });
@@ -96,6 +103,11 @@ app.whenReady().then(async () => {
         destNoExt:${JSON.stringify(칸)}+"십비트_프리미어용", jobId:"p5", format:"ppt"}, ()=>{});
       out.피피티진단 = await CG.premiereCheck(${JSON.stringify(슬래시(십비트))},
         ${JSON.stringify(칸)}+"십비트_프리미어용");
+      out.큰진단 = await CG.premiereCheck(${JSON.stringify(슬래시(큰것))});
+      out.줄임 = await CG.shrinkMake({src:${JSON.stringify(슬래시(큰것))},
+        dest:${JSON.stringify(칸)}+"큰것_2MB.mp4", jobId:"s1", targetMB:2}, ()=>{});
+      out.너무작게 = await CG.shrinkMake({src:${JSON.stringify(슬래시(큰것))},
+        dest:${JSON.stringify(칸)}+"큰것_0MB.mp4", jobId:"s2", targetMB:0.01}, ()=>{});
       return out;
     })()`, true);
 
@@ -155,6 +167,22 @@ app.whenReady().then(async () => {
     else if (!r.피피티진단.plans.ppt || !r.피피티진단.plans.ppt.existing) f.push("[PPT용] 만들어 둔 사본을 알아보지 못했다");
     /* ⑤ */
     if (!r.또 || !r.또.ok || !r.또.reused) f.push("[webm] 한 번 만든 사본을 다시 쓰지 않고 또 만들었다");
+    /* ⑧ */
+    const 원래 = fs.statSync(큰것).size;
+    if (!r.큰진단 || r.큰진단.size !== 원래) f.push("[용량] 진단에 원본 용량이 오지 않는다");
+    if (원래 < 3 * 1048576) f.push(`[용량] 시험 영상이 ${(원래 / 1048576).toFixed(1)}MB 뿐이라 줄여 볼 수 없다`);
+    if (!r.줄임 || !r.줄임.ok) f.push(`[용량] 만들지 못했다 — ${(r.줄임 && r.줄임.error) || ""}`);
+    else {
+      const p = 속내용(r.줄임.path), 크기 = fs.statSync(r.줄임.path).size;
+      console.log(`용량   ${(원래 / 1048576).toFixed(1)}MB → ${(크기 / 1048576).toFixed(2)}MB` +
+        (r.줄임.height ? ` (${r.줄임.height}p)` : ""));
+      if (크기 > 2 * 1048576) f.push(`[용량] ${(크기 / 1048576).toFixed(2)}MB 로 목표 2MB 를 넘었다`);
+      if (크기 < 1.2 * 1048576) f.push(`[용량] ${(크기 / 1048576).toFixed(2)}MB — 목표보다 너무 작게 깎았다`);
+      if (p.video !== "h264" || p.audio !== "aac") f.push(`[용량] 속이 ${p.video}+${p.audio} 다`);
+      if (Math.abs(p.duration - 8) > 0.3) f.push(`[용량] 길이가 ${p.duration.toFixed(2)}초다`);
+    }
+    if (!r.너무작게 || r.너무작게.ok || !/목표 용량을 늘려/.test(r.너무작게.error || ""))
+      f.push("[용량] 담을 수 없을 만큼 작은 목표를 거절하지 않았다");
 
     console.log("");
     for (const k of ["음원", "엠케이", "웹엠", "웹엠mp4", "피피티"]) {

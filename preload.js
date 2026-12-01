@@ -116,6 +116,13 @@ contextBridge.exposeInMainWorld("CG", {
       .finally(() => ipcRenderer.removeListener("premiereProgress", h));
   },
   premiereCancel: (jobId) => ipcRenderer.invoke("premiereCancel", jobId),
+  /* 용량 줄이기 — 목표 용량(MB) 아래로 다시 만든다 (진행률 · 그만두기는 위와 같은 통로) */
+  shrinkMake: (o, onProgress) => {
+    const h = (_e, m) => { if (m.jobId === o.jobId) onProgress && onProgress(m); };
+    ipcRenderer.on("premiereProgress", h);
+    return ipcRenderer.invoke("shrinkMake", o)
+      .finally(() => ipcRenderer.removeListener("premiereProgress", h));
+  },
 
   /* 정보창에서만 쓰는 자세한 속내용 (코덱·프로파일·색 형식·소리) */
   probeFull: (filePath) => ipcRenderer.invoke("probeFull", filePath),
