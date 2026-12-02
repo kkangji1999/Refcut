@@ -193,6 +193,12 @@ contextBridge.exposeInMainWorld("CG", {
   /* 같은 이름이 이미 있으면 번호를 붙여 비어 있는 자리를 알려준다 */
   freePath: (dest) => ipcRenderer.invoke("freePath", dest),
   ytDiag: () => ipcRenderer.invoke("ytDiag"),
+  /* reftown:// 링크로 들어온 주소 — cb({urls, start}).
+     손잡이를 건 뒤 그동안 쌓인 것을 한꺼번에 받아 온다. */
+  onDeepLink: (cb) => {
+    ipcRenderer.on("deepLink", (_e, job) => cb(job));
+    return ipcRenderer.invoke("deepLinkReady").then(list => (list || []).forEach(cb));
+  },
 
   /* 브라우저에서 열어 영상 주소 잡기 */
   sniffOpen: (pageUrl, onFound, onClosed) => {

@@ -169,7 +169,71 @@ function createWindow() {
   });
 }
 
+/* =========================================================================
+   reftown:// 링크 — 다른 프로그램(루페 등)에서 레타로 영상 주소 넘기기
+   =========================================================================
+   ★ 웹에서 "Zoom 열기" 를 누르면 앱이 뜨는 것과 같은 방식이다.
+     루페에서 버튼을 누르면 레타가 켜지고(켜져 있으면 앞으로 나오고),
+     주소를 대기열에 넣고, 추출까지 바로 시작한다.
+   모양 (url 은 encodeURIComponent 로 감싼다):
+     reftown://extract?url=<주소>            넣고 바로 추출 (기본)
+     reftown://add?url=<주소>                대기열에만 넣는다
+     reftown://extract?url=<주소1>&url=<주소2>  여러 개
+   ★ 설치된 앱에서만 등록한다. 시험(electron test/...)이나 npm start 가
+     등록해 버리면 윈도우가 reftown:// 을 설치본이 아닌 개발용 electron 으로
+     보내게 되고, 앱이 켜져 있을 때 시험이 스스로 꺼져 버린다. */
+const 링크받기 = app.isPackaged || process.env.REFTOWN_PROTOCOL === "1";
+const 받은링크 = [];          // 화면이 준비되기 전에 들어온 것
+let 화면준비 = false;
+let 둘째로뜸 = false;         // 이미 켜진 레타에 주소만 넘기고 꺼질 쪽
+
+function 레타링크풀기(raw) {
+  let u;
+  try { u = new URL(String(raw || "")); } catch (e) { return null; }
+  if (u.protocol !== "reftown:") return null;
+  const 할일 = (u.hostname || u.pathname.replace(/^\/+/, "").split("/")[0] || "extract").toLowerCase();
+  let urls = u.searchParams.getAll("url");
+  /* reftown://https://... 처럼 감싸지 않고 붙여 보낸 것도 받아 준다 */
+  if (!urls.length) {
+    const m = String(raw).match(/^reftown:\/\/(?:[a-z]+\/?\?)?(https?:\/\/.+)$/i)
+           || String(raw).match(/^reftown:\/\/(https?)\/{0,2}(.+)$/i);
+    if (m) urls = [m[2] ? `${m[1]}://${m[2]}` : m[1]];
+  }
+  urls = urls.map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
+  if (!urls.length) return null;
+  return { urls, start: 할일 !== "add" };
+}
+
+function 레타링크받기(argv) {
+  const raw = (argv || []).find(a => /^reftown:/i.test(String(a)));
+  const job = raw && 레타링크풀기(raw);
+  if (!job) return;
+  if (win && !win.isDestroyed()) {
+    if (win.isMinimized()) win.restore();
+    win.show(); win.focus();
+  }
+  if (화면준비 && win && !win.isDestroyed()) win.webContents.send("deepLink", job);
+  else 받은링크.push(job);
+}
+
+if (링크받기) {
+  /* 설치된 exe 경로로 HKCU\Software\Classes\reftown 을 적는다 (관리자 권한 불필요) */
+  if (app.isPackaged) app.setAsDefaultProtocolClient("reftown");
+  /* 레타가 이미 켜져 있으면 윈도우는 레타를 '하나 더' 띄운다.
+     그 둘째는 주소만 첫째에게 넘기고 바로 꺼진다. */
+  if (!app.requestSingleInstanceLock()) {
+    둘째로뜸 = true;
+    app.quit();
+  } else {
+    app.on("second-instance", (_e, argv) => 레타링크받기(argv));
+    레타링크받기(process.argv);   // 꺼져 있다가 링크로 켜진 경우
+  }
+}
+/* 화면이 손잡이를 걸고 나서 부른다 — 그 전에 들어온 링크를 넘겨준다 */
+ipcMain.handle("deepLinkReady", () => { 화면준비 = true; return 받은링크.splice(0); });
+
 app.whenReady().then(() => {
+  if (둘째로뜸) return;
   createWindow();
   /* 영상 받기 도구 갱신은 여기서 시작한다 — 사용자가 아직 링크를 넣기 전이다.
      (받기 직전에 하면 그 기다림이 고스란히 사용자 몫이 된다) */
