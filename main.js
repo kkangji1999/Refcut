@@ -1975,10 +1975,15 @@ function retryPlans(url, useCookies, referer) {
      4K 까지 원래 화질로 받아진다. 그것을 맨 앞에 두고,
      그 통로가 막힌 영상(심기 금지)만 차례로 뒤로 물린다.
      맨 뒤의 android 는 360p 뿐이지만 '그래도 하나는 받아진다'는 안전망이다.
-     ※ 이 통로들은 자바스크립트 실행기가 있어야 열린다 (ensureQuickjs) */
+     ※ 이 통로들은 자바스크립트 실행기가 있어야 열린다 (ensureQuickjs)
+   ★ 2026-12-16 — 유튜브가 또 바꿨다. web_embedded 는 이제 H.264 1080p 까지만
+     내주고 4K(VP9·AV1)는 목록에서 빠졌다. 앱은 1080p 가 읽히면 '제 화질' 로 보고
+     멈추므로, 4K 영상인데 대기열 화질 목록에 4K 가 아예 뜨지 않았다.
+     지금은 기본 통로가 4K 까지 목록도 주고 실제로 받아지기도 한다 (yt-dlp 2026.12.06
+     로 확인). 그래서 기본 통로를 맨 앞에 두고, 막히면 예전 순서대로 물러난다. */
   if (isYoutube(url)) {
     const c = (v) => ["--extractor-args", "youtube:player_client=" + v];
-    return [c("web_embedded"), c("web_safari"), [], c("android"), ...cookiePlans()];
+    return [[], c("web_embedded"), c("web_safari"), c("android"), ...cookiePlans()];
   }
   const plans = [[]];                                   // ① 기본
   if (/vimeo\.com/i.test(url)) {
