@@ -14,6 +14,13 @@
    ========================================================================= */
 const { app, BrowserWindow, ipcMain, dialog, shell, net,
         clipboard, nativeImage } = require("electron");
+
+/* ★ 영상을 그래픽카드의 따로 된 층(DirectComposition 오버레이)으로 그리지 않게 한다 (12/21).
+   Windows 에서 크롬은 재생 중인 영상을 창 '밑' 층에 깔고 창에는 그 자리만큼 구멍을 뚫는다.
+   확대(Ctrl +) · 작은 창처럼 크기가 픽셀에 딱 떨어지지 않으면 구멍과 영상이 한두 줄 어긋나,
+   그 틈으로 이 창 뒤에 띄워 둔 웹페이지 영상이 반짝반짝 비쳤다 (영상 맨 밑 줄). 앱 안에서 그리게 하면 틈이 없다. */
+app.commandLine.appendSwitch("disable-direct-composition-video-overlays");
+app.commandLine.appendSwitch("disable-features", "DirectCompositionVideoSwapChainFormat,DirectCompositionUnderlays");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -112,15 +119,21 @@ function ffmpegLocArgs() {
 let win = null;
 
 function createWindow() {
+  /* 화면 작업 영역(배율 적용 뒤)이 기본 창보다 작으면 창이 화면 밖으로 잘린다.
+     그럴 때는 작업 영역 크기에 맞추고 최대화로 연다. */
+  const wa = require("electron").screen.getPrimaryDisplay().workAreaSize;
+  const fitW = Math.min(1560, wa.width), fitH = Math.min(940, wa.height);
+  const tooSmall = wa.width < 1560 || wa.height < 940;
   win = new BrowserWindow({
-    width: 1560,
-    height: 940,
-    /* ★ 이보다 좁아지면 글자 단락이 깨지고 배열이 찌그러진다.
-       창 자체가 더 줄어들지 않게 막아둔다. */
-    minWidth: 1500,
-    minHeight: 900,
+    width: fitW,
+    height: fitH,
+    /* ★ 최소 크기는 윈도우 화면 4분할(작업 영역의 가로 절반 × 세로 절반)이다 (12/21).
+       예전에는 1500 × 900 아래로 못 줄여서, 화면을 넷으로 나눠 붙이면 칸을 넘쳤다.
+       화면 쪽(index.html)은 이 크기에서도 스크롤 없이 모든 단추가 보이게 짜여 있다. */
+    minWidth: Math.floor(wa.width / 2),
+    minHeight: Math.floor(wa.height / 2),
     show: false,                    // 준비되면 페이드로 띄운다
-    backgroundColor: "#16181d",
+    backgroundColor: "#0d0d0e",
     autoHideMenuBar: true,
     title: "Reftown",
     icon: path.join(__dirname, "build", process.platform === "win32" ? "icon.ico" : "icon.png"),
@@ -134,30 +147,26 @@ function createWindow() {
 
   win.loadFile(path.join(__dirname, "app", "index.html"));
 
-  /* 창이 뜨고 닫힐 때 부드럽게 — 요청 5번의 창 애니메이션 */
+  /* ★ 창이 뜨고 닫힐 때의 흐려짐(setOpacity) 효과는 뺐다 (12/21).
+     setOpacity 를 한 번이라도 부르면 Windows 가 창을 '반투명 창(layered window)'으로 바꾸고, 효과가 끝나도 되돌리지 않는다.
+     그 상태에서는 뒤에 띄워 둔 웹페이지의 영상(그래픽카드가 따로 그리는 층)이 이 창을 뚫고 비쳐 보였다. */
   win.once("ready-to-show", () => {
-    win.setOpacity(0);
+    if (tooSmall) win.maximize();
     win.show();
-    let o = 0;
-    const t = setInterval(() => {
-      o = Math.min(1, o + 0.12);
-      win.setOpacity(o);
-      if (o >= 1) clearInterval(t);
-    }, 12);
   });
 
-  let closing = false;
-  win.on("close", (e) => {
-    if (closing) return;
-    e.preventDefault();
-    closing = true;
-    let o = 1;
-    const t = setInterval(() => {
-      o -= 0.16;
-      if (o <= 0) { clearInterval(t); win.destroy(); return; }
-      win.setOpacity(o);
-    }, 12);
-  });
+  /* 화면 확대·축소 — Ctrl + = / Ctrl + + / 숫자패드 + 로 확대, Ctrl + - 로 축소, Ctrl + 0 으로 원래대로.
+     (메뉴를 숨겨 둬서 기본 단축키가 Ctrl+- 만 먹고 Ctrl++ 는 안 먹던 문제) 고른 크기는 다음에 켤 때도 유지 */
+  const 확대파일 = path.join(app.getPath("userData"), "zoom.json");
+  let 확대 = 0;
+  try { 확대 = Number(JSON.parse(fs.readFileSync(확대파일, "utf8")).level) || 0; } catch (_) {}
+  const 확대적용 = (l) => {
+    확대 = Math.max(-4, Math.min(6, Math.round(l * 2) / 2));
+    try { win.webContents.setZoomLevel(확대); } catch (_) {}
+    try { fs.writeFileSync(확대파일, JSON.stringify({ level: 확대 })); } catch (_) {}
+  };
+  win.webContents.on("did-finish-load", () => { try { win.webContents.setZoomLevel(확대); } catch (_) {} });
+  win.webContents.on("zoom-changed", (_e, dir) => 확대적용(확대 + (dir === "in" ? 0.5 : -0.5)));   // Ctrl + 휠
 
   /* 개발자 도구는 필요할 때만 F12 로 연다 (켤 때마다 뜨면 방해된다) */
   win.webContents.on("before-input-event", (e, input) => {
@@ -165,6 +174,13 @@ function createWindow() {
         (input.control && input.shift && input.key.toLowerCase() === "i"))) {
       win.webContents.toggleDevTools();
       e.preventDefault();
+      return;
+    }
+    if (input.type === "keyDown" && input.control && !input.alt) {
+      const k = input.key, c = input.code;
+      if (k === "=" || k === "+" || c === "Equal" || c === "NumpadAdd") { 확대적용(확대 + 0.5); e.preventDefault(); }
+      else if (k === "-" || k === "_" || c === "Minus" || c === "NumpadSubtract") { 확대적용(확대 - 0.5); e.preventDefault(); }
+      else if ((k === "0" || c === "Digit0" || c === "Numpad0") && !input.shift) { 확대적용(0); e.preventDefault(); }
     }
   });
 }
@@ -3280,6 +3296,9 @@ const dataDir = () => {
   fs.mkdirSync(d, { recursive: true });
   return d;
 };
+/* 작업실의 AI 연결 · 구조 분석 (ai.js) */
+require("./ai")({ ffmpegPath, ffprobePath, getWin: () => win });
+
 ipcMain.handle("getRoot", () => rootDir());
 ipcMain.handle("setRoot", (_e, dir) => {
   const old = rootDir();
@@ -3333,6 +3352,18 @@ ipcMain.handle("filesExist", (_e, paths) =>
    (미리보기 저장, 원본 PNG 다시 읽기) */
 ipcMain.handle("readFile", (_e, p) => {
   try { return fs.readFileSync(p); } catch (e) { throw new Error("파일을 읽지 못했습니다: " + p); }
+});
+/* 트리트: MCP(Claude · Codex)가 파일을 고쳤는지 보려고 고친 시각만 읽는다 */
+ipcMain.handle("fileTimes", (_e, paths) => (paths || []).map((p) => { try { return fs.statSync(p).mtimeMs; } catch (e) { return 0; } }));
+/* 트리트: reftown MCP 가 지금 열린 작업실 · 트리트와 REF 목록을 알 수 있게 앱 데이터 폴더에 적어 둔다 */
+ipcMain.handle("treatLive", (_e, o) => {
+  const f = path.join(app.getPath("userData"), "트리트 연결.json");
+  try {
+    let old = {}; try { old = JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) {}
+    const v = { ...old, ...o, at: Date.now(), mcp: path.join(app.getAppPath(), "mcp", "server.js") };
+    fs.writeFileSync(f + ".tmp", JSON.stringify(v)); fs.renameSync(f + ".tmp", f);
+    return { ok: true, mcp: fs.existsSync(v.mcp) ? v.mcp : "" };
+  } catch (e) { return { ok: false, error: String(e) }; }
 });
 ipcMain.handle("writeFile", (_e, { path: p, data }) => {
   try {

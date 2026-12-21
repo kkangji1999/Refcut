@@ -1,0 +1,91 @@
+/* 작업실 — 데이터가 하나도 없는 컴퓨터(동료 컴퓨터)에서도 열리고, 모든 칸이 오류 없이 빈 안내를 보이는가.
+   그리고 예전 데이터(E:\REF)가 있는 컴퓨터에서는 그대로 열리는가.   쓰는 법: npx electron test/workroom.e2e.js */
+const { app, BrowserWindow } = require("electron");
+const path = require("path"), fs = require("fs");
+const OUT = path.join(__dirname, "_생성물"), SHOT = path.join(OUT, "workroom");
+const 시험방 = require("./_격리")(app, "workroom");
+const SAVE = path.join(시험방.저장, "결과");
+require(path.join(__dirname, "..", "main.js"));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const waitWindow = () => new Promise(res => { const t = setInterval(() => { const w = BrowserWindow.getAllWindows()[0];
+  if (w && !w.webContents.isLoading()) { clearInterval(t); res(w); } }, 200); });
+
+app.whenReady().then(async () => {
+  let fail = 0; const ok = (c, m) => { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) fail++; };
+  try {
+    fs.mkdirSync(SHOT, { recursive: true });
+    fs.rmSync(path.join(SAVE, "작업실"), { recursive: true, force: true });   // 시험방 안의 것만 — 앞 실행에서 넣은 영상을 비운다
+    const win = await waitWindow(); const js = c => win.webContents.executeJavaScript(c);
+    const errs = []; win.webContents.on("console-message", (_e, lvl, msg) => { if (lvl >= 3 && !/Content-Security-Policy/.test(msg)) errs.push(msg); });
+    win.setContentSize(1500, 900);
+    const 준비 = async (own) => {
+      await js(`localStorage.setItem("cg_outdir_asked","1"); localStorage.setItem("cg_guide","off");
+        ${own ? `localStorage.setItem("reflib_own","1")` : `localStorage.removeItem("reflib_own")`}; localStorage.removeItem("reflib_path"); 1`);
+      await js(`(async()=>{ await jobPut({id:OUTKEY, dir:${JSON.stringify(SAVE)}}); return 1 })()`);
+      win.webContents.reload(); await sleep(2500);
+      await js(`$("dlg").classList.remove("on"); $("guide").classList.remove("on"); 1`);
+    };
+    const 돌기 = async (tag) => {
+      const tabs = await js(`[...document.querySelectorAll("#reflib .rl-tab")].map(b=>b.dataset.sec)`);
+      for (const t of tabs) {
+        const segs = await js(`(()=>{ REFLIB.go(${JSON.stringify(t)},0); return document.querySelectorAll("#reflib .rl-seg").length||1 })()`);
+        for (let g = 0; g < segs; g++) {
+          errs.length = 0;
+          await js(`REFLIB.go(${JSON.stringify(t)},${g}); 1`); await sleep(450);
+          const txt = await js(`document.querySelector("#reflib .rl-main").innerText.trim().slice(0,60).replace(/\\s+/g," ")`);
+          ok(errs.length === 0 && txt.length > 0, `${tag} · ${t}/${g}: "${txt}"${errs.length ? " 오류: " + errs[0].slice(0, 120) : ""}`);
+          if (g === 0) fs.writeFileSync(path.join(SHOT, `${tag}_${t}.png`), (await win.webContents.capturePage()).toPNG());
+        }
+      }
+    };
+    /* ① 빈 작업실 */
+    await 준비(true);
+    ok(await js(`!document.getElementById("openRef").hidden && /작업실/.test(document.getElementById("openRef").textContent)`), "머리 줄에 [작업실] 단추가 보인다 (데이터 파일이 없어도)");
+    errs.length = 0;
+    await js(`REFLIB.open()`); await sleep(900);
+    ok(await js(`document.getElementById("reflib").classList.contains("on")`) && !errs.length, "빈 작업실이 열린다" + (errs[0] ? " 오류: " + errs[0].slice(0, 160) : ""));
+    ok(await js(`REFLIB.data.ref.length===0`), "데이터는 비어 있다 (남의 데이터가 섞이지 않는다)");
+    await 돌기("빈");
+    /* ①-2 탭 구성 · 영상 넣기 */
+    const tabs = await js(`[...document.querySelectorAll("#reflib .rl-tab")].map(b=>b.querySelector("span").textContent.trim())`);
+    ok(JSON.stringify(tabs) === JSON.stringify(["전체 REF","광고 구조 분석","트리트","톤","그래픽","트랜지션 클립","원테이크 클립"]), "탭: " + tabs.join(" · "));
+    ok(await js(`REFLIB.go("ref",0), !!document.querySelector('#reflib .rl-main [data-act="add"]') && !!document.querySelector('#reflib .rl-top [data-act="add"]')`), "[＋ 영상 넣기] 단추가 위 줄과 빈 화면에 있다");
+    const CLIP = path.join(OUT, "clip.mp4");
+    if (!fs.existsSync(CLIP)) await require("./make-clip").make(CLIP, false);
+    const n = await js(`REFLIB.addVideos([{path:${JSON.stringify(CLIP)}}])`); await sleep(600);
+    const c = await js(`(()=>{ const r=REFLIB.data.ref[0]||{}; const card=document.querySelector("#reflib .rl-card");
+      return {n:REFLIB.data.ref.length, dur:r.dur, poster:(r.poster||"").slice(0,22), card:!!card, img:!!(card&&card.querySelector("img")), t:card?card.querySelector(".rl-t").textContent:""} })()`);
+    ok(n === 1 && c.n === 1 && c.dur > 0 && /^data:image\/jpeg/.test(c.poster) && c.card && c.img, `영상을 넣으면 카드가 생긴다 — "${c.t}" ${c.dur}초, 그림 ${c.poster ? "있음" : "없음"}`);
+    const file = path.join(SAVE, "작업실", "작업실 데이터.json");
+    ok(fs.existsSync(file) && JSON.parse(fs.readFileSync(file, "utf8")).ref.length === 1, "저장 폴더\\작업실 에 데이터 파일이 생겼다");
+    ok(await js(`REFLIB.addVideos([{path:${JSON.stringify(CLIP)}}])`) === 0 && await js(`REFLIB.data.ref.length`) === 1, "같은 영상을 또 넣으면 건너뛴다");
+    errs.length = 0;
+    await js(`document.querySelector("#reflib .rl-card").click(); 1`); await sleep(1200);
+    const d = await js(`(()=>{ const v=document.querySelector("#reflib .rl-det video"); return {v:!!v, rs:v?v.readyState:0, err:v&&v.error?v.error.code:0} })()`);
+    ok(d.v && d.rs >= 1 && !d.err && !errs.length, `카드를 누르면 오른쪽에 영상이 열린다 (readyState ${d.rs})` + (errs[0] ? " 오류: " + errs[0].slice(0, 140) : ""));
+    fs.writeFileSync(path.join(SHOT, "넣기_열림.png"), (await win.webContents.capturePage()).toPNG());
+    win.webContents.reload(); await sleep(2500);
+    await js(`$("dlg").classList.remove("on"); $("guide").classList.remove("on"); 1`);
+    await js(`REFLIB.open()`); await sleep(900);
+    ok(await js(`REFLIB.data.ref.length`) === 1, "앱을 다시 열어도 넣은 영상이 남아 있다");
+    ok(await js(`(()=>{ const j=HIST.filter(x=>!x.archived)[0]; if(!j) return "기록 없음"; REFLIB.close(); 기록메뉴({clientX:100,clientY:100,preventDefault(){}},j);
+      const has=[...document.querySelectorAll("#ctxMenu button")].some(b=>/작업실에 담기/.test(b.textContent)); document.getElementById("ctxMenu").remove(); return has })()`) !== false, "추출 기록 오른쪽 클릭 메뉴에 [작업실에 담기]가 있다 (기록이 있을 때)");
+    /* ② 예전 데이터가 있는 컴퓨터 */
+    if (fs.existsSync("E:\\REF\\00_REF 라이브러리 데이터.json") || fs.existsSync("E:\\REF\\00_REF 전체 INDEX.html")) {
+      await 준비(false); errs.length = 0;
+      await js(`REFLIB.open()`); await sleep(2500);
+      ok(await js(`REFLIB.data && REFLIB.data.ref.length>0`) && !errs.length, "E:\\REF 가 있으면 그 데이터로 열린다 — " + await js(`REFLIB.data.ref.length`) + "편");
+      await 돌기("원래");
+      /* ③ 작업실 바꾸기 — 예전 라이브러리 → 빈 내 작업실 → 다시 예전 라이브러리 */
+      const 고르기 = async (k) => { await js(`document.querySelector('#reflib [data-act="folder"]').click(); 1`); await sleep(500);
+        await js(`document.querySelector('#dlg .choiceBtn[data-k="${k}"]').click(); 1`); await sleep(2500); };
+      await 고르기("own");
+      ok(await js(`REFLIB.data.ref.length===1 && document.querySelector("#reflib .rl-where").textContent.startsWith("내 작업실")`), "[작업실 바꾸기] → 내 작업실: 내가 넣은 1편만 있다 (예전 라이브러리와 섞이지 않는다)");
+      fs.writeFileSync(path.join(SHOT, "바꾸기_내작업실.png"), (await win.webContents.capturePage()).toPNG());
+      await 고르기("def");
+      ok(await js(`REFLIB.data.ref.length>0 && /REF/.test(document.querySelector("#reflib .rl-where").textContent)`), "[작업실 바꾸기] → 예전 라이브러리: 원래 데이터가 그대로 있다 — " + await js(`REFLIB.data.ref.length`) + "편");
+    } else console.log("  (E:\\REF 없음 — 건너뜀)");
+  } catch (e) { console.log("  ✗ 예외", e); fail++; }
+  console.log(fail ? "실패 " + fail : "모두 통과");
+  app.exit(fail ? 1 : 0);
+});

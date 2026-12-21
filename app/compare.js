@@ -32,14 +32,14 @@
 "use strict";
 const CG=window.CG||{};
 const MAX=4;
-const 색=["#ffd400","#5eb8ff","#f871a0","#4ade80"];
+const 색=["#d8d2c6","#5eb8ff","#f871a0","#4ade80"];
 const 글자=["A","B","C","D"];
 const 속도들=[0.25,0.5,1,1.5,2,4];
 const 머리칸=320, 눈금높이=26, 줄높이=38;
 
 /* ------------------------------ 모양 ------------------------------ */
 const css=`
-#cmp{display:none; position:fixed; inset:0; z-index:445; background:#0c0e12;
+#cmp{display:none; position:fixed; inset:0; z-index:445; background:#0f0e0d;
   flex-direction:column; overflow:hidden; user-select:none}
 #cmp.on{display:flex}
 .cmpTop{display:flex; align-items:baseline; gap:12px; padding:13px 20px 11px;
@@ -50,8 +50,8 @@ const css=`
   overflow:hidden; text-overflow:ellipsis}
 .cmpTopBtns{margin-left:auto; display:flex; gap:6px; flex-shrink:0}
 .cmpStage{flex:1; min-height:0; display:grid; gap:3px; padding:3px; background:#000; position:relative}
-.cmpPane{position:relative; overflow:hidden; background:#07080a; min-width:0; min-height:0;
-  outline:1px solid #1d2129; cursor:default}
+.cmpPane{position:relative; overflow:hidden; background:#090807; min-width:0; min-height:0;
+  outline:1px solid #222120; cursor:default}
 .cmpPane.sel{outline:2px solid var(--c); outline-offset:-2px}
 .cmpPane.zoomed{cursor:grab}
 .cmpPane.zoomed:active{cursor:grabbing}
@@ -60,26 +60,26 @@ const css=`
 .cmpPane.out video{opacity:.18}
 .cmpStage.solo .cmpPane:not(.solo){display:none}
 .cmpTag{position:absolute; left:8px; top:8px; display:flex; align-items:center; gap:7px;
-  max-width:60%; background:rgba(0,0,0,.62); border-radius:7px; padding:4px 9px 4px 4px;
-  font-size:11.5px; color:#dfe3ec; pointer-events:none; z-index:2}
+  max-width:60%; background:rgba(1,0,0,.62); border-radius:7px; padding:4px 9px 4px 4px;
+  font-size:11.5px; color:#e4e3e2; pointer-events:none; z-index:2}
 .cmpChip{flex-shrink:0; width:20px; height:20px; border-radius:5px; background:var(--c);
   color:#111; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center}
 .cmpTag .nm{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .cmpInfo{position:absolute; right:8px; top:8px; text-align:right; pointer-events:none; z-index:2;
-  background:rgba(0,0,0,.62); border-radius:7px; padding:4px 9px; font-size:11px; color:#aeb5c4;
+  background:rgba(1,0,0,.62); border-radius:7px; padding:4px 9px; font-size:11px; color:#b6b5b4;
   font-variant-numeric:tabular-nums; line-height:1.5}
 .cmpInfo b{color:#fff; font-size:12.5px; font-weight:600}
 .cmpPaneBtns{position:absolute; left:8px; bottom:8px; display:flex; gap:5px; z-index:3; opacity:0;
   transition:opacity .12s}
 .cmpPaneBtns{opacity:1}
-.cmpPaneBtns button{background:rgba(0,0,0,.66); border:1px solid #3a4150; color:#c9cfdb;
+.cmpPaneBtns button{background:rgba(1,0,0,.66); border:1px solid #424140; color:#d0cfce;
   border-radius:6px; padding:4px 8px; font-size:11px; font-family:inherit; cursor:pointer}
-.cmpPaneBtns button:hover{color:#fff; border-color:#5c6478}
+.cmpPaneBtns button:hover{color:#fff; border-color:#656463}
 .cmpPane:not(:hover) .cmpPaneBtns button:not(.au){display:none}
 /* ★ 소리 단추는 늘 보인다 — 마우스를 올려야만 나타나서 어디서 켜고 끄는지 찾기 어려웠다.
    켜진 것은 그 칸의 색으로 빛나게, 꺼진 것은 붉게 — 멀리서도 한눈에 갈린다.
    (바탕을 칸 색으로 칠하면 회색인 🔊 그림이 묻혀서, 바탕은 어둡게 둔다) */
-.cmpPaneBtns button.au{font-size:12.5px; font-weight:700; padding:5px 11px; background:rgba(0,0,0,.78)}
+.cmpPaneBtns button.au{font-size:12.5px; font-weight:700; padding:5px 11px; background:rgba(1,0,0,.78)}
 .cmpPaneBtns button.au.on{color:var(--c); border-color:var(--c); box-shadow:0 0 0 1px var(--c), 0 0 12px color-mix(in srgb, var(--c) 45%, transparent)}
 .cmpPaneBtns button.au:not(.on){color:#ff9a9a; border-color:#7a3b3b}
 /* ---- 겹쳐 보기 · 차이 — 모든 칸을 한자리에 포갠다 ----
@@ -98,8 +98,8 @@ const css=`
   flex-direction:row; border-radius:8px 0 0 8px; z-index:20}
 /* ---- [겹친 순서] 판 — 위에 있는 영상이 위에 적힌다 ---- */
 .cmpLayers{position:absolute; right:10px; top:10px; z-index:5; width:290px; display:none;
-  background:rgba(12,14,18,.92); border:1px solid #2f3541; border-radius:10px; padding:8px;
-  font-size:11.5px; color:#c9cfdb; box-shadow:0 8px 26px rgba(0,0,0,.5)}
+  background:rgba(15,14,13,.92); border:1px solid #363534; border-radius:10px; padding:8px;
+  font-size:11.5px; color:#d0cfce; box-shadow:0 8px 26px rgba(1,0,0,.5)}
 .cmpStage.ov:not(.solo) ~ .cmpLayers{display:block}
 .cmpLyHead{display:flex; align-items:center; gap:6px}
 .cmpLyHead .ttl{flex:1; font-weight:700; color:var(--muted); cursor:pointer; white-space:nowrap}
@@ -109,18 +109,18 @@ const css=`
 .cmpLayers.min .cmpLyRows,.cmpLayers.min .cmpLyTip{display:none}
 .cmpLyRow{display:flex; align-items:center; gap:5px; padding:4px 5px; border-radius:7px;
   cursor:pointer; border:1px solid transparent}
-.cmpLyRow:hover{background:#1a1e26}
+.cmpLyRow:hover{background:#1f1e1d}
 .cmpLyRow.top{border-color:var(--c); background:color-mix(in srgb, var(--c) 13%, transparent)}
 .cmpLyRow.hid .cmpChip,.cmpLyRow.hid .nm,.cmpLyRow.hid .t{opacity:.35}
 .cmpLyRow .nm{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .cmpLyRow .t{font-variant-numeric:tabular-nums; color:var(--muted); font-size:10.5px}
-.cmpLyRow button{background:none; border:1px solid transparent; color:#c9cfdb; border-radius:5px;
+.cmpLyRow button{background:none; border:1px solid transparent; color:#d0cfce; border-radius:5px;
   padding:1px 4px; font-size:12px; cursor:pointer; font-family:inherit; line-height:1.25}
-.cmpLyRow button:hover:not(:disabled){border-color:#3a4150; color:#fff}
+.cmpLyRow button:hover:not(:disabled){border-color:#424140; color:#fff}
 .cmpLyRow button.off{color:#ff9a9a}
 .cmpLyRow button.eye.off{opacity:.45; text-decoration:line-through}
 .cmpLyRow button:disabled{opacity:.2; cursor:default}
-.cmpLyTip{margin-top:6px; font-size:10.5px; color:#6b7385; line-height:1.55}
+.cmpLyTip{margin-top:6px; font-size:10.5px; color:#747372; line-height:1.55}
 .cmpStage.ov:not(.solo) .cmpMsgBar{width:120px}
 .cmpStageWrap{position:relative; flex:1; min-height:0; display:flex}
 /* 보는 방식 — 단추 셋을 한 줄로 붙여 지금 것이 무엇인지 늘 보이게 한다 */
@@ -134,17 +134,17 @@ const css=`
 /* 영상 정보 (Tab) — 칸마다 오른쪽 위, 시각 표시 아래에 */
 .cmpDetail{position:absolute; right:8px; top:58px; z-index:2; pointer-events:none;
   display:grid; grid-template-columns:auto auto; gap:3px 12px; max-width:min(330px,90%);
-  background:rgba(8,10,14,.92); border:1px solid color-mix(in srgb, var(--c) 55%, #2a2f3a);
+  background:rgba(11,10,9,.92); border:1px solid color-mix(in srgb, var(--c) 55%, #302f2e);
   border-radius:8px; padding:9px 12px; font-size:11.5px; line-height:1.45}
-.cmpDetail span{color:#8a94a8; white-space:nowrap}
-.cmpDetail b{color:#e8eaf0; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.cmpDetail span{color:#949392; white-space:nowrap}
+.cmpDetail b{color:#ebeae9; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .cmpStage.ov:not(.solo) .cmpDetail{top:auto; bottom:12px; left:calc(8px + var(--i)*250px); right:auto;
   max-width:240px; z-index:20}
 /* 내보내는 동안 — 화면 위쪽 가운데에 얼마나 됐는지 */
 .cmpExBar{position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:6; display:none;
-  align-items:center; gap:12px; background:rgba(12,14,18,.94); border:1px solid #3d7a5c;
-  border-radius:10px; padding:9px 14px; font-size:12.5px; color:#dfe3ec; white-space:nowrap;
-  box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  align-items:center; gap:12px; background:rgba(15,14,13,.94); border:1px solid #3d7a5c;
+  border-radius:10px; padding:9px 14px; font-size:12.5px; color:#e4e3e2; white-space:nowrap;
+  box-shadow:0 10px 30px rgba(1,0,0,.6)}
 .cmpExBar.on{display:flex}
 .cmpExBar .cmpMsgBar{width:180px}
 .cmpExBar .cmpMsgBar i{background:#6ee7b7}
@@ -152,37 +152,37 @@ const css=`
   text-align:left; font-size:12.5px; margin-top:4px}
 .cmpExForm>span{color:var(--muted); white-space:nowrap}
 .cmpExForm .row.nw{flex-wrap:nowrap}
-.cmpExForm input[type=text]{flex:1; min-width:0; box-sizing:border-box; background:#0b0f15; color:var(--fg);
+.cmpExForm input[type=text]{flex:1; min-width:0; box-sizing:border-box; background:#0f0e0d; color:var(--fg);
   border:1px solid var(--border); border-radius:7px; padding:7px 9px; font-size:12.5px; font-family:inherit}
 .cmpExForm .row{display:flex; gap:8px; align-items:center; min-width:0; flex-wrap:wrap}
 .cmpExForm .dir{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-  color:#c9cfdb; direction:rtl; text-align:left}
+  color:#d0cfce; direction:rtl; text-align:left}
 .cmpExForm label{display:inline-flex; gap:5px; align-items:center; cursor:pointer; white-space:nowrap}
 .cmpExForm label.dim{opacity:.45; cursor:default}
-.cmpExForm small{grid-column:2; color:#6b7385; font-size:11px; margin-top:-6px}
+.cmpExForm small{grid-column:2; color:#747372; font-size:11px; margin-top:-6px}
 
 .cmpViewNote{position:absolute; left:50%; bottom:10px; transform:translateX(-50%); z-index:4;
-  background:rgba(0,0,0,.7); border-radius:99px; padding:4px 14px; font-size:11.5px; color:#c9cfdb;
+  background:rgba(1,0,0,.7); border-radius:99px; padding:4px 14px; font-size:11.5px; color:#d0cfce;
   pointer-events:none; display:none; white-space:nowrap}
 .cmpStage.ov:not(.solo) ~ .cmpViewNote{display:block}
 .cmpMsg{position:absolute; inset:0; display:none; flex-direction:column; align-items:center;
   justify-content:center; gap:10px; text-align:center; padding:20px; z-index:1;
-  font-size:13px; color:#c9cfdb; background:rgba(7,8,10,.86); line-height:1.6; white-space:pre-line}
+  font-size:13px; color:#d0cfce; background:rgba(9,8,7,.86); line-height:1.6; white-space:pre-line}
 .cmpPane.busy .cmpMsg,.cmpPane.err .cmpMsg{display:flex}
 .cmpPane.err .cmpMsg{color:#f2a8a8}
-.cmpMsgBar{width:min(260px,60%); height:5px; border-radius:99px; background:#262b35; overflow:hidden}
+.cmpMsgBar{width:min(260px,60%); height:5px; border-radius:99px; background:#2c2b2a; overflow:hidden}
 .cmpMsgBar i{display:block; height:100%; width:0; background:var(--c)}
 .cmpPane.err .cmpMsgBar{display:none}
 .cmpOutNote{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:none;
-  font-size:12px; color:#7c8496; pointer-events:none; z-index:1}
+  font-size:12px; color:#858483; pointer-events:none; z-index:1}
 .cmpPane.out .cmpOutNote{display:block}
 .cmpEmpty{grid-column:1/-1; grid-row:1/-1; display:flex; flex-direction:column; align-items:center;
-  justify-content:center; gap:14px; border:2px dashed #2f3541; border-radius:14px; margin:26px;
-  color:var(--muted); font-size:13.5px; line-height:1.9; text-align:center; background:#0c0e12}
+  justify-content:center; gap:14px; border:2px dashed #363534; border-radius:14px; margin:26px;
+  color:var(--muted); font-size:13.5px; line-height:1.9; text-align:center; background:#0f0e0d}
 .cmpEmpty b{color:var(--fg)}
 .cmpEmpty .big{font-size:19px; font-weight:700; color:var(--fg)}
-.cmpEmpty kbd,.cmpKeys kbd{background:#262b35; border:1px solid #3a4150; border-radius:5px;
-  padding:1px 6px; font-family:inherit; font-size:11.5px; color:#dfe3ec}
+.cmpEmpty kbd,.cmpKeys kbd{background:#2c2b2a; border:1px solid #424140; border-radius:5px;
+  padding:1px 6px; font-family:inherit; font-size:11.5px; color:#e4e3e2}
 #cmp.hot .cmpStage::after{content:"여기에 놓으세요 — 새 칸으로 들어갑니다";
   position:absolute; inset:8px; border:2px dashed #5eb8ff; border-radius:12px; z-index:9;
   display:flex; align-items:flex-end; justify-content:center; padding-bottom:18px;
@@ -193,7 +193,7 @@ const css=`
 .cmpBar .cb{background:var(--panel2); border:1px solid var(--border); color:var(--fg);
   border-radius:7px; height:30px; min-width:32px; padding:0 9px; font-size:12.5px;
   font-family:inherit; cursor:pointer; white-space:nowrap}
-.cmpBar .cb:hover{border-color:#5c6478}
+.cmpBar .cb:hover{border-color:#656463}
 .cmpBar .cb.on{border-color:var(--accent); color:var(--accent)}
 .cmpBar .cb.off{border-color:#7a3b3b; color:#ff9a9a}
 .cmpBar .cb.play{min-width:46px; background:var(--accent); color:#111; border-color:var(--accent); font-weight:700}
@@ -204,24 +204,37 @@ const css=`
 #cmpTotal{font-variant-numeric:tabular-nums; font-size:12px; color:var(--muted); min-width:96px}
 #cmpRangeTxt{font-size:11.5px; color:#5eb8ff; font-variant-numeric:tabular-nums}
 .cmpBar .sp{flex:1}
+/* 작은 창(화면 4분할) — 단추 줄이 창 밖으로 나가지 않게 접어 내린다 (12/21) */
+@media (max-width:1180px), (max-height:760px){
+  .cmpSub{display:none}
+  .cmpTop{flex-wrap:wrap; align-items:center; padding:7px 10px; gap:6px}
+  .cmpTitle{font-size:15px}
+  .cmpTopBtns{flex-wrap:wrap; margin-left:0; flex-shrink:1; min-width:0; gap:4px}
+  .cmpTopBtns .mini{padding:4px 8px; font-size:11px}
+  .cmpBar{flex-wrap:wrap; padding:5px 10px; gap:4px}
+  .cmpBar .sp{display:none}
+  .cmpStage{overflow:hidden}
+  .cmpEmpty{margin:8px; gap:6px; font-size:11.5px; line-height:1.6; overflow:auto; justify-content:safe center}
+  .cmpEmpty .big{font-size:15px}
+}
 #cmpVol{width:90px; accent-color:var(--accent)}
 
-.cmpTL{display:flex; flex-shrink:0; background:#101318; position:relative}
+.cmpTL{display:flex; flex-shrink:0; background:#141312; position:relative}
 .cmpTLHead{width:${머리칸}px; flex-shrink:0; border-right:1px solid var(--border)}
 .cmpCorner{height:${눈금높이}px; display:flex; align-items:center; gap:4px; padding:0 8px;
   border-bottom:1px solid var(--border); font-size:11px; color:var(--muted)}
 .cmpCorner .mini{padding:2px 8px; font-size:11px}
 .cmpCorner span{flex:1}
 .cmpTH{height:${줄높이}px; display:flex; align-items:center; gap:6px; padding:0 8px;
-  border-bottom:1px solid #1b1f27; font-size:11.5px; cursor:pointer}
-.cmpTH.sel{background:#181c24}
-.cmpTH .nm{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#c9cfdb}
+  border-bottom:1px solid #201f1e; font-size:11.5px; cursor:pointer}
+.cmpTH.sel{background:#1d1c1b}
+.cmpTH .nm{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#d0cfce}
 .cmpTH .off{font-variant-numeric:tabular-nums; color:var(--muted); min-width:52px; text-align:center;
   font-size:11px}
 .cmpTH .off.moved{color:var(--c)}
 .cmpTH button{background:none; border:1px solid transparent; color:var(--muted); border-radius:5px;
   padding:2px 5px; font-size:11px; font-family:inherit; cursor:pointer; line-height:1.2}
-.cmpTH button:hover{border-color:#3a4150; color:var(--fg)}
+.cmpTH button:hover{border-color:#424140; color:var(--fg)}
 .cmpTH button.on{color:var(--c)}
 .cmpTH button.a{font-size:14px; padding:1px 5px}
 .cmpTH button.a:not(.on){color:#ff9a9a}
@@ -229,11 +242,11 @@ const css=`
 .cmpTLInner{position:relative; min-width:100%}
 #cmpRuler{position:sticky; left:0; display:block; height:${눈금높이}px; cursor:ew-resize;
   border-bottom:1px solid var(--border)}
-.cmpTrack{height:${줄높이}px; position:relative; border-bottom:1px solid #1b1f27; cursor:ew-resize}
-.cmpTrack.sel{background:#141820}
+.cmpTrack{height:${줄높이}px; position:relative; border-bottom:1px solid #201f1e; cursor:ew-resize}
+.cmpTrack.sel{background:#191817}
 .cmpClip{position:absolute; top:4px; bottom:4px; border-radius:6px; cursor:grab; overflow:hidden;
-  background:color-mix(in srgb, var(--c) 26%, #14171d); border:1px solid var(--c);
-  display:flex; align-items:center; padding:0 9px; font-size:11px; color:#eef1f6; white-space:nowrap}
+  background:color-mix(in srgb, var(--c) 26%, #181716); border:1px solid var(--c);
+  display:flex; align-items:center; padding:0 9px; font-size:11px; color:#f2f1f0; white-space:nowrap}
 .cmpClip:active{cursor:grabbing}
 .cmpClip.wait{border-style:dashed; opacity:.55}
 .cmpTrack.sel .cmpClip{box-shadow:0 0 0 1px var(--c)}
@@ -873,7 +886,7 @@ function 눈금그리기(){
   ruler.style.width=W+"px";
   const g=ruler.getContext("2d");
   g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H);
-  g.fillStyle="#12151b"; g.fillRect(0,0,W,H);
+  g.fillStyle="#161514"; g.fillRect(0,0,W,H);
   const f=fpsM(), x0=scr.scrollLeft, px=C.pxs;
   const 단=[1/f,2/f,5/f,10/f,1,2,5,10,15,30,60,120,300,600,1800,3600];
   let 큰=단[단.length-1];
@@ -889,8 +902,8 @@ function 눈금그리기(){
     const a=Math.floor(x0/px/step), b=Math.ceil((x0+W)/px/step);
     for(let k=a;k<=b;k++){
       const t=k*step, x=Math.round(t*px-x0)+.5;
-      g.fillStyle=글씨?"#5c6478":"#2c323d"; g.fillRect(x,H-h,1,h);
-      if(글씨){ g.fillStyle="#9aa3b5";
+      g.fillStyle=글씨?"#656463":"#323130"; g.fillRect(x,H-h,1,h);
+      if(글씨){ g.fillStyle="#a3a2a1";
         g.fillText(step<1 ? tc(t+1e-6,f).slice(3) : tc(t+1e-6,f).slice(0,8).replace(/^00:/,""), x+4, 3); }
     }
   };
@@ -1247,13 +1260,13 @@ async function 내보내기(){
     `<span>이름</span><div class="row nw"><input type="text" id="cmpExName" spellcheck="false"><span style="color:var(--muted)">.mp4</span></div>`+
     `<span>저장할 곳</span><div class="row nw"><span class="dir" id="cmpExDir"></span><button class="mini" id="cmpExPick">📂 폴더 바꾸기</button></div>`+
     `<span>범위</span><div class="row">`+
-      고름("cmpExrange","false",`전체  <i style="font-style:normal;color:#6b7385">${tc(total())}</i>`)+
-      고름("cmpExrange","true",`잡아둔 구간  <i style="font-style:normal;color:#6b7385">${구간있음?tc(시작점())+" ~ "+tc(끝점()):"없음"}</i>`,!구간있음)+`</div>`+
+      고름("cmpExrange","false",`전체  <i style="font-style:normal;color:#747372">${tc(total())}</i>`)+
+      고름("cmpExrange","true",`잡아둔 구간  <i style="font-style:normal;color:#747372">${구간있음?tc(시작점())+" ~ "+tc(끝점()):"없음"}</i>`,!구간있음)+`</div>`+
     (구간있음?"":`<small>구간만 뽑으려면 닫고 I(시작) · O(끝) 로 구간을 먼저 잡아주세요</small>`)+
     `<span>모습</span><div class="row">`+
       고름("cmpExview","side","◫ 나란히")+고름("cmpExview","mix","◩ 겹쳐 보기")+고름("cmpExview","diff","◪ 차이")+`</div>`+
     `<small>겹쳐 보기 · 차이는 겹친 순서 · 숨긴 영상 · ${Math.round(C.alpha*100)}% 를 그대로 따릅니다</small>`+
-    `<span>소리</span><div class="row" style="color:#c9cfdb">`+
+    `<span>소리</span><div class="row" style="color:#d0cfce">`+
       (소리.length?`🔊 ${소리.join(" · ")} 칸의 소리가 들어갑니다`:`🔇 소리 없이 내보냅니다 (켜 둔 칸이 없습니다)`)+`</div>`+
     `</div>`,
     {ok:"내보내기", cancel:"취소"});

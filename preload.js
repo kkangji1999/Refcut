@@ -129,6 +129,20 @@ contextBridge.exposeInMainWorld("CG", {
 
   /* 파일 · 폴더 */
   pickVideos: () => ipcRenderer.invoke("pickVideos"),
+  /* 작업실: AI 연결과 구조 분석 */
+  aiStatus: (fresh) => ipcRenderer.invoke("aiStatus", fresh),
+  aiSetKey: (o) => ipcRenderer.invoke("aiSetKey", o),
+  aiPrefer: (who) => ipcRenderer.invoke("aiPrefer", who),
+  aiCheck: (who) => ipcRenderer.invoke("aiCheck", who),
+  aiPlan: (o) => ipcRenderer.invoke("aiPlan", o),
+  aiAnalyze: (o, onProgress) => {
+    const h = (_e, m) => { if (m.jobId === o.jobId) onProgress && onProgress(m); };
+    ipcRenderer.on("aiProg", h);
+    return ipcRenderer.invoke("aiAnalyze", o).finally(() => ipcRenderer.removeListener("aiProg", h));
+  },
+  aiCancel: (jobId) => ipcRenderer.invoke("aiCancel", jobId),
+  mcpStatus: (root) => ipcRenderer.invoke("mcpStatus", root),
+  mcpConnect: (o) => ipcRenderer.invoke("mcpConnect", o),
   pickFolder: () => ipcRenderer.invoke("pickFolder"),
   /* 비교 재생 — 임시로 받아둘 칸 · 탐색기에서 복사한 파일의 위치 */
   cmpDir: () => ipcRenderer.invoke("cmpDir"),
@@ -229,6 +243,8 @@ contextBridge.exposeInMainWorld("CG", {
   /* 파일 읽고 쓰기 */
   readFile: (p) => ipcRenderer.invoke("readFile", p),
   writeFile: (p, data) => ipcRenderer.invoke("writeFile", { path: p, data }),
+  fileTimes: (paths) => ipcRenderer.invoke("fileTimes", paths || []),
+  treatLive: (o) => ipcRenderer.invoke("treatLive", o),
 
   /* 기록 저장 (JSON 파일) */
   jobList: () => ipcRenderer.invoke("jobList"),
