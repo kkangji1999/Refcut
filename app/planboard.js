@@ -17,7 +17,35 @@
   /* ---------- 모양 ---------- */
   const CSS = `
 #reflib .pb{position:relative;height:100%;display:flex;flex-direction:column;background:#0d0d0c;outline:none}
-#reflib .pb-bar{display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid #262523;background:#141413;flex-wrap:wrap}
+#reflib .pb-bar{display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid #262523;background:#141413;flex-wrap:nowrap;position:relative;z-index:30;container-type:inline-size;min-width:0}
+#reflib .pb-bar .wide{display:contents}#reflib .pb-bar .narrow{display:none}
+#reflib .pb-bar .pb-b.ic{padding:6px 9px}
+@container (max-width:1080px){ #reflib .pb-bar .wide{display:none} #reflib .pb-bar .narrow{display:inline-block} #reflib .pb-bar .pb-sum{display:none} }
+@container (max-width:760px){ #reflib .pb-bar .wide2{display:none} #reflib .pb-bar .sv{display:none} }
+#reflib .pb-menu{position:absolute;top:calc(100% + 4px);z-index:40;background:#1c1b1a;border:1px solid #3a3937;border-radius:10px;padding:5px;display:flex;flex-direction:column;min-width:170px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#reflib .pb-menu[hidden]{display:none}
+#reflib .pb-menu button{all:unset;cursor:pointer;padding:8px 11px;border-radius:7px;font-size:13px;color:#dad9d7}
+#reflib .pb-menu button:hover{background:#2a2927}#reflib .pb-menu button.dg{color:#e8897a}#reflib .pb-menu hr{border:0;border-top:1px solid #302f2d;margin:4px 2px}
+#reflib .pb-help{position:absolute;left:12px;bottom:10px;z-index:6;font:inherit;font-size:12.5px;color:#d6d5d2;background:#1c1b1a;border:1px solid #3a3937;border-radius:99px;padding:6px 12px;cursor:pointer}
+#reflib .pb-help:hover{border-color:#6a6965;color:#fff}
+#reflib .pb-keys{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:13px;margin:6px 0 4px;align-items:center}
+#reflib .pb-keys kbd{font:inherit;font-size:12px;background:#262523;border:1px solid #3a3937;border-bottom-width:2px;border-radius:6px;padding:2px 7px;white-space:nowrap;color:#efeeec}
+#reflib .pb-keys span{color:#c9c8c5}
+#reflib .pb-rfbar{position:absolute;z-index:30;display:flex;gap:4px;padding:4px;background:#1c1b1a;border:1px solid #3a3937;border-radius:9px;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+#reflib .pb-rfbar[hidden]{display:none}
+#reflib .pb-rfbar button{all:unset;cursor:pointer;font-size:12px;padding:5px 9px;border-radius:6px;color:#e6e4df;white-space:nowrap}
+#reflib .pb-rfbar button:hover{background:#2c2b28}#reflib .pb-rfbar button.dg{color:#e8897a}
+#reflib .pb-seg{position:absolute;inset:0;z-index:45;background:rgba(8,8,7,.72);display:grid;place-items:center}
+#reflib .pb-seg .bx{width:min(860px,92%);background:#171615;border:1px solid #3a3937;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#reflib .pb-seg video{width:100%;display:block;background:#000;aspect-ratio:16/9;max-height:52vh}
+#reflib .pb-seg .in{padding:14px 16px 16px}
+#reflib .pb-seg h4{margin:0 0 10px;font-size:14px;display:flex;gap:10px;align-items:baseline}#reflib .pb-seg h4 small{font-weight:400;color:#8c8b89;font-size:12px}
+#reflib .pb-seg .tl{position:relative;height:34px;border-radius:7px;background:#252422;cursor:pointer;margin:4px 0 8px;touch-action:none}
+#reflib .pb-seg .tl .rg{position:absolute;top:0;bottom:0;background:rgba(239,206,120,.28);border:2px solid #efce78;border-radius:6px;box-sizing:border-box}
+#reflib .pb-seg .tl .hd{position:absolute;top:-3px;bottom:-3px;width:12px;margin-left:-6px;background:#efce78;border-radius:4px;cursor:ew-resize}
+#reflib .pb-seg .tl .ph{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff;pointer-events:none}
+#reflib .pb-seg .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#b8b6b2}
+#reflib .pb-seg .row b{color:#efeeec;font-variant-numeric:tabular-nums}#reflib .pb-seg .row .gr{flex:1}
 #reflib .pb-bar .nm{font-size:15px;font-weight:700;background:transparent;border:1px solid transparent;color:#efeeec;border-radius:7px;padding:5px 8px;min-width:120px;width:230px}
 #reflib .pb-bar .nm:hover,#reflib .pb-bar .nm:focus{border-color:#3a3937;background:#0f0f0e;outline:none}
 #reflib .pb-bar .sp{width:1px;height:20px;background:#302f2d;margin:0 4px}
@@ -63,6 +91,7 @@
 #reflib .pb-cut .fr .sc:empty:before{color:#9a988f}
 #reflib .pb-cut .rf{position:absolute;right:0;top:18px;transform:translateY(-100%);width:40%;aspect-ratio:16/9;background:#d6d5d1;border:1px solid #111;z-index:3;cursor:pointer;transition:width .15s;box-sizing:border-box}
 #reflib .pb-cut .rf img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+#reflib .pb-cut .rf video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;background:#000}
 #reflib .pb-cut .rf span{position:absolute;left:0;right:0;bottom:calc(100% + 2px);font-size:10px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#666}
 #reflib .pb-cut .rf:hover{width:100%;z-index:9}
 #reflib .pb-cut .cp{font-size:17px;line-height:1.4;text-align:center;margin-top:10px;padding:0 6px;font-weight:400;min-height:22px}
@@ -92,6 +121,7 @@
 #reflib .pb-sb{flex:1;overflow:auto;padding:12px;min-height:0}
 #reflib .pb-sb .q{width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:#0f0f0e;color:#efeeec;border:1px solid #3a3937;border-radius:8px;padding:7px 10px;margin-bottom:10px}
 #reflib .pb-tip{font-size:12px;color:#8c8b89;line-height:1.6;margin:0 0 10px}
+#reflib .pb-own{width:100%;margin:0 0 12px;padding:8px}
 #reflib .pb-lib{display:grid;grid-template-columns:1fr 1fr;gap:8px}#reflib .pb-mo{display:grid;grid-template-columns:1fr;gap:10px}
 #reflib .pb-mo .tv{position:relative;aspect-ratio:16/9;background:#222;overflow:hidden}#reflib .pb-mo .tv img,#reflib .pb-mo .tv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 #reflib .pb-mo .tv em{position:absolute;left:6px;bottom:5px;z-index:2;font-style:normal;font-size:11px;background:rgba(0,0,0,.66);color:#fff;border-radius:4px;padding:1px 5px}
@@ -122,7 +152,7 @@
 #reflib .pb-img img{display:block;width:100%;pointer-events:none}
 #reflib .pb-img em{position:absolute;left:6px;bottom:6px;font-style:normal;font-size:11px;background:rgba(0,0,0,.65);color:#fff;padding:2px 6px;border-radius:5px}
 #reflib .pb-mq{position:absolute;border:1px solid #e8c27a;background:rgba(232,194,122,.12);pointer-events:none}
-#reflib .pb-hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:#77756f;pointer-events:none;background:rgba(13,13,12,.8);padding:4px 8px;border-radius:7px}
+
 #reflib .pb-zoom{position:absolute;right:12px;bottom:10px;display:flex;gap:4px;align-items:center}
 #reflib .pb-zoom span{font-size:12px;color:#a3a2a0;min-width:42px;text-align:center}
 #reflib .pb-start{max-width:860px;margin:0 auto;padding:44px 24px}
@@ -222,7 +252,7 @@
     if (x.t === "cut") return `<div class="pb-it pb-cut${x.ref ? " hasref" : ""}${cls}" data-id="${x.id}" style="${pos}">
       <div class="lb"><b data-f="nl" data-ph="번호">${E(x.nl || no2(x.no))}</b><span data-f="name" data-ph="컷 이름">${E(x.name || "")}</span></div>
       <div class="fr" data-pic>${x.img ? `<img src="${x.img}">` : `<div class="sc" data-f="scene" data-ph="두 번 눌러 장면을 적거나, 콘티 그림을 붙여 넣으세요 (Ctrl+V)">${E(x.scene)}</div>`}</div>
-      ${x.ref ? `<div class="rf" data-ref title="${E(x.ref.name)} — 올리면 커지고, 누르면 이 구간만 재생돼요">${x.ref.th ? `<img src="${x.ref.th}">` : ""}<span>${E(x.ref.w || x.ref.name)}</span></div>` : ""}
+      ${x.ref ? `<div class="rf" data-ref title="${E(x.ref.name)} — 올리면 그 구간이 재생되고, 누르면 오른쪽 창에 원본이 열려요">${x.ref.th ? `<img src="${x.ref.th}">` : ""}<span>${E(x.ref.w || x.ref.name)}</span></div>` : ""}
       <div class="cp" data-f="copy" data-ph="카피 · 내레이션">${E(x.copy)}</div><div class="se" data-f="snd" data-ph="Se) 음악 · 효과음">${E(x.snd)}</div>
       <div class="mt"><div class="r"><select data-k="role" title="이 컷이 맡은 역할">${ROLES.map((r) => `<option${r === x.role ? " selected" : ""}>${r}</option>`).join("")}</select><input data-k="dur" value="${x.dur}" title="길이(초)"><span>초</span><span class="gr"></span>${x.img ? `<button class="pb-b" data-noimg title="그림을 빼고 장면 글을 보입니다">그림 빼기</button>` : ""}${x.ref ? `<button class="pb-b" data-noref title="컷 위의 REF 를 뗍니다">REF 떼기</button>` : ""}</div>${x.img ? `<div data-f="scene" data-ph="장면 설명 — 두 번 눌러 적기">${E(x.scene)}</div>` : ""}<h6>그림 설명 (영어 · 그림을 만들 때 씀 · 두 번 눌러 고치기)</h6><div data-f="draw" data-ph="what is in the frame, composition, camera">${E(x.draw || "")}</div>${x.ref ? `<p>REF · ${E(x.ref.name)} ${tc(x.ref.s != null ? +x.ref.s : +x.ref.t || 0)}${x.ref.w ? " — " + E(x.ref.w) : ""}</p>` : ""}</div>${rs}</div>`;
     if (x.t === "page") return `<div class="pb-it pb-page${cls}" data-id="${x.id}" style="${pos}height:${x.h}px"><div class="pt" data-grab>${E(x.text || "쪽")}${x.sub ? " · " + E(x.sub) : ""}</div><div class="ph" data-grab><b data-f="head" data-ph="프로젝트 이름">${E(x.head || "")}</b><span><em data-f="text" data-ph="쪽 이름">${E(x.text || "")}</em><small data-f="sub" data-ph="덧붙임">${E(x.sub || "")}</small></span></div>${PE.has(x.id) ? `<div class="pe">${x.text === "TONE" ? "톤앤무드 — 분위기 그림을 끌어 놓거나 붙여 넣으세요 (Ctrl+V)<br>오른쪽 [내 REF] 에서 장면을 눌러 가져와도 됩니다" : "빈 쪽 — 컷 · 글 · 그림을 끌어다 놓으세요"}</div>` : ""}${rs}</div>`;
@@ -292,7 +322,7 @@
   function down(e) {
     const vw = e.currentTarget, t = e.target;
     if (t.closest(".pb-modal")) return;
-    if (t.closest("select,input,[contenteditable=true],.pb-zoom,.pb-pick,[data-noimg],[data-noref]")) return;
+    if (t.closest("select,input,[contenteditable=true],.pb-zoom,.pb-pick,.pb-help,.pb-rfbar,.pb-seg,[data-noimg],[data-noref]")) return;
     if (PICK) { const c = t.closest(".pb-cut"), x = c && it(c.dataset.id); if (x) { const p = PICK; unpick(); attach(p.k, p.m, x); } else unpick(); e.preventDefault(); return; }
     host.focus({ preventScroll: true });
     let el = t.closest(".pb-it");
@@ -332,7 +362,7 @@
       for (const [o, x0, y0, d] of start) { o.x = Math.round(x0 + dx); o.y = Math.round(y0 + dy); if (d) { d.style.left = o.x + "px"; d.style.top = o.y + "px"; } } };
     const up = () => { vw.removeEventListener("pointermove", mv); vw.removeEventListener("pointerup", up);
       if (moved) { undo.push(before); redo = []; tone(); changed(); }
-      else if ((t.closest("[data-ref]") || x.t === "img") && x.ref) playRef(x.ref); };
+      else if ((t.closest("[data-ref]") || x.t === "img") && x.ref) openRef(x.ref); };
     vw.addEventListener("pointermove", mv); vw.addEventListener("pointerup", up);
   }
   function dbl(e) { const f = e.target.closest("[data-f]"); if (!f) return; f.contentEditable = "true"; f.focus();
@@ -348,6 +378,7 @@
     v.x = mx - (mx - v.x) * z / v.z; v.y = my - (my - v.y) * z / v.z; v.z = z; applyView(); changed(); }
   function key(e) {
     if (e.key === "Escape" && (PICK || host.querySelector(".pb-play")) && !editing()) { if (PICK) unpick(); else closePlay(); e.preventDefault(); e.stopPropagation(); return; }
+    if (host.querySelector(".pb-seg")) { if (e.key === "Escape") { const sg = host.querySelector(".pb-seg"); const vv = sg.querySelector("video"); try { vv.pause(); } catch (x) {} sg.remove(); e.stopPropagation(); } return; }
     if (host.querySelector(".pb-modal")) { if (e.key === "Escape") { host.querySelector(".pb-modal").remove(); e.stopPropagation(); } return; }
     if (editing()) { if (e.key === "Escape") document.activeElement.blur(); return; }
     if (!host.contains(document.activeElement) && document.activeElement !== document.body) return;
@@ -388,6 +419,7 @@
         (L.length ? `<div class="pb-lib">${L.slice(0, 150).map((r) => `<button data-lk="${E(r.k)}">${r.th ? `<img loading="lazy" src="${E(r.th)}">` : `<img>`}<span>${r.ad ? "<i>분석</i>" : ""}${E(r.name)}</span></button>`).join("")}</div>` : `<p class="pb-tip">맞는 영상이 없어요.</p>`);
     } else { const r = libOf(LK), M = api.moments(LK);
       h += `<button class="pb-back" data-lk="">← 목록</button><p class="pb-tip"><b style="color:#efeeec">${E(r ? r.name : "")}</b><br>장면에 마우스를 올리면 그 구간만 재생돼요. <b>[컷 위에]</b>를 누르고 콘티의 컷을 누르면 그 컷 위에 REF 로 올라갑니다. 컷 위로 끌어다 놓아도 돼요.</p>` +
+        `<button class="pb-b pb-own" data-own title="영상 전체에서 원하는 시작 · 끝을 직접 골라 컷 위에 올립니다">✂ 구간 직접 고르기</button>` +
         `<div class="pb-mo">${M.map((m, i) => `<div draggable="true" data-mo="${i}"><div class="tv">${m.th ? `<img src="${E(m.th)}">` : `<img data-need="${i}">`}<em>${tcs(m.s)}–${tcs(m.e)}</em></div><span>${E(m.l)}</span>
           <div class="ac"><button class="pb-b pri" data-put="${i}">컷 위에</button><button class="pb-b" data-tone="${i}" title="TONE 쪽에 그림으로 놓아요">톤 쪽에</button></div></div>`).join("")}</div>`;
       setTimeout(() => fillThumbs(LK, M), 0);
@@ -425,13 +457,63 @@
     if (t.closest("[data-sd]")) return side(false);
     const lk = t.closest("[data-lk]"); if (lk) { LK = lk.dataset.lk; drawSide(); host.querySelector(".pb-sb").scrollTop = 0; return; }
     const M = LK ? api.moments(LK) : [], grab = (i) => { const m = M[+i], im = host.querySelector(`.pb-side [data-mo="${i}"] img`); if (im && im.src.startsWith("data:")) m.th = im.src; return m; };
+    if (t.closest("[data-own]")) { const k = LK, D0 = +((libOf(k) || {}).dur) || 6; return segEdit(k, { s: 0, e: Math.min(3, D0) }, "올릴 구간 고르기", async (s, e2) => { const th = await api.frame(k, s + 0.2); pick(k, { t: s, s, e: e2, l: "직접 고른 구간", th }); }); }
     const tn = t.closest("[data-tone]"); if (tn) return toTone(LK, grab(tn.dataset.tone));
     const mo = t.closest("[data-mo]"); if (mo) return pick(LK, grab(mo.dataset.mo));
   }
   function sideDrag(e) { const mo = e.target.closest("[data-mo]"); if (!mo) return; const m = api.moments(LK)[+mo.dataset.mo], im = mo.querySelector("img");
     e.dataTransfer.setData("text/x-pbref", JSON.stringify({ k: LK, t: m.t, s: m.s, e: m.e, l: m.l, th: im && im.src.startsWith("data:") ? im.src : m.th || "" })); e.dataTransfer.effectAllowed = "copy"; }
 
-  /* ---------- REF 구간 재생 — 컷 위 REF 나 REF 그림을 누르면 그 구간만 되풀이 ---------- */
+  /* ---------- 컷 위 REF — 올리면 그 구간을 그 자리에서 재생, 누르면 오른쪽 보기 창에 원본을 그 순간으로 ---------- */
+  const segOf = (r) => { const s = r.s != null && r.e > r.s ? +r.s : Math.max(0, (+r.t || 0) - 1.5); return { s, e: r.s != null && r.e > r.s ? +r.e : s + 3 }; };
+  function openRef(r) { hoverStop(host.querySelector(".pb-cut .rf video") && host.querySelector(".pb-cut .rf video").parentNode); api.openAd(r.k, segOf(r).s); }
+  let docBound = false, rfT = 0;
+  function refOver(e) { const rf = e.target.closest(".pb-cut .rf"); if (!rf) return; clearTimeout(rfT); const id = rf.closest(".pb-it").dataset.id, x = it(id); if (!x || !x.ref) return;
+    if (!rf.querySelector("video")) hoverPlay(rf, x.ref.k, segOf(x.ref)); rfShow(rf, id); }
+  function refOut(e) { const rf = e.target.closest(".pb-cut .rf"); if (!rf || rf.contains(e.relatedTarget)) return; hoverStop(rf);
+    if (!(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".pb-rfbar"))) rfT = setTimeout(rfHide, 250); }
+  /* 컷 위 REF 에 올리면 그 위에 작은 단추 줄 — 구간 조절 · 원본 열기 · 떼기 (보드 크기와 상관없이 같은 크기로) */
+  function rfShow(rf, id) { const bar = host.querySelector(".pb-rfbar"), vw = host.querySelector(".pb-view"); if (!bar || !vw) return;
+    bar.dataset.id = id; bar.hidden = false; const r = rf.getBoundingClientRect(), v = vw.getBoundingClientRect();
+    bar.style.left = Math.max(4, Math.min(v.width - bar.offsetWidth - 4, r.right - v.left - bar.offsetWidth)) + "px"; bar.style.top = Math.max(4, r.top - v.top - bar.offsetHeight - 4) + "px"; }
+  function rfHide() { const bar = host && host.querySelector(".pb-rfbar"); if (bar) bar.hidden = true; }
+  function rfAct(e) { const b = e.target.closest("[data-rf]"), bar = host.querySelector(".pb-rfbar"), x = bar && it(bar.dataset.id); if (!b || !x || !x.ref) return; rfHide();
+    host.querySelectorAll(".pb-cut .rf video").forEach((v) => hoverStop(v.parentNode));
+    if (b.dataset.rf === "del") { mark(); x.ref = null; draw(); changed(); api.say("REF 를 뗐어요 — 되돌리려면 Ctrl+Z"); }
+    else if (b.dataset.rf === "open") openRef(x.ref);
+    else segEdit(x.ref.k, segOf(x.ref), `${x.nl || no2(x.no)} 컷 위 REF`, async (s, e2) => { const th = await api.frame(x.ref.k, s + Math.min(0.3, (e2 - s) / 2)); mark();
+      x.ref = { ...x.ref, s: +s.toFixed(1), e: +e2.toFixed(1), t: +s.toFixed(1), th: th || x.ref.th }; draw(); flash(x.id); changed(); api.say(`구간을 ${tcs(s)}–${tcs(e2)} 로 바꿨어요`); }); }
+  /* ---------- 구간 고르기 — 영상 전체 위에서 시작 · 끝 손잡이를 끈다 ---------- */
+  function segEdit(k, seg, title, onSave) {
+    const src = api.src(k); if (!src) return api.say("이 REF 의 영상 파일을 찾지 못했어요");
+    host.querySelectorAll(".pb-seg").forEach((o) => o.remove());
+    const o = document.createElement("div"); o.className = "pb-seg";
+    o.innerHTML = `<div class="bx"><video src="${E(src)}" playsinline></video><div class="in"><h4>${E(title)}<small>${E((libOf(k) || {}).name || "")}</small></h4>
+      <div class="tl"><div class="rg"></div><div class="hd" data-h="s"></div><div class="hd" data-h="e"></div><div class="ph"></div></div>
+      <div class="row"><span>시작 <b class="ts"></b></span><span>끝 <b class="te"></b></span><span>길이 <b class="tn"></b></span><span class="gr"></span>
+        <button class="pb-b" data-g="s" title="지금 보이는 곳을 시작으로">지금을 시작으로</button><button class="pb-b" data-g="e" title="지금 보이는 곳을 끝으로">지금을 끝으로</button><button class="pb-b" data-g="snd">소리</button></div>
+      <div class="row" style="margin-top:12px"><span>노란 손잡이를 끌거나, 막대를 눌러 그 자리로 간 뒤 [지금을 시작으로 · 끝으로] 를 누르세요. 고른 구간이 되풀이 재생돼요.</span><span class="gr"></span><button class="pb-b" data-g="x">그만</button><button class="pb-b pri" data-g="ok">이 구간으로</button></div></div></div>`;
+    host.querySelector(".pb-body").appendChild(o);
+    const v = o.querySelector("video"), tl = o.querySelector(".tl"); v.muted = true; let D = +((libOf(k) || {}).dur) || 0, S = +seg.s || 0, Ee = +seg.e || S + 3;
+    const fix = () => { if (!D) return; S = Math.max(0, Math.min(S, D - 0.2)); Ee = Math.max(S + 0.2, Math.min(Ee, D)); };
+    const paint = () => { if (!D) return; const pc = (t) => (t / D * 100) + "%"; o.querySelector(".rg").style.left = pc(S); o.querySelector(".rg").style.width = ((Ee - S) / D * 100) + "%";
+      o.querySelector('[data-h="s"]').style.left = pc(S); o.querySelector('[data-h="e"]').style.left = pc(Ee); o.querySelector(".ph").style.left = pc(v.currentTime || 0);
+      o.querySelector(".ts").textContent = tcs(S) + "." + Math.floor((S % 1) * 10); o.querySelector(".te").textContent = tcs(Ee) + "." + Math.floor((Ee % 1) * 10); o.querySelector(".tn").textContent = (Ee - S).toFixed(1) + "초"; };
+    v.addEventListener("loadedmetadata", () => { D = v.duration || D; fix(); v.currentTime = S; v.play().catch(() => {}); paint(); });
+    v.addEventListener("timeupdate", () => { if (!o.dataset.free && (v.currentTime >= Ee - 0.04 || v.currentTime < S - 0.3)) v.currentTime = S; paint(); });
+    const at = (ev) => { const b = tl.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - b.left) / b.width)) * D; };
+    tl.addEventListener("pointerdown", (ev) => { if (!D) return; ev.preventDefault(); const h = ev.target.closest("[data-h]"); tl.setPointerCapture(ev.pointerId);
+      if (!h) { o.dataset.free = "1"; v.currentTime = at(ev); paint(); const up0 = () => { tl.removeEventListener("pointerup", up0); }; tl.addEventListener("pointerup", up0); return; }
+      const mv = (m) => { const t = at(m); if (h.dataset.h === "s") S = Math.min(t, Ee - 0.2); else Ee = Math.max(t, S + 0.2); fix(); v.currentTime = h.dataset.h === "s" ? S : Math.max(S, Ee - 0.5); paint(); };
+      const up = () => { tl.removeEventListener("pointermove", mv); tl.removeEventListener("pointerup", up); delete o.dataset.free; v.currentTime = S; v.play().catch(() => {}); };
+      tl.addEventListener("pointermove", mv); tl.addEventListener("pointerup", up); });
+    const close = () => { try { v.pause(); } catch (e) {} v.removeAttribute("src"); v.load(); o.remove(); };
+    o.addEventListener("click", (ev) => { const g = ev.target.closest("[data-g]"); if (ev.target === o) return close(); if (!g) return; const k2 = g.dataset.g, now = v.currentTime || 0;
+      if (k2 === "s") { S = Math.min(now, Ee - 0.2); delete o.dataset.free; fix(); paint(); } else if (k2 === "e") { Ee = Math.max(now, S + 0.2); delete o.dataset.free; fix(); v.currentTime = S; paint(); }
+      else if (k2 === "snd") { v.muted = !v.muted; g.classList.toggle("pri", !v.muted); } else if (k2 === "x") close(); else if (k2 === "ok") { close(); onSave(S, Ee); } });
+    o.tabIndex = -1; o.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); close(); } }); setTimeout(() => o.focus(), 0);
+  }
+  /* ---------- (예전) REF 구간 재생 창 ---------- */
   function playRef(r) {
     const src = api.src(r.k); if (!src) return api.say("이 REF 의 영상 파일을 찾지 못했어요");
     const s = r.s != null && r.e > r.s ? +r.s : Math.max(0, (+r.t || 0) - 1.5), e = r.s != null && r.e > r.s ? +r.e : s + 3;
@@ -507,12 +589,15 @@
     B = P.board; B.items = B.items || [];
     el.innerHTML = `<div class="pb" tabindex="0">
       <div class="pb-bar"><input class="nm" value="${E(P.name)}" title="트리트 이름">
-        <span class="sp"></span><button class="pb-b pri" data-pb="cut">＋ 컷</button><button class="pb-b" data-pb="note">＋ 메모</button><button class="pb-b" data-pb="text">＋ 글</button><button class="pb-b" data-pb="sec" title="# 막 이름 ──▶ 줄. 그 안에 컷을 놓습니다">＋ 막</button><button class="pb-b" data-pb="page" title="흰 16:9 쪽을 맨 아래에 더합니다">＋ 쪽</button>
-        <span class="sp"></span><button class="pb-b" data-pb="arr" title="막 안의 컷을 놓인 순서대로 가지런히 붙입니다">줄 맞추기</button><button class="pb-b" data-pb="num" title="놓인 자리 순서대로 번호를 다시 매깁니다">번호 다시</button>
-        <button class="pb-b" data-pb="undo" title="되돌리기 (Ctrl+Z)">↶</button><button class="pb-b" data-pb="redo" title="다시 하기 (Ctrl+Shift+Z)">↷</button>
-        <span class="gr"></span><span class="pb-sum st" style="min-width:0"></span><button class="pb-b" data-pb="sref" title="내가 모은 REF 를 컷 위에 올립니다">내 REF</button><button class="pb-b" data-pb="mcp" title="내 Claude · Codex 에서 이 트리트를 같이 짜는 법">Claude · Codex</button><span class="st sv">저장됨</span><button class="pb-b" data-pb="del" title="이 트리트를 지웁니다">지우기</button></div>
+        <span class="sp"></span><button class="pb-b pri" data-pb="cut">＋ 컷</button>
+        <span class="wide"><button class="pb-b" data-pb="note">＋ 메모</button><button class="pb-b" data-pb="text">＋ 글</button><button class="pb-b" data-pb="sec" title="# 막 이름 ──▶ 줄. 그 안에 컷을 놓습니다">＋ 막</button><button class="pb-b" data-pb="page" title="흰 16:9 쪽을 맨 아래에 더합니다">＋ 쪽</button></span>
+        <button class="pb-b narrow" data-pbm="add" title="메모 · 글 · 막 · 쪽">＋ 더하기 ▾</button>
+        <span class="sp"></span><button class="pb-b ic" data-pb="undo" title="되돌리기 (Ctrl+Z)">↶</button><button class="pb-b ic" data-pb="redo" title="다시 하기 (Ctrl+Shift+Z)">↷</button>
+        <span class="wide"><button class="pb-b" data-pb="arr" title="막 안의 컷을 놓인 순서대로 가지런히 붙입니다">줄 맞추기</button><button class="pb-b" data-pb="num" title="놓인 자리 순서대로 번호를 다시 매깁니다">번호 다시</button></span>
+        <span class="gr"></span><span class="pb-sum st" style="min-width:0"></span><button class="pb-b" data-pb="sref" title="내가 모은 REF 를 컷 위에 올립니다">내 REF</button><button class="pb-b wide2" data-pb="mcp" title="내 Claude · Codex 에서 이 트리트를 같이 짜는 법">Claude · Codex</button><span class="st sv">저장됨</span>
+        <button class="pb-b ic" data-pbm="more" title="더 보기 — 사용법 · 정리 · 지우기">⋯</button><div class="pb-menu" hidden></div></div>
       <div class="pb-body"><div class="pb-view"><div class="pb-stage"></div>
-        <div class="pb-pick"></div><div class="pb-hint">휠로 위아래 · Ctrl+휠로 확대 · 바닥을 끌면 이동 · 쪽과 막은 머리글을 잡고 옮기기 · 두 번 눌러 글 고치기 · Shift+끌기로 여러 개 · Delete · Ctrl+D 복제 · Ctrl+V 그림</div>
+        <div class="pb-pick"></div><button class="pb-help" data-pb="help" title="마우스 · 키보드로 하는 법">⌨ 사용법</button><div class="pb-rfbar" hidden><button data-rf="seg" title="이 REF 의 시작 · 끝을 다시 고릅니다">✂ 구간 조절</button><button data-rf="open" title="오른쪽 창에 원본을 엽니다">원본 열기</button><button data-rf="del" class="dg" title="컷에서 이 REF 를 뗍니다">떼기</button></div>
         <div class="pb-zoom"><button class="pb-b" data-pb="zo">－</button><span></span><button class="pb-b" data-pb="zi">＋</button><button class="pb-b" data-pb="fit">전체 보기</button></div></div><aside class="pb-side"></aside></div></div>`;
     host = el.firstElementChild; stage = host.querySelector(".pb-stage"); const vw = host.querySelector(".pb-view");
     const first = !B.view; if (first) B.view = { x: 60, y: 80, z: 1 };
@@ -524,18 +609,36 @@
     sd.addEventListener("pointerout", (e) => { const tv = e.target.closest(".pb-mo .tv"); if (tv && !tv.contains(e.relatedTarget)) hoverStop(tv); });
     host.querySelector(".pb-pick").addEventListener("click", (e) => { if (e.target.closest("[data-unpick]")) unpick(); });
     SIDE = false; LK = ""; PICK = null; let s0 = ""; try { s0 = localStorage.getItem("pb_side") || ""; } catch (e) {} if (s0) side(true);
+    vw.addEventListener("pointerover", refOver); vw.addEventListener("pointerout", refOut);
     vw.addEventListener("pointerdown", down); vw.addEventListener("dblclick", dbl); vw.addEventListener("wheel", wheel, { passive: false });
     vw.addEventListener("contextmenu", (e) => e.preventDefault());
     vw.addEventListener("focusout", blur); vw.addEventListener("change", change);
     vw.addEventListener("dragover", (e) => { const ty = [...(e.dataTransfer.types || [])]; if (ty.includes("Files") || ty.includes("text/x-pbref")) { e.preventDefault(); e.stopPropagation(); } }); vw.addEventListener("drop", drop);
     /* 키 · 붙여 넣기는 작업실(reflib.js)이 먼저 받아 PLANBOARD.key / keyup / paste 로 넘겨준다 */
     host.querySelector(".nm").addEventListener("change", (e) => { P.name = e.target.value.trim() || "새 트리트"; e.target.value = P.name; api.save().then(() => api.renamed()); });
-    host.querySelector(".pb-bar").addEventListener("click", click); host.querySelector(".pb-zoom").addEventListener("click", click);
+    host.querySelector(".pb-bar").addEventListener("click", click); host.querySelector(".pb-zoom").addEventListener("click", click); host.querySelector(".pb-help").addEventListener("click", click);
+    host.querySelector(".pb-rfbar").addEventListener("click", rfAct); host.querySelector(".pb-rfbar").addEventListener("pointerleave", (e) => { if (!(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".pb-cut .rf"))) rfHide(); });
+    if (!docBound) { docBound = true; document.addEventListener("pointerdown", (e) => { const m = host && host.isConnected && host.querySelector(".pb-menu"); if (m && !m.hidden && !e.target.closest(".pb-menu,[data-pbm]")) m.hidden = true; }, true); }
     host.focus({ preventScroll: true });
   }
   function zoomBy(f) { const vw = host.querySelector(".pb-view"), v = B.view, mx = vw.clientWidth / 2, my = vw.clientHeight / 2, z = Math.max(0.1, Math.min(3, v.z * f)); v.x = mx - (mx - v.x) * z / v.z; v.y = my - (my - v.y) * z / v.z; v.z = z; applyView(); changed(); }
+  function menu(kind, btn) { const m = host.querySelector(".pb-menu"); if (!m.hidden && m.dataset.k === kind) { m.hidden = true; return; }
+    const L = kind === "add" ? [["note", "＋ 메모"], ["text", "＋ 글"], ["sec", "＋ 막 (# 줄)"], ["page", "＋ 쪽 (16:9)"]]
+      : [["arr", "줄 맞추기"], ["num", "번호 다시"], ["mcp", "Claude · Codex 로 짜기"], ["help", "⌨ 사용법"], ["-"], ["del", "이 트리트 지우기", "dg"]];
+    m.innerHTML = L.map(([k, t, c]) => k === "-" ? "<hr>" : `<button data-pb="${k}" class="${c || ""}">${t}</button>`).join(""); m.dataset.k = kind; m.hidden = false;
+    const bb = btn.getBoundingClientRect(), pb = host.querySelector(".pb-bar").getBoundingClientRect(); m.style.left = Math.max(6, Math.min(pb.width - 180, bb.left - pb.left)) + "px"; }
+  function help() { const m = modal(`<h3>트리트 — 이렇게 써요</h3><div class="pb-keys">
+      <kbd>휠</kbd><span>위아래로 움직이기</span><kbd>Ctrl + 휠</kbd><span>크게 · 작게</span><kbd>바닥을 끌기</kbd><span>보드 옮기기</span>
+      <kbd>머리글 끌기</kbd><span>쪽 · 막을 통째로 옮기기 (안에 든 컷도 같이)</span><kbd>두 번 누르기</kbd><span>글 고치기 · 컷 자세히</span>
+      <kbd>Shift + 끌기</kbd><span>여러 개 고르기</span><kbd>Delete</kbd><span>고른 것 지우기</span><kbd>Ctrl + D</kbd><span>복제</span>
+      <kbd>Ctrl + V</kbd><span>그림 붙여 넣기 (컷을 골라 두면 그 컷 그림으로)</span><kbd>Ctrl + Z</kbd><span>되돌리기 — Claude · Codex 가 고친 것도</span>
+      <kbd>컷 위 REF</kbd><span>올리면 그 구간 재생 · 위에 뜨는 단추로 구간 조절 · 원본 열기 · 떼기</span></div>
+      <div class="bt"><button class="pb-b pri" data-x>알겠어요</button></div>`); m.addEventListener("click", (e) => { if (e.target.closest("[data-x]")) m.remove(); }); }
   function click(e) {
+    const mb = e.target.closest("[data-pbm]"); if (mb) return menu(mb.dataset.pbm, mb);
     const b = e.target.closest("[data-pb]"); if (!b) return; const k = b.dataset.pb;
+    const mn = host.querySelector(".pb-menu"); if (mn) mn.hidden = true;
+    if (k === "help") return help();
     if (k === "cut") { const mx = Math.max(0, ...B.items.filter((x) => x.t === "cut").map((x) => x.no)), s = sel.size === 1 && it([...sel][0]);       // 컷을 골라 둔 채 누르면 그 오른쪽에 같은 크기로
       if (s && s.t === "cut") { mark(); const n = cut({ no: mx + 1, w: s.w, x: s.x + s.w + CG, y: s.y }); B.items.push(n); sel = new Set([n.id]); draw(); changed(); } else add(cut({ no: mx + 1 })); }
     else if (k === "note") add({ id: uid(), t: "note", w: 240, h: 160, c: Math.floor(Math.random() * 4), text: "" });

@@ -3129,8 +3129,8 @@ function download(blob,name){
    같은 날 두 번째로 내보내면 26.8.1602 로 올린다.
    업데이트 확인은 마디마다 숫자로 비교하므로(verNum) 자리수가 달라도 안전하다. */
 /* 앱으로 켰으면 설치된 진짜 버전을 그대로 쓴다 (여기 숫자는 웹으로 열 때의 몫) */
-const APP_VERSION = (window.CG && window.CG.version) || "26.9.1116";
-const APP_DATE    = "2026.12.21";
+const APP_VERSION = (window.CG && window.CG.version) || "26.9.1117";
+const APP_DATE    = "2026.12.22";
 /* 최신 index.html 이 올라가 있는 주소.
    여기에 넣어두면 [업데이트] 버튼이 새 버전을 확인합니다.
    설치 폴더의 update_url.txt 에 같은 주소를 적어두면
@@ -4463,7 +4463,7 @@ async function addLink(url, referer, pageTitle, fallbackUrl){
   /* ★ 일반 방식이 막혔다면, 사용자를 붙잡고 설명하는 대신 곧바로 우회한다.
      브라우저를 열어 재생하게 하고, 잡힌 주소로 조용히 이어서 진행한다.
      (이미 우회로 들어온 주소면 다시 시도하지 않는다) */
-  if((!r||!r.ok) && !referer && window.CG.sniffOpen){
+  if((!r||!r.ok) && !referer && window.CG.sniffOpen && !window.__noSniff){
     placeholder.name= 재생창차례() ? "앞 영상의 재생 창이 끝나면 이어서 엽니다..." : "재생 창에서 영상을 찾는 중...";
     renderQueue();
     const best=await openSniff(url, ()=>{ placeholder.name="재생 창에서 영상을 찾는 중..."; renderQueue(); });
@@ -4953,6 +4953,7 @@ if(IS_EL){
        사람 대신 누른다. 주소 확인(addLink)이 끝난 뒤에 시작해야
        startRun 이 그 줄을 '아직 확인 중' 으로 보고 그냥 끝나 버리지 않는다.
        이미 추출 중이면 startRun 의 반복이 새 줄을 알아서 이어 받는다. */
+  if(window.CG.onMcpJob) window.CG.onMcpJob(j=>mcpRun(j).catch(e=>mcpPut(j,{state:"error",error:String(e&&e.message||e)})));
   if(window.CG.onDeepLink) window.CG.onDeepLink(async job=>{
     const urls=(job && job.urls)||[];
     if(!urls.length) return;
@@ -4960,6 +4961,76 @@ if(IS_EL){
     for(const u of urls){ try{ await addLink(u); }catch(e){} }
     if(job.start && !S.running) startRun();
   });
+}
+
+/* ======================= MCP 작업 (12/22) =======================
+   각자의 Claude · Codex 가 reftown MCP 로 「이 링크 받아서 추출하고 작업실에 담아 구조 분석까지」를 맡긴다.
+   사람이 대기열에 넣고 [추출 시작] 을 누르는 것과 똑같이 돌고, 단계마다 MCP 작업\<id>.json 에 적는다. */
+const mcpPut=(j,o)=>{ j.st=Object.assign(j.st||{id:j.id,kind:j.kind,url:j.url||undefined,k:j.k||undefined,asked:{extract:j.extract!==false,to_workroom:j.room!==false,analyze:!!j.analyze}},o,{updated:new Date().toISOString()});
+  try{ window.CG.mcpJobWrite(j.id,j.st); }catch(e){} };
+const mcpSleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* 일(p)이 끝나거나, 바라는 상태(ok)가 되거나, 일이 확인 창을 띄운 채 멈추면 돌아온다 */
+let mcpDlgAt="";            // 일을 맡기 전부터 떠 있던 창은 이 일의 까닭이 아니다
+const dlgSig=()=>$("dlg").classList.contains("on")?($("dlgTitle").textContent||"")+"|"+($("dlgBody").innerText||"").slice(0,200):"";
+const newDlg=()=>{ const g=dlgSig(); return g&&g!==mcpDlgAt; };
+async function mcpUntil(p,ok,tick){ let done=false; mcpDlgAt=dlgSig(); Promise.resolve(p).catch(()=>{}).then(()=>{ done=true; });
+  for(let i=0;;i++){ if(ok()) return true; if(done){ await mcpSleep(300); return !!ok(); }
+    if(newDlg()&&i>2&&!ok()){ await mcpSleep(1500); if(ok()) return true; if(newDlg()) return false; }
+    if(tick&&i%4===0) tick(); await mcpSleep(600); } }
+const mcpDlg=()=>newDlg()?(($("dlgTitle").textContent||"")+" — "+($("dlgBody").innerText||"")).replace(/\s+/g," ").trim().slice(0,400):"";
+async function mcpRun(j){
+  let video=null, name="";
+  if(j.kind==="analyze"){
+    if(!window.REFLIB) throw new Error("이 판에는 작업실이 없어요");
+    await window.REFLIB.ensure();
+    const r=(window.REFLIB.data&&window.REFLIB.data.ref||[]).find(x=>x.id===j.k||String(x.name).toLowerCase()===String(j.k).toLowerCase());
+    if(!r) throw new Error("작업실에서 그 REF 를 찾지 못했어요: "+j.k);
+    return mcpAnalyze(j,r);
+  }
+  toast("Claude · Codex 가 영상을 맡겼어요 — 받아서 "+(j.extract!==false?"추출할게요":"작업실에 담을게요"));
+  mcpPut(j,{state:"checking",message:"주소 확인 중"});
+  /* ★ addLink 는 실패하면 확인 창을 띄우고 사람이 닫을 때까지 끝나지 않는다 — 기다리지 않고 대기열과 창을 지켜본다 */
+  let item=null;
+  await mcpUntil(addLink(j.url),()=>(item=S.queue.find(x=>x.url===j.url && !x.checking)),
+    ()=>{ const ph=S.queue.find(x=>x.url===j.url); if(ph) mcpPut(j,{state:"checking",message:String(ph.name||"주소 확인 중").slice(0,120)}); });
+  if(!item) throw new Error(mcpDlg()||"영상 주소를 읽지 못했어요 — 영상이 있는 페이지 주소인지 확인해 주세요");
+  name=item.name; mcpPut(j,{state:"queued",name,message:"대기열에 넣었어요"});
+  if(j.extract!==false){
+    const done=new Promise(res=>{ const h=e=>{ if(e.detail.item!==item) return; window.removeEventListener("rt-run",h); res(e.detail); }; window.addEventListener("rt-run",h); });
+    if(!S.running) startRun();
+    const tk=setInterval(()=>{ if(item.status==="doing") mcpPut(j,{state:"working",message:String((statusEl||{}).textContent||"받고 추출하는 중").trim().slice(0,160)}); },2500);
+    const r=await done; clearInterval(tk);
+    if(!r.ok) throw new Error(r.error||"추출하지 못했어요");
+    const jb=r.job||{}; video=jb.srcPath||item.path; name=jb.name||name;
+    const cuts=jb.sheetPath?String(jb.sheetPath).replace(/[\\/][^\\/]*$/,""):jb.outDir;
+    mcpPut(j,{state:"extracted",name,video,cuts_folder:cuts,contact_sheet:jb.sheetPath||null,shots:(jb.shots||[]).length,message:`컷 ${(jb.shots||[]).length}장을 뽑았어요`});
+  }else{
+    while(S.running||_dlBusy) await mcpSleep(1500);
+    mcpPut(j,{state:"working",message:"영상 받는 중"});
+    await mcpUntil(영상만받기(item),()=>item.받아둠&&item.path&&!_dlBusy,()=>mcpPut(j,{state:"working",message:String((statusEl||{}).textContent||"영상 받는 중").trim().slice(0,160)}));
+    if(!item.받아둠||!item.path) throw new Error(mcpDlg()||"영상을 받지 못했어요");
+    video=item.path; name=item.name; S.queue=S.queue.filter(x=>x!==item); renderQueue();
+    mcpPut(j,{state:"downloaded",name,video,message:"영상을 받았어요"});
+  }
+  if(j.room===false&&!j.analyze) return mcpPut(j,{state:"done",message:"끝났어요"});
+  if(!window.REFLIB) throw new Error("이 판에는 작업실이 없어요");
+  if(!video) throw new Error("받은 영상 파일을 찾지 못해 작업실에 담지 못했어요");
+  await window.REFLIB.ensure();
+  if(!window.REFLIB.own) throw new Error("작업실이 예전 라이브러리(E:\\REF)로 잡혀 있어 담지 못했어요 — 작업실 이름을 눌러 내 작업실로 바꿔 주세요");
+  await window.REFLIB.addVideos([{path:video,name:String(name).replace(/\.[^.]+$/,"")}]);
+  const ref=(window.REFLIB.data.ref||[]).find(x=>String(x.src).toLowerCase()===String(video).toLowerCase());
+  if(!ref) throw new Error("작업실에 담지 못했어요");
+  mcpPut(j,{state:"in_workroom",ref_k:ref.id,ref_name:ref.name,message:"작업실 「전체 REF」에 담았어요"});
+  if(!j.analyze) return mcpPut(j,{state:"done",message:"작업실에 담았어요"});
+  return mcpAnalyze(j,ref);
+}
+async function mcpAnalyze(j,ref){
+  for(let i=0;i<1200&&window.REFLIB.busy;i++){ mcpPut(j,{state:"waiting",message:"다른 영상을 분석하는 중이라 기다려요"}); await mcpSleep(3000); }
+  mcpPut(j,{state:"analyzing",ref_k:ref.id,ref_name:ref.name,message:"구조 분석 중 — 보통 3~6분 걸려요"});
+  const ok=await window.REFLIB.analyze(ref,{auto:true});
+  const ad=(window.REFLIB.data.ad&&window.REFLIB.data.ad.ads||[]).find(a=>String(a.src).toLowerCase()===String(ref.src).toLowerCase());
+  if(!ok||!ad) throw new Error(window.REFLIB.lastAnError||"구조 분석을 마치지 못했어요 — Reftown 의 [내 AI 연결]을 확인해 주세요");
+  mcpPut(j,{state:"done",ad_k:ad.k,brand:ad.brand,title:ad.title,beats:(ad.beats||[]).length,message:"구조 분석까지 끝났어요 — ref_get 으로 읽을 수 있어요"});
 }
 
 fileInput.onchange=e=>{
@@ -5233,9 +5304,10 @@ async function startRun(){
     item.status="doing"; renderQueue();
     if(done>0 && res.classList.contains("on")) S.keepView=true;
     const tag = (left>1||done>0) ? `[${done+1}/${done+left}] ` : "";
-    try{ await runOne(item,tag); item.status="done"; }
+    try{ await runOne(item,tag); item.status="done"; window.dispatchEvent(new CustomEvent("rt-run",{detail:{item,ok:true,job:item._job}})); }
     catch(err){
-      if(err && err.aborted){ item.status="wait"; stopped=true; renderQueue(); break; }
+      if(err && err.aborted){ item.status="wait"; stopped=true; renderQueue(); window.dispatchEvent(new CustomEvent("rt-run",{detail:{item,ok:false,error:"추출을 취소했어요"}})); break; }
+      window.dispatchEvent(new CustomEvent("rt-run",{detail:{item,ok:false,error:String(err&&err.message||err)}}));
       statusEl.style.color="var(--err)"; prog(0,tag+"오류: "+err.message,"");
       appAlert(item.name+"<br><br>"+err.message,"추출 실패");
       item.status="done";
@@ -5559,6 +5631,7 @@ async function runOneEl(item,tag,t0){
     shots:shots.map(x=>({idx:x.idx,t:x.t,inT:x.inT,outT:x.outT,sT:x.sT,
                          base, file:x.file, thumb:x.thumb})),
     startShots:null };
+  item._job=job;                                  // MCP 작업이 결과(폴더 · 영상)를 알아 가게
   try{ await jobPut(job); }
   catch(e){ console.warn(e); toast("기록 저장 실패: "+(e.message||"저장소 오류")); }
 
@@ -5941,6 +6014,7 @@ async function runOne(item,tag){
     w:v.videoWidth, h:v.videoHeight, type:item.type,
     createdAt:new Date().toISOString(), handle:item.handle||null, sheet,
     onDisk:saved, startVer:0, shots:store, startShots:null };
+  item._job=job;                                  // MCP 작업이 결과(폴더 · 영상)를 알아 가게
   try{ await jobPut(job); }
   catch(e){ console.warn(e); toast("기록 저장 실패: "+(e.message||"저장소 오류")); }
 

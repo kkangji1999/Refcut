@@ -3353,6 +3353,22 @@ ipcMain.handle("filesExist", (_e, paths) =>
 ipcMain.handle("readFile", (_e, p) => {
   try { return fs.readFileSync(p); } catch (e) { throw new Error("파일을 읽지 못했습니다: " + p); }
 });
+/* ---------- MCP 작업 — 각자의 Claude · Codex 가 「이 링크 받아서 추출해 줘」를 맡긴다 (12/22) ----------
+   reftown MCP 가 앱 데이터의 「MCP 작업\<id>.req.json」에 일을 적으면 여기서 집어 화면(index.html 의 mcpRun)에 넘기고,
+   화면은 진행 상황을 「<id>.json」에 적는다. 앱이 꺼져 있으면 MCP 가 「_켜짐.json」의 실행 파일로 켠다 */
+const MCPJ = () => path.join(app.getPath("userData"), "MCP 작업");
+const mcpQ = []; let mcpReady = false;
+function mcpBeat() { try { fs.mkdirSync(MCPJ(), { recursive: true });
+  fs.writeFileSync(path.join(MCPJ(), "_켜짐.json"), JSON.stringify({ pid: process.pid, at: Date.now(), exe: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()] })); } catch (e) {} }
+function mcpScan() { let L = []; try { L = fs.readdirSync(MCPJ()).filter((f) => /\.req\.json$/.test(f)); } catch (e) { return; }
+  for (const f of L) { const p = path.join(MCPJ(), f); let j = null; try { j = JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) {} try { fs.unlinkSync(p); } catch (e) { continue; }
+    if (!j || !j.id || Date.now() - (+j.at || 0) > 15 * 60000) continue;
+    try { fs.writeFileSync(path.join(MCPJ(), j.id + ".json"), JSON.stringify({ id: j.id, kind: j.kind, url: j.url, k: j.k, state: "received", message: "Reftown 이 받았어요", updated: new Date().toISOString() })); } catch (e) {}
+    if (mcpReady && win && !win.isDestroyed()) win.webContents.send("mcpJob", j); else mcpQ.push(j); } }
+app.whenReady().then(() => { mcpBeat(); setInterval(mcpBeat, 5000); setInterval(mcpScan, 1200); });
+ipcMain.handle("mcpJobReady", () => { mcpReady = true; return mcpQ.splice(0); });
+ipcMain.handle("mcpJobWrite", (_e, id, o) => { if (!/^[a-z0-9]+$/i.test(String(id))) return false;
+  const f = path.join(MCPJ(), id + ".json"); try { fs.mkdirSync(MCPJ(), { recursive: true }); fs.writeFileSync(f + ".tmp", JSON.stringify(o)); fs.renameSync(f + ".tmp", f); return true; } catch (e) { return false; } });
 /* 트리트: MCP(Claude · Codex)가 파일을 고쳤는지 보려고 고친 시각만 읽는다 */
 ipcMain.handle("fileTimes", (_e, paths) => (paths || []).map((p) => { try { return fs.statSync(p).mtimeMs; } catch (e) { return 0; } }));
 /* 트리트: reftown MCP 가 지금 열린 작업실 · 트리트와 REF 목록을 알 수 있게 앱 데이터 폴더에 적어 둔다 */

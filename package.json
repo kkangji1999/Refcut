@@ -1,7 +1,7 @@
 {
   "name": "reftown",
   "productName": "Reftown",
-  "version": "26.9.1116",
+  "version": "26.9.1117",
   "description": "영상에서 컷이 바뀔 때마다 대표 프레임을 자동으로 뽑아주는 도구 (레퍼런스 타운)",
   "main": "main.js",
   "author": "FreeWillusion",
@@ -33,16 +33,18 @@
     "test:small": "electron test/small.e2e.js",
     "test:drag": "electron test/drag.e2e.js",
     "test:workroom": "electron test/workroom.e2e.js",
+    "test:mcpjob": "electron test/mcpjob.e2e.js",
     "bin": "node scripts/fetch-bin.js",
     "bin:force": "node scripts/fetch-bin.js --force",
-    "dist": "npm run bin && electron-builder --win --x64",
-    "dist:dir": "npm run bin && electron-builder --dir",
-    "release": "npm run bin && electron-builder --win --x64 --publish always && node scripts/release-notes.js",
+    "dist": "npm run bin && node scripts/build-mcp.js && electron-builder --win --x64",
+    "dist:dir": "npm run bin && node scripts/build-mcp.js && electron-builder --dir",
+    "release": "npm run bin && node scripts/build-mcp.js && electron-builder --win --x64 --publish always && node scripts/release-notes.js",
     "release:notes": "node scripts/release-notes.js"
   },
   "devDependencies": {
     "electron": "^31.0.0",
-    "electron-builder": "^24.13.3"
+    "electron-builder": "^24.13.3",
+    "esbuild": "^0.25.12"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
@@ -75,6 +77,10 @@
       }
     ],
     "extraResources": [
+      {
+        "from": "mcp-dist",
+        "to": "mcp"
+      },
       {
         "from": "bin",
         "to": "bin",
@@ -115,7 +121,7 @@
       "shortcutName": "Reftown"
     },
     "releaseInfo": {
-      "releaseNotes": "이번에 바뀐 내용\n\n\n★ 새 공간 「작업실」이 생겼습니다\n\n    · 즐겨찾기 보관함과 레퍼런스 모음을 하나로 합쳤습니다\n      — 모으기 → 쌓기 → 구조 분석 → 트리트(콘티) 순서로 이어집니다\n    · 데이터는 각자 컴퓨터에, 각자 넣은 영상만 쌓입니다\n    · 탭: 전체 REF · 광고 구조 분석 · 트리트 · 톤 · 그래픽 · 트랜지션 클립 · 원테이크 클립\n\n\n★ 광고 구조 분석 — 내 Claude · ChatGPT 구독으로 돌아갑니다\n\n    · API 키를 넣지 않습니다. 이 컴퓨터에 깔린 Claude Code 또는 Codex 로 로그인해 두면\n      각자 구독 사용량 안에서 분석합니다\n    · 장면 단계 · 핵심 연출 · 카피 · 소리 · 색까지 나눠 보여 줍니다\n\n\n★ 트리트 — 콘티를 자유롭게 짜는 보드\n\n    · CONCEPT · TONE · TREATMENT 쪽 위에 막과 컷을 놓고, 끌어 옮기고, 두 번 눌러 고칩니다\n    · [내 REF] 에서 장면을 골라 컷 위에 올리면, 누를 때 그 구간만 재생됩니다\n    · 분석한 광고의 구조를 그대로 옮겨 와 시작할 수도 있습니다\n    · 목록의 ✕ 로 트리트를 지웁니다 (파일은 「_지운 트리트」에 남습니다)\n\n\n★ 화면이 새로워졌습니다\n\n    · 차분한 매트 디자인으로 바꿨습니다\n    · 왼쪽 목록을 접을 수 있고, 창을 화면 4분의 1 크기로도 쓸 수 있습니다\n    · 처음 쓰는 분을 위한 안내가 걸음마다 나옵니다\n\n\n※ 설치할 때 윈도우가 '알 수 없는 게시자' 라고 물으면\n   [추가 정보] → [실행] 을 눌러주세요. 서명 인증서가 없어서 뜨는 창입니다."
+      "releaseNotes": "이번에 바뀐 내용\n\n\n★ 내 Claude · Codex 에 영상 링크만 주면 Reftown 이 받아서 추출합니다\n\n    · Claude Code · Codex · Gemini CLI 에 「이 링크 받아서 컷 뽑아 줘」라고 하면\n      Reftown 이 내 컴퓨터에서 영상을 받고, 컷을 추출하고, 작업실 「전체 REF」에 담습니다\n    · 「구조 분석까지 해 줘」라고 하면 분석도 이어서 합니다 (내 구독 사용량이 듭니다)\n    · 「레퍼런스타운」 「내 REF」 「레퍼런스 구조분석」 「트리트」 같은 말을 하면 내 작업실을 찾아보고 트리트도 같이 짭니다\n    · AI 를 연결하면 Reftown 도구도 저절로 같이 들어갑니다 — 연결 창에서 뺄 수도 있습니다\n\n\n★ 구조 분석 모델을 고를 수 있습니다\n\n    · 기본은 「최신 Opus」 — 최상위 바로 아래 단계라 사용량 부담이 덜하고, 새 Opus 가 나오면 저절로 그걸로 바뀝니다\n    · 더 깊게는 Fable, 더 가볍게는 최신 Sonnet\n    · 분석하는 동안 왼쪽 아래에 남은 시간이 보이고, 그동안 다른 일을 해도 됩니다\n\n\n★ 작업실이 더 편해졌습니다\n\n    · 분석한 광고 이름이 「브랜드 — 캠페인」으로 남아, 같은 브랜드의 다른 광고와 헷갈리지 않습니다\n    · 분석 글 속 「N초」를 누르면 그 장면으로 갑니다\n    · [모두 재생] 은 화면에 보이는 영상을 전부 재생합니다\n    · 전체 REF 에서 분석한 영상을 누르면 분석 내용이 바로 열립니다\n    · 작업실 영상 지우기, 구독 연결 창의 Claude · ChatGPT 표시와 설치 안내를 다듬었습니다\n\n\n★ 트리트\n\n    · 콘티에 올린 REF 에 마우스를 올리면 [구간 조절] [크게 보기] [떼기] 단추가 나옵니다\n    · 올릴 구간을 직접 고를 수 있습니다 (✂ 구간 직접 고르기)\n    · 작은 창에서도 위 단추가 한 줄로 정리되고, [⌨ 사용법] 으로 단축키를 봅니다\n\n\n※ 설치할 때 윈도우가 '알 수 없는 게시자' 라고 물으면\n   [추가 정보] → [실행] 을 눌러주세요. 서명 인증서가 없어서 뜨는 창입니다."
     }
   },
   "allowScripts": {

@@ -13,6 +13,15 @@ process.env.REFTOWN_CLAUDE_CLI = "none"; process.env.REFTOWN_CODEX_CLI = "none";
 process.env.ANTHROPIC_API_KEY = "sk-ant-should-not-leak";                             // 구독으로 돌릴 때 이 키가 넘어가면 안 된다
 const REAL = process.argv.includes("--real");                                         // 진짜 Claude Code(내 구독)로 한 편 — 사용량이 조금 든다
 fs.writeFileSync(process.env.REFTOWN_CLAUDE_CFG, JSON.stringify({ mcpServers: { other: { command: "x" } }, keep: 1 }));
+/* 구독이 연결되면 Reftown 도구(MCP)도 각자의 Claude Code · Codex 에 저절로 — 진짜 설정 파일 대신 시험방의 가짜 파일로 */
+process.env.REFTOWN_MCP_AUTO = "1";
+process.env.REFTOWN_CLAUDE_JSON = path.join(CFGDIR, ".claude.json");
+process.env.REFTOWN_GEMINI_JSON = path.join(CFGDIR, ".gemini", "settings.json"); fs.mkdirSync(path.dirname(process.env.REFTOWN_GEMINI_JSON), { recursive: true });
+fs.writeFileSync(process.env.REFTOWN_GEMINI_JSON, JSON.stringify({ theme: "Default", mcpServers: { other: { command: "z" } } }));
+process.env.REFTOWN_CODEX_HOME = path.join(CFGDIR, ".codex"); fs.mkdirSync(process.env.REFTOWN_CODEX_HOME, { recursive: true });
+fs.writeFileSync(process.env.REFTOWN_CLAUDE_JSON, JSON.stringify({ numStartups: 3, mcpServers: { other: { command: "y" } } }));
+fs.writeFileSync(path.join(process.env.REFTOWN_CODEX_HOME, "config.toml"), 'model = "gpt-5"\n');
+if (!fs.existsSync(path.join(__dirname, "..", "mcp-dist", "lib", "reftown-mcp.mjs"))) require("child_process").execFileSync(process.execPath, [path.join(__dirname, "..", "scripts", "build-mcp.js")], { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" } });
 
 const ANSWER = { title: "테스트 브랜드 - 줄무늬", brand: "테스트 브랜드", cat: "IT·앱", fmt: "광고", kr: true,
   msg: "줄무늬가 색으로 바뀐다.", ins: "단조로움.", con: "색 전환.", st: "문제→해결", st2: "",
@@ -78,9 +87,9 @@ app.whenReady().then(async () => {
 
     /* ② AI 연결 */
     await js(`${Q('.rl-guide [data-act="ai"]')}.click(); 1`); await sleep(500);
-    ok(await js(`!!${Q(".rl-ai")} && document.querySelectorAll("#reflib .rl-aic").length===4`), "안내의 [AI 연결하기] → 연결 창 (구독 두 칸 + API 키 두 칸)");
-    const s0 = await js(`[...document.querySelectorAll('#reflib .rl-aic[data-who$="-sub"]')].map(c=>c.querySelector("b").textContent+": "+c.querySelector(".stt").textContent+" / 걸음 "+c.querySelectorAll("ol.how li").length)`);
-    ok(s0.length === 2 && s0.every(x => /아직 준비 안 됨/.test(x) && /걸음 3/.test(x)) && await js(`!${Q(".rl-ai details")}.open`), "구독 칸이 먼저 나오고, 준비가 안 됐으면 할 일을 순서대로 알려 준다 (API 키 칸은 접혀 있다) — " + s0.join(" | "));
+    ok(await js(`!!${Q(".rl-ai")} && document.querySelectorAll("#reflib .rl-aic").length===5 && !!${Q('.rl-aic[data-who="gemini"]')}`), "안내의 [AI 연결하기] → 연결 창 (구독 두 칸 + Gemini CLI + API 키 두 칸)");
+    const s0 = await js(`[...document.querySelectorAll('#reflib .rl-aic[data-who$="-sub"]')].map(c=>c.querySelector("b").textContent+": "+c.querySelector(".stt").textContent+" / 걸음 "+c.querySelectorAll(".step").length+" / 명령 "+c.querySelectorAll(".cmd [data-cp]").length+" / 로고 "+c.querySelectorAll(".lg svg").length)`);
+    ok(s0.length === 2 && s0.every(x => /설치가 필요해요/.test(x) && /걸음 3/.test(x) && /명령 2/.test(x) && /로고 1/.test(x)) && /^Claude/.test(s0[0]) && /^ChatGPT/.test(s0[1]) && await js(`!${Q(".rl-ai details")}.open`), "구독 칸(Claude · ChatGPT 표시)이 먼저 나오고, 준비가 안 됐으면 깔기 · 로그인 명령을 복사할 수 있게 순서대로 보여 준다 (API 키 칸은 접혀 있다) — " + s0.join(" | "));
     await shot("2_연결창");
     const save = async (who, key) => { await js(`(()=>{ const c=${Q(`.rl-aic[data-who="${who}"]`)}; c.dataset.old="1"; c.querySelector(".rl-key").value=${JSON.stringify(key)}; c.querySelector("[data-aisave]").click(); })()`);
       for (let i = 0; i < 60 && !(await js(`(()=>{ const c=${Q(`.rl-aic[data-who="${who}"]`)}; return !!c && !c.dataset.old && /ok|bad/.test(c.querySelector(".msg").className) })()`)); i++) await sleep(200);
@@ -111,9 +120,13 @@ app.whenReady().then(async () => {
     await shot("4_고르기");
     errs.length = 0;
     await js(`${Q(".rl-pick .rl-pki")}.click(); 1`); await sleep(250);
-    ok(await js(`!!${Q(".rl-prog")} && document.querySelectorAll("#reflib .rl-steps li").length===5`), "고르면 진행 창이 뜬다 (다섯 단계)");
+    ok(await js(`!!${Q(".rl-prog")} && document.querySelectorAll("#reflib .rl-ansteps li").length===5 && /약 \\d/.test(${Q(".rl-prog .tm")}.textContent) && ${Q(".rl-prog .cute")}.textContent.length>3 && !document.querySelector("#reflib .rl-pop.lock")`),
+      "고르면 오른쪽 아래에 작은 진행 창이 뜬다 — 다섯 단계 · 걸릴 시간 · 기다리는 동안의 한마디, 작업실은 막지 않는다");
+    await shot("6_분석중");
     for (let i = 0; i < 80 && await js(`!!${Q(".rl-prog")}`); i++) await sleep(250);
-    await sleep(900);
+    await sleep(500);
+    ok(await js(`!!${Q(".rl-andone [data-anopen]")}`), "끝나면 「구조 분석이 끝났어요!」 와 [열어 보기] 가 뜬다");
+    await js(`${Q(".rl-andone [data-anopen]")}.click(); 1`); await sleep(700);
     const a = await js(`(()=>{ const d=REFLIB.data, x=d.ad.ads[0]||{}; return {n:d.ad.ads.length, k:x.k, id:d.ref[0].id, brand:x.brand, len:x.len, cuts:x.cuts,
       beats:(x.beats||[]).map(b=>[b.s,b.e,b.r,(b.th||"").slice(0,15)]), pa:x.pa, ba:x.ba, who:x.ai&&x.ai.who, sum:d.ref[0].sum, kind:d.ref[0].kind,
       sec:document.querySelector("#reflib .rl-tab.on span").textContent, det:document.getElementById("reflib").classList.contains("det"), name:(document.querySelector("#reflib .rl-dname")||{}).textContent } })()`);
@@ -121,7 +134,7 @@ app.whenReady().then(async () => {
     const B = a.beats; const cont = B.length >= 3 && B[0][0] === 0 && B.every((b, i) => b[1] > b[0] && (i === 0 || b[0] === B[i - 1][1])) && Math.abs(B[B.length - 1][1] - a.len) < 0.11;
     ok(cont && B.every(b => /^data:image\/jpeg/.test(b[3])) && B.some(b => b[2] === "전개") && !B.some(b => b[2] === "없는역할") && a.ba === null,
       "어긋난 답도 다듬어 쓴다 — 단계가 0초부터 끝까지 빈틈없이 이어지고, 없는 역할 · 길이 밖의 시각은 걸러진다: " + B.map(b => `${b[0]}–${b[1]} ${b[2]}`).join(" / "));
-    ok(a.sec === "광고 구조 분석" && a.det && a.name === "테스트 브랜드" && !errs.length, "마치면 광고 구조 분석 탭에서 그 영상이 열린다" + (errs[0] ? " 오류: " + errs[0].slice(0, 160) : ""));
+    ok(a.sec === "광고 구조 분석" && a.det && a.name === "테스트 브랜드 - 줄무늬" && !errs.length, "마치면 광고 구조 분석 탭에서 그 영상이 열린다 — 이름은 브랜드만이 아니라 「브랜드 - 캠페인」" + (errs[0] ? " 오류: " + errs[0].slice(0, 160) : ""));
     ok(a.sum === ANSWER.og && a.kind === "광고", "모은 영상 카드에도 한 줄 요약과 구분이 붙는다");
     const rq = seen.claude[0] || {}, cb = rq.b || {}, imgs = ((cb.messages || [])[0] || { content: [] }).content.filter(c => c.type === "image");
     ok(cb.model === "claude-opus-5-5" && cb.stream === true && cb.fallbacks === "default" && /server-side-fallback-2026-07-01/.test(rq.beta || "") && cb.output_config && cb.output_config.format.type === "json_schema"
@@ -141,9 +154,23 @@ app.whenReady().then(async () => {
     await js(`REFLIB.go("ref",0); 1`); await sleep(400);
     ok(await js(`/구조 분석됨/.test(${Q(".rl-card")}.textContent)`), "모은 영상 카드에 [구조 분석됨] 표시");
     await js(`${Q(".rl-card")}.click(); 1`); await sleep(800);
-    ok(await js(`${Q('.rl-dbar [data-act="toad"]')}.textContent`) === "구조 보기", "분석한 영상을 열면 [구조 보기] 단추");
-    await js(`${Q('.rl-dbar [data-act="toad"]')}.click(); 1`); await sleep(700);
-    ok(await js(`document.querySelector("#reflib .rl-tab.on span").textContent==="광고 구조 분석" && !!${Q('.rl-dbar [data-act="reanalyze"]')}`), "[구조 보기] → 구조 분석이 열리고 [다시 분석] 단추가 있다");
+    ok(await js(`document.querySelector("#reflib .rl-tab.on").dataset.sec==="ref" && !!${Q('.rl-dbar [data-act="reanalyze"]')} && !${Q('.rl-dbar [data-act="toad"]')} && !!${Q(".rl-det .rl-db")}`),
+      "전체 REF 에서 분석한 영상을 누르면, 탭을 옮기지 않아도 그 자리에서 구조 분석 내용이 열린다");
+    await js(`${Q(".rl-det [data-act=\"x\"]")}.click(); [...document.querySelectorAll("#reflib .rl-tab")].find(b=>b.dataset.sec==="ad").click(); 1`); await sleep(700);
+    await js(`${Q(".rl-card")}.click(); 1`); await sleep(800);
+    ok(await js(`document.querySelector("#reflib .rl-tab.on span").textContent==="광고 구조 분석" && !!${Q('.rl-dbar [data-act="reanalyze"]')}`), "광고 구조 분석 탭에서도 열리고 [다시 분석] 단추가 있다");
+    { await sleep(1500);
+      const sk = await js(`(async()=>{ const out=[]; const bs=[...document.querySelectorAll("#reflib .rl-det [data-seek]")].filter(b=>+b.dataset.seek>=1.5);
+        for(const b of bs.slice(0,6)){ const t=+b.dataset.seek; b.click(); await new Promise(r=>setTimeout(r,700)); const v=document.querySelector("#reflib .rl-dv video"); out.push([b.className||b.parentNode.className, t, v?+v.currentTime.toFixed(2):null]); }
+        return out })()`);
+      ok(sk.length && sk.every(([, t, c]) => c != null && Math.abs(c - t) < 1.2), "구조 분석의 시간 단추를 누르면 그 시점으로 간다 " + JSON.stringify(sk)); }
+    { /* 핵심 연출에 시점이 글로만 있을 때 — 「5초」를 누르면 5초로 (진짜 분석이 이랬다) */
+      await js(`(()=>{ const a=REFLIB.data.ad.ads[0]; a.core=[{name:"글 속 시점",kind:"셋업과 회수",s:0,e:a.len||10,what:"2.5초에는 문을 열고, 5초에는 돌아본다. 7초까지 이어진다.",why:"6초 장면이 회수다"}]; return 1 })()`);
+      await js(`document.querySelector('#reflib .rl-det [data-act="x"]').click(); 1`); await sleep(300); await js(`${Q(".rl-card")}.click(); 1`); await sleep(1500);
+      const n = await js(`document.querySelectorAll("#reflib .rl-core .lk.sec").length`), tri = await js(`[...document.querySelectorAll("#reflib .rl-core .rl-tri [data-seek]")].map(b=>+b.dataset.seek)`);
+      await js(`document.querySelector('#reflib .rl-core .lk.sec[data-seek="5"]').click(); 1`); await sleep(800);
+      const ct = await js(`document.querySelector("#reflib .rl-dv video").currentTime`);
+      ok(n === 4 && JSON.stringify(tri) === "[2.5,5]" && Math.abs(ct - 5) < 1, `핵심 연출 글 속 「5초」를 누르면 5초로 간다 — 누를 수 있는 시점 ${n}개, 장면 그림 ${JSON.stringify(tri)}, 지금 ${ct.toFixed(2)}초`); }
 
     /* ④ 실패했을 때 */
     claudeMode = "credit";
@@ -185,6 +212,19 @@ app.whenReady().then(async () => {
     const s1 = await js(`${Q('.rl-aic[data-who="claude-sub"] .stt')}.textContent`);
     ok(/연결됨/.test(s1) && /max/.test(s1), "Claude Code 에 구독 계정으로 로그인돼 있으면 [다시 확인] 한 번에 연결된다 — " + s1.trim());
     await shot("8_구독");
+    /* Reftown 도구(MCP)가 Claude Code 에 저절로 들어갔나 */
+    const cj = JSON.parse(fs.readFileSync(process.env.REFTOWN_CLAUDE_JSON, "utf8")), rt = cj.mcpServers && cj.mcpServers.reftown;
+    ok(rt && /reftown-mcp\.mjs$/.test(rt.args[0]) && rt.env.ELECTRON_RUN_AS_NODE === "1" && rt.env.REFTOWN_SHARED === "1" && cj.mcpServers.other && cj.numStartups === 3,
+      "구독이 연결되면 Reftown 도구가 Claude Code 에 저절로 들어간다 (다른 설정은 그대로)");
+    ok(await js(`/Reftown 도구도 연결됨/.test(${Q('.rl-aic[data-who="claude-sub"] .mcpr')}.textContent) && /레퍼런스타운/.test(${Q('.rl-aic[data-who="claude-sub"] .mcpr')}.textContent)`), "연결 창에 「Reftown 도구도 연결됨 · 레퍼런스타운이라고 말하면」이 보인다");
+    ok(fs.readFileSync(path.join(process.env.REFTOWN_CODEX_HOME, "config.toml"), "utf8") === 'model = "gpt-5"\n', "연결 안 된 Codex 설정은 건드리지 않는다");
+    { const gj = JSON.parse(fs.readFileSync(process.env.REFTOWN_GEMINI_JSON, "utf8"));
+      ok(gj.mcpServers.reftown && /reftown-mcp\.mjs$/.test(gj.mcpServers.reftown.args[0]) && gj.mcpServers.other && gj.theme === "Default" && await js(`/Reftown 도구도 연결됨/.test(${Q('.rl-aic[data-who="gemini"]')}.textContent)`),
+        "Gemini CLI 가 있으면 거기에도 Reftown 도구가 들어가고, 연결 창에 Gemini 칸이 보인다"); }
+    /* 분석에 쓸 모델 고르기 */
+    ok(await js(`${Q('.rl-aic[data-who="claude-sub"] .mdb.on')}.dataset.aisubmodel`) === "opus", "분석 모델은 처음에 「최신 Opus」(최상위 바로 아래, 새 Opus 를 저절로 따라감)");
+    await js(`${Q('.rl-aic[data-who="claude-sub"] [data-aisubmodel="sonnet"]')}.click(); 1`); await sleep(800);
+    ok(await js(`${Q('.rl-aic[data-who="claude-sub"] .mdb.on')}.dataset.aisubmodel`) === "sonnet", "최신 Sonnet 을 고르면 그게 켜진다");
     await js(`${Q('.rl-pref [data-aiprefer="claude-sub"]')}.click(); 1`); await sleep(600);
     await js(`${Q(".rl-ai [data-ovx]")}.click(); 1`); await sleep(200);
     ok(await js(`${Q('.rl-top [data-act="ai"]')}.textContent.trim()`) === "AI · Claude 구독", "머리 줄 단추: AI 연결됨 · Claude 구독");
@@ -197,6 +237,8 @@ app.whenReady().then(async () => {
     ok(ar[0] === "-p" && ar.includes("--json-schema") && JSON.parse(ar[ar.indexOf("--json-schema") + 1]).properties.beats && ar[ar.indexOf("--tools") + 1] === "Read" && lg.files >= 2 && lg.exist === lg.files && !lg.hasKey,
       `Claude Code 에 맡긴 일 — 그림 파일 ${lg.files}장(모두 실제로 있음), 읽기 도구만, 정해진 틀, API 키는 넘기지 않음`);
     ok(seen.claude.length + seen.openai.length === nApi, "구독으로 돌릴 때는 API 서버를 부르지 않는다 (따로 결제되지 않는다)");
+    ok(ar[ar.indexOf("--model") + 1] === "sonnet", "고른 모델(최신 Sonnet)로 분석을 맡긴다 — " + ar[ar.indexOf("--model") + 1]);
+    await js(`CG.aiSubModel("opus")`);
     ok(await js(`REFLIB.data.ad.ads.length===1 && REFLIB.data.ad.ads[0].brand==="구독 브랜드" && REFLIB.data.ad.ads[0].ai.who==="claude-sub"`), "구독 계정으로 분석한 결과가 저장된다");
     if (REAL) {
       delete process.env.REFTOWN_CLAUDE_CLI; delete process.env.REFTOWN_CLI_AS_NODE;
@@ -226,6 +268,32 @@ app.whenReady().then(async () => {
       send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ref_search", arguments: { brand: 지금 } } });
       setTimeout(() => { try { c.kill(); } catch (x) {} }, 15000); });
     ok(out.o.includes(JSON.stringify(지금).slice(1, -1)) && /"k"|\\"k\\"/.test(out.o), "Claude 쪽 연결 서버(MCP)가 내 작업실의 분석을 찾아 준다" + (/"k"/.test(out.o) ? "" : " — " + (out.e || out.o).slice(0, 300)));
+
+    /* ⑦ Claude Code 에 넣은 Reftown 도구(설치 파일용 묶음)가 실제로 돌고, 내 작업실을 찾아 준다 */
+    const LIVEF = path.join(시험방.앱데이터, "트리트 연결.json");
+    for (let i = 0; i < 20 && !fs.existsSync(LIVEF); i++) await sleep(250);
+    const o2 = await new Promise(res => { const c = spawn(rt.command, rt.args, { env: { ...process.env, ...rt.env, REFTOWN_LIVE: LIVEF }, windowsHide: true }); let o = "", e2 = "";
+      c.stdout.on("data", d => { o += d; if (o.split("\n").filter(Boolean).length >= 3) { c.kill(); } }); c.stderr.on("data", d => e2 += d); c.on("close", () => res({ o, e: e2 }));
+      const send = m => c.stdin.write(JSON.stringify(m) + "\n");
+      send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
+      send({ jsonrpc: "2.0", method: "notifications/initialized" });
+      send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+      send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "ref_search", arguments: { brand: 지금 } } });
+      setTimeout(() => { try { c.kill(); } catch (x) {} }, 20000); });
+    const L2 = o2.o.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (x) { return {}; } });
+    const ini = L2.find(m => m.id === 1), tl = L2.find(m => m.id === 2), rs = L2.find(m => m.id === 3);
+    ok(ini && /레퍼런스타운/.test(ini.result.instructions) && /레퍼런스 구조분석/.test(ini.result.instructions), "Reftown 도구는 「레퍼런스타운 · 레퍼런스 구조분석」이라는 말에 쓰라고 알려 준다");
+    ok(tl && tl.result.tools.length === 12 && ["treat_edit", "video_fetch", "job_status", "ref_analyze"].every(n => tl.result.tools.some(t => t.name === n)) && !tl.result.tools.some(t => t.name === "look_pick"), "동료용 도구는 영상 받기 · 작업실 · 구조 분석 · 트리트 12가지 — " + (tl ? tl.result.tools.map(t => t.name).join(",") : (o2.e || "").slice(0, 300)));
+    ok(rs && JSON.stringify(rs.result).includes(JSON.stringify(지금).slice(1, -1)), "Reftown.exe 가 돌린 도구가 내 작업실의 분석을 찾아 준다" + (rs ? "" : " — " + (o2.e || o2.o).slice(0, 300)));
+
+    /* ⑧ [빼기] 를 누르면 빠지고, 다시 열어도 저절로 들어가지 않는다 */
+    process.env.REFTOWN_CLAUDE_CLI = process.execPath + "|" + path.join(__dirname, "_가짜cli.js"); process.env.REFTOWN_CLI_AS_NODE = "1";
+    await js(`REFLIB.openAI(); 1`); await sleep(1200);
+    await js(`${Q('.rl-aic[data-who="claude-sub"] [data-aimcp="claude"]')}.click(); 1`); await sleep(1500);
+    const cj2 = JSON.parse(fs.readFileSync(process.env.REFTOWN_CLAUDE_JSON, "utf8"));
+    ok(!cj2.mcpServers.reftown && cj2.mcpServers.other && cj2.numStartups === 3, "[빼기] 를 누르면 Claude Code 에서 Reftown 도구만 빠진다");
+    await js(`${Q(".rl-ai [data-ovx]")}.click(); 1`); await js(`REFLIB.openAI(); 1`); await sleep(1500);
+    ok(!JSON.parse(fs.readFileSync(process.env.REFTOWN_CLAUDE_JSON, "utf8")).mcpServers.reftown && await js(`!!${Q('.rl-aic[data-who="claude-sub"] [data-aimcp="claude"][data-on="1"]')}`), "뺀 뒤에는 저절로 다시 넣지 않고 [연결하기] 가 보인다");
   } catch (e) { console.log("  ✗ 예외: " + (e && e.stack || e)); fail++; }
   console.log(fail ? `실패 ${fail}` : "모두 통과");
   server.close(); app.exit(fail ? 1 : 0);

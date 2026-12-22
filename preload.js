@@ -133,6 +133,8 @@ contextBridge.exposeInMainWorld("CG", {
   aiStatus: (fresh) => ipcRenderer.invoke("aiStatus", fresh),
   aiSetKey: (o) => ipcRenderer.invoke("aiSetKey", o),
   aiPrefer: (who) => ipcRenderer.invoke("aiPrefer", who),
+  aiSubModel: (m) => ipcRenderer.invoke("aiSubModel", m),
+  aiMcp: (o) => ipcRenderer.invoke("aiMcp", o),
   aiCheck: (who) => ipcRenderer.invoke("aiCheck", who),
   aiPlan: (o) => ipcRenderer.invoke("aiPlan", o),
   aiAnalyze: (o, onProgress) => {
@@ -209,6 +211,8 @@ contextBridge.exposeInMainWorld("CG", {
   ytDiag: () => ipcRenderer.invoke("ytDiag"),
   /* reftown:// 링크로 들어온 주소 — cb({urls, start}).
      손잡이를 건 뒤 그동안 쌓인 것을 한꺼번에 받아 온다. */
+  onMcpJob: (cb) => { ipcRenderer.on("mcpJob", (_e, j) => cb(j)); return ipcRenderer.invoke("mcpJobReady").then((l) => (l || []).forEach(cb)); },
+  mcpJobWrite: (id, o) => ipcRenderer.invoke("mcpJobWrite", id, o),
   onDeepLink: (cb) => {
     ipcRenderer.on("deepLink", (_e, job) => cb(job));
     return ipcRenderer.invoke("deepLinkReady").then(list => (list || []).forEach(cb));

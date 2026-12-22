@@ -169,12 +169,52 @@ app.whenReady().then(async () => {
         ok(im.length === 1 && im[0].ref && im[0].ref.k === "k1", "[톤 쪽에] — TONE 쪽에 그림으로 놓인다"); }
       await shot("10_내REF");
       if (VID) { await js(`document.querySelector('#reflib [data-pb="fit"]').click(); 1`); await sleep(300);
-        const rf = await rect(`#reflib .pb-it[data-id="${c2.id}"] .rf`); wc.sendInputEvent({ type: "mouseDown", x: Math.round(rf.x + 6), y: Math.round(rf.y + 6), button: "left", clickCount: 1 }); wc.sendInputEvent({ type: "mouseUp", x: Math.round(rf.x + 6), y: Math.round(rf.y + 6), button: "left", clickCount: 1 });
-        await sleep(1500); const pv = await js(`(()=>{ const v=document.querySelector('#reflib .pb-play video'); return v?{t:v.currentTime,p:!v.paused}:null })()`);
-        ok(pv && pv.p && pv.t <= 3.1, "컷 위 REF 를 누르면 그 구간(0–3초)만 재생 창이 뜬다 " + JSON.stringify(pv));
-        await shot("11_구간재생");
-        await js(`document.querySelector("#reflib .pb").dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",code:"Escape",bubbles:true})); 1`); await sleep(200);
-        ok(await js(`!document.querySelector("#reflib .pb-play") && document.getElementById("reflib").classList.contains("on")`), "Esc 로 재생 창만 닫힌다"); }
+        const rf = await rect(`#reflib .pb-it[data-id="${c2.id}"] .rf`), px = Math.round(rf.x + 6), py = Math.round(rf.y + 6);
+        wc.sendInputEvent({ type: "mouseMove", x: px, y: py }); await sleep(1500);
+        const hv = await js(`(()=>{ const v=document.querySelector('#reflib .pb-it[data-id="${c2.id}"] .rf video'); return v?{t:v.currentTime,p:!v.paused}:null })()`);
+        ok(hv && hv.p && hv.t <= 3.1, "컷 위 REF 에 마우스를 올리면 그 자리에서 원본 영상 구간(0–3초)이 재생된다 " + JSON.stringify(hv));
+        await shot("11_REF올리기");
+        wc.sendInputEvent({ type: "mouseDown", x: px, y: py, button: "left", clickCount: 1 }); wc.sendInputEvent({ type: "mouseUp", x: px, y: py, button: "left", clickCount: 1 }); await sleep(1200);
+        const dt = await js(`(()=>{ const R=document.getElementById("reflib"); return {det:R.classList.contains("det"), nm:(R.querySelector(".rl-dname")||{}).textContent, pop:!!R.querySelector(".pb-play"), board:!!R.querySelector(".pb-view")} })()`);
+        ok(dt.det && dt.nm && !dt.pop && dt.board, "누르면 작은 창 대신 오른쪽 보기 창에 그 영상이 열리고, 트리트는 그대로 남는다 " + JSON.stringify(dt));
+        await shot("11_오른쪽창");
+        await js(`document.querySelector('#reflib .rl-det [data-act="x"]').click(); 1`); await sleep(300);
+        /* 컷 위 REF 에 올리면 위에 뜨는 단추 — 구간 조절 · 떼기 */
+        const hov = async () => { wc.sendInputEvent({ type: "mouseMove", x: 8, y: 300 }); await sleep(500);
+          const q = await rect(`#reflib .pb-it[data-id="${c2.id}"] .rf`); const x = Math.round(q.x + q.w / 2), y = Math.round(q.y + q.h / 2);
+          wc.sendInputEvent({ type: "mouseMove", x: x - 1, y }); await sleep(60); wc.sendInputEvent({ type: "mouseMove", x, y }); await sleep(800); };
+        await hov();
+        ok(await js(`(()=>{ const b=document.querySelector("#reflib .pb-rfbar"); return !!b && !b.hidden && b.querySelectorAll("[data-rf]").length===3 })()`), "컷 위 REF 에 올리면 [구간 조절 · 원본 열기 · 떼기] 단추가 뜬다");
+        await shot("12_REF단추");
+        await js(`document.querySelector('#reflib .pb-rfbar [data-rf="seg"]').click(); 1`); await sleep(1500);
+        ok(await js(`!!document.querySelector("#reflib .pb-seg video") && !!document.querySelector("#reflib .pb-seg .tl .rg")`), "[구간 조절] — 영상 전체 위에서 시작 · 끝을 고르는 창이 열린다");
+        await js(`(async()=>{ const v=document.querySelector("#reflib .pb-seg video"); v.pause(); v.currentTime=1; await new Promise(r=>setTimeout(r,300)); document.querySelector('#reflib .pb-seg [data-g="s"]').click(); v.pause(); v.currentTime=2.5; await new Promise(r=>setTimeout(r,300)); document.querySelector('#reflib .pb-seg [data-g="e"]').click(); return 1 })()`); await sleep(900);
+        await shot("13_구간조절");
+        await js(`document.querySelector('#reflib .pb-seg [data-g="ok"]').click(); 1`); await sleep(1200);
+        r2 = (await items()).find(x => x.id === c2.id).ref;
+        ok(r2 && Math.abs(r2.s - 1) < 0.2 && Math.abs(r2.e - 2.5) < 0.2 && !(await js(`!!document.querySelector("#reflib .pb-seg")`)), "[이 구간으로] — 컷 위 REF 가 고른 구간(1–2.5초)으로 바뀐다 " + JSON.stringify(r2 && [r2.s, r2.e]));
+        await hov();
+        await js(`document.querySelector('#reflib .pb-rfbar [data-rf="del"]').click(); 1`); await sleep(600);
+        ok(!(await items()).find(x => x.id === c2.id).ref && !(await js(`!!document.querySelector('#reflib .pb-it[data-id="${c2.id}"] .rf')`)), "[떼기] — 컷에서 REF 가 떨어진다");
+        await js(`document.querySelector('#reflib [data-pb="undo"]').click(); 1`); await sleep(500);
+        ok(!!((await items()).find(x => x.id === c2.id).ref || {}).k, "되돌리기(Ctrl+Z)로 다시 붙는다"); }
+      /* 사용법 · 더 보기 */
+      await js(`document.querySelector('#reflib .pb-help').click(); 1`); await sleep(300);
+      ok(await js(`document.querySelectorAll("#reflib .pb-modal .pb-keys kbd").length>=8`), "[⌨ 사용법] 을 누르면 키 설명이 표로 뜬다");
+      await shot("14_사용법");
+      await js(`document.querySelector('#reflib .pb-modal [data-x]').click(); document.querySelector('#reflib [data-pbm="more"]').click(); 1`); await sleep(300);
+      ok(await js(`(()=>{ const m=document.querySelector("#reflib .pb-menu"); return !m.hidden && !!m.querySelector('[data-pb="del"]') && !!m.querySelector('[data-pb="arr"]') })()`), "[⋯] 에 줄 맞추기 · 번호 다시 · 지우기가 모여 있다");
+      await js(`document.querySelector('#reflib [data-pbm="more"]').click(); 1`);
+      /* 작은 창에서도 트리트 윗줄은 한 줄 — 메모 · 글 · 막 · 쪽은 [＋ 더하기 ▾] 로 */
+      { const [W0, H0] = win.getSize(); win.setSize(1180, 760); await sleep(900);
+        const bar = await js(`(()=>{ const b=document.querySelector("#reflib .pb-bar"), n=b.querySelector(".narrow"); return {h:b.getBoundingClientRect().height, n:getComputedStyle(n).display, w:b.querySelector('[data-pb="note"]').getBoundingClientRect().width} })()`);
+        ok(bar.h < 60 && bar.n !== "none" && bar.w === 0, "작은 창에서 트리트 윗줄이 한 줄로 남고 [＋ 더하기 ▾] 로 모인다 " + JSON.stringify(bar));
+        await js(`document.querySelector('#reflib [data-pbm="add"]').click(); 1`); await sleep(300);
+        ok(await js(`(()=>{ const m=document.querySelector("#reflib .pb-menu"), r=m.getBoundingClientRect(), e=document.elementFromPoint(r.x+r.width/2, r.y+r.height-8); return !m.hidden && r.height>100 && m.contains(e) })()`), "[＋ 더하기 ▾] 메뉴가 보드 위에 가리지 않고 보인다");
+        await shot("15_작은창");
+        const n0 = (await items()).length; await js(`document.querySelector('#reflib .pb-menu [data-pb="note"]').click(); 1`); await sleep(400);
+        ok((await items()).length === n0 + 1 && await js(`document.querySelector("#reflib .pb-menu").hidden`), "[＋ 더하기 ▾] → 메모를 고르면 메모가 생기고 메뉴는 닫힌다");
+        await js(`document.querySelector('#reflib [data-pb="undo"]').click(); 1`); win.setSize(W0, H0); await sleep(600); }
       await js(`document.querySelector('#reflib .pb-side [data-sd="x"]').click(); 1`); await sleep(200);
     }
     /* ⑩ Claude · Codex 가 MCP 로 고치면 화면에 바로 */

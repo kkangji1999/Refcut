@@ -14,7 +14,16 @@ const os = require("os");
 const { spawn, execFile } = require("child_process");
 
 const CLAUDE_MODEL = "claude-opus-5-5";
-const OPENAI_MODEL = "gpt-5";                 // 연결 화면에서 바꿀 수 있다
+const OPENAI_MODEL = "gpt-5";
+/* 구독(Claude Code)으로 분석할 때 쓸 모델 — 12/22 "어떤 모델로 하는지 상관없나?"
+   정하지 않으면 그 사람 Claude Code 의 기본 모델로 돌아서, 계정마다 결과 품질과 사용량이 들쭉날쭉했다 */
+/* 구독 분석 모델 — 「opus」 「sonnet」은 Claude Code 가 아는 그 줄의 가장 최신 모델로 풀린다.
+   그래서 새 Opus 가 나오면 Claude Code 업데이트만으로 따라가고, Reftown 을 고칠 필요가 없다.
+   기본은 최상위(Fable) 바로 아래인 최신 Opus — 충분히 깊으면서 사용량 부담이 덜하다. */
+const SUB_MODELS = { opus: "최신 Opus", "claude-fable-5-2": "Fable 5.2", sonnet: "최신 Sonnet" };
+const SUB_MODEL0 = "opus";                            // 연결 화면에서 바꿀 수 있다
+const SUB_OLD = { "claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet" };   // 예전에 고른 값은 자동 쪽으로
+const subModelOf = (o) => { const m = SUB_OLD[o.subModel] || o.subModel; return SUB_MODELS[m] ? m : SUB_MODEL0; };
 const ROLES = ["훅", "설정", "전개", "전환", "클라이맥스", "해결", "브랜드", "엔드카드"];
 const MAX_FRAMES = 60;
 
@@ -35,7 +44,9 @@ module.exports = function setupAI({ ffmpegPath, ffprobePath, getWin }) {
     const sub = await subStatus(fresh);
     const ready = { "claude-sub": sub.claude.ready, "codex-sub": sub.codex.ready, claude: on(c), openai: on(g) };
     if (!ready[prefer]) prefer = Object.keys(ready).find((k) => ready[k]) || "";    // 구독 계정이 먼저
-    return { claude: c, openai: g, sub, ready, prefer, safe: canEnc() };
+    const sm = subModelOf(o);
+    let mcp = {}; try { mcp = await mcpStatus(sub); } catch (e) {}
+    return { claude: c, openai: g, sub, ready, prefer, safe: canEnc(), subModel: sm, subModels: SUB_MODELS, mcp };
   };
 
   /* ---------- 구독 계정으로 쓰기 ----------
@@ -47,6 +58,7 @@ module.exports = function setupAI({ ffmpegPath, ffprobePath, getWin }) {
     const ov = process.env[name === "claude" ? "REFTOWN_CLAUDE_CLI" : "REFTOWN_CODEX_CLI"];   // 시험 때만
     if (ov) { if (ov === "none") return null; const [cmd, ...pre] = ov.split("|"); return { cmd, pre }; }
     const A = process.env.APPDATA || "", H = os.homedir(), L = process.env.LOCALAPPDATA || "";
+    if (name === "codex") { const c = firstFile([path.join(A, "npm", "codex.cmd")]); if (c) return { cmd: c, pre: [] }; }
     if (name === "claude") {
       const exe = firstFile([path.join(A, "npm", "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe"), path.join(H, ".local", "bin", "claude.exe"), path.join(L, "Programs", "claude-code", "claude.exe")]);
       if (exe) return { cmd: exe, pre: [] };
@@ -76,9 +88,81 @@ module.exports = function setupAI({ ffmpegPath, ffprobePath, getWin }) {
       try { c.stdin.end(input || ""); } catch (e) {}
     });
   }
+  /* ---------- Reftown MCP 를 각자의 Claude Code · Codex 에 같이 깔기 (12/22) ----------
+     설치 파일의 resources\mcp 에 묶어 둔 동료용 MCP 를, 따로 Node 없이 Reftown.exe 가 돌린다 (ELECTRON_RUN_AS_NODE).
+     · Claude Code: 사용자 범위(~/.claude.json 의 mcpServers) — `claude mcp add-json -s user` 로, 안 되면 파일에 직접
+     · Codex: ~/.codex/config.toml 의 [mcp_servers.reftown]
+     · 이미 reftown 이 있으면(직접 등록한 개발판 등) 건드리지 않는다. 빼기를 누르면 다시 저절로 넣지 않는다
+     · 개발 중(npm start)과 시험에서는 저절로 넣지 않는다 — 시험이 진짜 설정 파일을 건드리지 않게 */
+  const MCPN = "reftown";
+  const mcpEntry = () => { const c = [process.env.REFTOWN_MCP_ENTRY, app.isPackaged ? path.join(process.resourcesPath, "mcp", "lib", "reftown-mcp.mjs") : path.join(__dirname, "mcp-dist", "lib", "reftown-mcp.mjs")].filter(Boolean); return c.find((p) => fs.existsSync(p)) || ""; };
+  const mcpSpec = () => { const e = mcpEntry(); if (!e) return null; const ff = ffmpegPath();
+    return { command: process.execPath, args: [e], env: { ELECTRON_RUN_AS_NODE: "1", REFTOWN_SHARED: "1", ...(path.isAbsolute(ff) ? { FFMPEG_PATH: ff } : {}) } }; };
+  const claudeJson = () => process.env.REFTOWN_CLAUDE_JSON || path.join(os.homedir(), ".claude.json");
+  const codexToml = () => path.join(process.env.REFTOWN_CODEX_HOME || process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml");
+  /* Gemini — 구독(Google AI Pro · Ultra)으로 쓰는 Gemini CLI 도 MCP 를 읽는다: ~/.gemini/settings.json 의 mcpServers.
+     (웹 · 앱의 Gemini 는 내 컴퓨터의 MCP 를 못 쓴다) */
+  const geminiJson = () => process.env.REFTOWN_GEMINI_JSON || path.join(os.homedir(), ".gemini", "settings.json");
+  const geminiHere = () => fs.existsSync(path.dirname(geminiJson()));
+  const ours = (x) => !!x && /reftown-mcp\.mjs/i.test(JSON.stringify(x.args || x));
+  function mcpGet(who) {
+    if (who === "gemini") { let j = null; try { j = JSON.parse(fs.readFileSync(geminiJson(), "utf8")); } catch (e) {} const x = j && j.mcpServers && j.mcpServers[MCPN];
+      return { on: !!x, ours: ours(x), stale: ours(x) && x.command !== process.execPath }; }
+    if (who === "claude") { let j = null; try { j = JSON.parse(fs.readFileSync(claudeJson(), "utf8")); } catch (e) {} const x = j && j.mcpServers && j.mcpServers[MCPN];
+      return { on: !!x, ours: ours(x), stale: ours(x) && x.command !== process.execPath }; }
+    let t = ""; try { t = fs.readFileSync(codexToml(), "utf8"); } catch (e) {}
+    const m = t.match(/^\[mcp_servers\.reftown\][\s\S]*?(?=^\[(?!mcp_servers\.reftown[.\]])|(?![\s\S]))/m), blk = m ? m[0] : "";
+    return { on: !!m, ours: /reftown-mcp\.mjs/i.test(blk), stale: /reftown-mcp\.mjs/i.test(blk) && !blk.includes(tomlS(process.execPath)) };
+  }
+  const tomlS = (v) => /'/.test(v) ? JSON.stringify(v) : "'" + v + "'";
+  function codexStrip(t) { return t.replace(/^\[mcp_servers\.reftown(\.[^\]]*)?\][\s\S]*?(?=^\[(?!mcp_servers\.reftown[.\]])|(?![\s\S]))/gm, "").replace(/\n{3,}/g, "\n\n"); }
+  function writeAtomic(f, s) { fs.mkdirSync(path.dirname(f), { recursive: true }); try { fs.copyFileSync(f, f + ".reftown-backup"); } catch (e) {} fs.writeFileSync(f + ".tmp", s, "utf8"); fs.renameSync(f + ".tmp", f); }
+  async function mcpSet(who, on) {
+    const sp = mcpSpec(); if (on && !sp) throw new Error("Reftown MCP 파일을 찾지 못했습니다 — Reftown 을 다시 설치해 주세요");
+    if (who === "gemini") { let j = {}; const f = geminiJson();
+      if (fs.existsSync(f)) { try { j = JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { throw new Error("Gemini 설정 파일(settings.json)을 읽지 못해 건드리지 않았어요"); } }
+      j.mcpServers = j.mcpServers || {}; if (on) j.mcpServers[MCPN] = { ...sp, timeout: 600000, trust: false }; else delete j.mcpServers[MCPN];
+      writeAtomic(f, JSON.stringify(j, null, 2)); return mcpGet("gemini"); }
+    if (who === "codex") { let t = ""; try { t = fs.readFileSync(codexToml(), "utf8"); } catch (e) {}
+      t = codexStrip(t).replace(/\s*$/, "");
+      if (on) t += (t ? "\n\n" : "") + `[mcp_servers.reftown]\ncommand = ${tomlS(sp.command)}\nargs = [${sp.args.map(tomlS).join(", ")}]\nstartup_timeout_sec = 30\n\n[mcp_servers.reftown.env]\n` +
+        Object.entries(sp.env).map(([k, v]) => `${k} = ${tomlS(v)}`).join("\n");
+      writeAtomic(codexToml(), t + "\n"); return mcpGet("codex"); }
+    const cli = await findCli("claude");
+    if (cli && /\.exe$/i.test(cli.cmd) && !process.env.REFTOWN_CLAUDE_JSON) {      // 켜져 있는 Claude Code 와 부딪치지 않게 CLI 로 먼저
+      await runCli(cli, ["mcp", "remove", "-s", "user", MCPN], "", { timeout: 30000 });
+      if (on) await runCli(cli, ["mcp", "add-json", "-s", "user", MCPN, JSON.stringify({ type: "stdio", ...sp })], "", { timeout: 30000 });
+      const g = mcpGet("claude"); if (g.on === on) return g; }
+    let j = {}; try { j = JSON.parse(fs.readFileSync(claudeJson(), "utf8")); } catch (e) { if (fs.existsSync(claudeJson())) throw new Error("Claude Code 설정 파일을 읽지 못했습니다"); }
+    j.mcpServers = j.mcpServers || {}; if (on) j.mcpServers[MCPN] = { type: "stdio", ...sp }; else delete j.mcpServers[MCPN];
+    writeAtomic(claudeJson(), JSON.stringify(j, null, 2)); return mcpGet("claude");
+  }
+  const mcpAuto = () => app.isPackaged ? process.env.REFTOWN_MCP_AUTO !== "0" : process.env.REFTOWN_MCP_AUTO === "1";
+  const mcpTried = {};
+  async function mcpStatus(sub) { const o = read(), off = o.mcpOff || {}, r = {};
+    for (const w of ["claude", "codex", "gemini"]) { let g = mcpGet(w); const ready = w === "gemini" ? geminiHere() : sub && sub[w] && sub[w].ready;
+      if (ready && mcpAuto() && !off[w] && !mcpTried[w] && mcpSpec() && (!g.on || g.stale)) { mcpTried[w] = 1; try { g = await mcpSet(w, true); g.just = true; } catch (e) { g.err = String(e.message || e); } }
+      r[w] = { ...g, off: !!off[w], can: !!mcpSpec(), here: w === "gemini" ? geminiHere() : undefined }; }
+    return r; }
+  ipcMain.handle("aiMcp", async (_e, { who, on }) => { const o = read(); o.mcpOff = o.mcpOff || {}; o.mcpOff[who] = !on; write(o);
+    try { await mcpSet(who, on); } catch (e) { return { err: String(e.message || e), ...(await status()) }; } return status(); });
+
   let subCache = null, subAt = 0;
+  /* ★ 앱을 켠 뒤에 Claude Code · Codex 를 깔면, 앱이 쥐고 있는 PATH 는 깔기 전 그대로라 못 찾았다.
+     (동료 컴퓨터에서 "깔고 로그인했는데 Reftown 을 껐다 켜야 됐다") — 확인할 때마다 윈도우에 적힌 PATH 를 다시 읽어 붙인다. */
+  const regPath = (key) => new Promise((res) => execFile("reg.exe", ["query", key, "/v", "Path"], { windowsHide: true, timeout: 5000 }, (e, out) => {
+    const m = /Path\s+REG_(?:EXPAND_)?SZ\s+(.*)/i.exec(String(out || "")); res(e || !m ? "" : m[1].trim()); }));
+  async function freshPath() {
+    if (process.platform !== "win32") return;
+    const got = (await Promise.all([regPath("HKCU\\Environment"), regPath("HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment")])).join(";");
+    const exp = (x) => x.replace(/%([^%]+)%/g, (m, n) => process.env[n] || m);
+    const have = new Set(String(process.env.PATH || "").split(";").map((x) => x.trim().toLowerCase()).filter(Boolean));
+    const add = got.split(";").map((x) => exp(x.trim())).filter((x) => x && !have.has(x.toLowerCase()));
+    if (add.length) process.env.PATH = String(process.env.PATH || "").replace(/;?$/, ";") + add.join(";");
+  }
   async function subStatus(fresh) {
     if (!fresh && subCache && Date.now() - subAt < 20000) return subCache;
+    try { await freshPath(); } catch (e) {}
     const one = async (name) => {
       const cli = await findCli(name); if (!cli) return { found: false, ready: false, note: "" };
       if (name === "claude") {
@@ -156,6 +240,7 @@ module.exports = function setupAI({ ffmpegPath, ffprobePath, getWin }) {
     if (who === "openai" && model != null && o.openai) o.openai.model = String(model).trim() || OPENAI_MODEL;
     write(o); return status();
   });
+  ipcMain.handle("aiSubModel", (_e, m) => { const o = read(); if (SUB_MODELS[m]) { o.subModel = m; write(o); } return status(); });
   ipcMain.handle("aiPrefer", (_e, who) => { const o = read(); o.prefer = who; write(o); return status(); });
   ipcMain.handle("aiCheck", (_e, who) => check(who));
 
@@ -179,7 +264,7 @@ module.exports = function setupAI({ ffmpegPath, ffprobePath, getWin }) {
   }
   /* 한 순간의 그림 한 장 (가로 512) */
   function frameAt(p, t, out) {
-    return new Promise((res) => execFile(ffmpegPath(), ["-hide_banner", "-v", "error", "-ss", String(Math.max(0, t)), "-i", p, "-frames:v", "1", "-vf", "scale=512:-2", "-q:v", "5", "-y", out],
+    return new Promise((res) => execFile(ffmpegPath(), ["-hide_banner", "-v", "error", "-ss", String(Math.max(0, t)), "-i", p, "-frames:v", "1", "-vf", "scale=512:-2", "-q:v", "3", "-y", out],
       { timeout: 60000, windowsHide: true }, (err) => { if (err) return res(null); try { res(fs.readFileSync(out)); } catch (e) { res(null); } }));
   }
   /* 컷 목록 → 보여 줄 순간들. 컷마다 가운데 한 장, 너무 많으면 고르게 덜어 내고, 긴 컷은 한 장 더 */
@@ -302,12 +387,14 @@ module.exports = function setupAI({ ffmpegPath, ffprobePath, getWin }) {
   }
   async function askClaudeSub(meta, pts, files, tmp, job) {
     const cli = await findCli("claude"); if (!cli) throw new Error("Claude Code 를 찾지 못했습니다");
-    const r = await runCli(cli, ["-p", "--output-format", "json", "--json-schema", JSON.stringify(SCHEMA0), "--tools", "Read", "--allowedTools", "Read", "--add-dir", tmp,
+    const o = read(), sm = subModelOf(o);
+    const r = await runCli(cli, ["-p", "--model", sm, "--output-format", "json", "--json-schema", JSON.stringify(SCHEMA0), "--tools", "Read", "--allowedTools", "Read", "--add-dir", tmp,
       "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence", "--disable-slash-commands"], subPrompt(meta, pts, files, true), { cwd: tmp, job });
     let j = null; try { j = JSON.parse(r.out); } catch (e) {}
     if (!j) throw new Error("Claude 가 답을 주지 않았습니다" + ((r.err || r.out).trim() ? " — " + (r.err || r.out).trim().slice(0, 300) : ""));
-    if (j.is_error || !j.structured_output) throw new Error(String(j.result || "Claude 가 정해진 틀로 답하지 못했습니다").slice(0, 400));
-    return { json: j.structured_output, model: Object.keys(j.modelUsage || {})[0] || "Claude Code", usage: null };
+    if (j.is_error || !j.structured_output) { const m = String(j.result || "Claude 가 정해진 틀로 답하지 못했습니다");
+      throw new Error((/model|모델/i.test(m) && sm !== SUB_MODEL0 ? `내 구독에서 ${SUB_MODELS[sm]} 를 쓸 수 없는 것 같습니다 — 내 AI 연결에서 다른 모델을 골라 주세요. ` : "") + m.slice(0, 400)); }
+    return { json: j.structured_output, model: Object.keys(j.modelUsage || {})[0] || SUB_MODELS[sm], usage: null };
   }
   async function askCodexSub(meta, pts, files, tmp, job) {
     const cli = await findCli("codex"); if (!cli) throw new Error("Codex 를 찾지 못했습니다");
@@ -422,7 +509,8 @@ module.exports = function setupAI({ ffmpegPath, ffprobePath, getWin }) {
       const ba = num(j.ba); if (ba != null && bgm.chart.drops.some((d) => d[0] + d[1] <= ba + 0.3 && d[0] + d[1] >= ba - 2)) bgm.tags.push("브랜드 앞 정적"); }
     beats.forEach((b) => delete b._i);
     const brand = S(j.brand) || meta.name;
-    return { title: S(j.title) || meta.name, brand, cat: S(j.cat), fmt: S(j.fmt) || "광고", len: +dur.toFixed(1), kr: !!j.kr,
+    const t0 = S(j.title), title = !t0 || t0.toLowerCase() === brand.toLowerCase() ? meta.name : t0;      // 브랜드만 적었으면 원래 영상 이름으로
+    return { title, orig: meta.name, brand, cat: S(j.cat), fmt: S(j.fmt) || "광고", len: +dur.toFixed(1), kr: !!j.kr,
       msg: S(j.msg), ins: S(j.ins), con: S(j.con), st: S(j.st) || "기타", st2: S(j.st2), beats,
       hook: S(j.hook), ht: S(j.ht), pa: num(j.pa), ba: num(j.ba), copy: L(j.copy), dev: L(j.dev), snd: g ? S(j.snd) : "", rhy: S(j.rhy), why: S(j.why),
       learn: L(j.learn), fl: S(j.fl), og: S(j.og) || S(j.fl), np: S(j.np), f: [], cuts: meta.shots, asl: meta.asl,

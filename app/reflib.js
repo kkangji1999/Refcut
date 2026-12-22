@@ -72,6 +72,8 @@ const css=`
 #reflib .rl-th img,#reflib .rl-th video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 #reflib .rl-th .rl-badge{position:absolute;left:6px;top:6px;font-size:10.5px;font-weight:700;background:rgba(0,0,0,.7);color:var(--accent);padding:2px 6px;border-radius:4px}
 #reflib .rl-th .rl-tm{position:absolute;right:6px;bottom:6px;font-size:10.5px;background:rgba(0,0,0,.7);color:#fff;padding:2px 6px;border-radius:4px}
+#reflib .rl-th .rl-del{position:absolute;right:6px;top:6px;z-index:3;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.72);color:#fff;font-size:12px;cursor:pointer;opacity:0;transition:opacity .12s}
+#reflib .rl-card:hover .rl-del{opacity:1}#reflib .rl-th .rl-del:hover{background:#b9473a}
 #reflib .rl-th .rl-in{position:absolute;right:6px;top:6px;font-size:10.5px;font-weight:700;background:#5eb8ff;color:#111;padding:2px 6px;border-radius:4px}
 #reflib .rl-cb{padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;min-width:0}
 #reflib .rl-t{font-weight:700;font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -135,6 +137,57 @@ const css=`
 #reflib .rl-box ol.how{margin:0 0 14px;padding-left:20px;font-size:13px;line-height:1.8;color:var(--muted)}
 #reflib .rl-aic{border:1px solid var(--border);border-radius:12px;padding:13px 14px;margin-bottom:10px;background:var(--bg)}
 #reflib .rl-aic.ok{border-color:#2f5a38}
+#reflib .rl-prog{position:absolute;left:18px;bottom:18px;width:340px;z-index:60;background:#1b1a18;border:1px solid #3a3936;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55);font-size:13px}
+#reflib .rl-prog .hd{display:flex;align-items:center;gap:8px;padding:11px 12px 9px 14px}
+#reflib .rl-prog .hd b{font-size:13.5px}
+#reflib .rl-prog .hd .tm{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#reflib .rl-prog .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:rlBlink 1.2s infinite}
+#reflib .rl-prog .bd{padding:0 14px 13px}
+#reflib .rl-prog .nm{margin:0 0 8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reflib .rl-prog .bar{height:5px;border-radius:9px;background:#2b2a28;overflow:hidden}
+#reflib .rl-prog .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width 1s linear}
+#reflib .rl-prog .et{margin:7px 0 10px;font-size:12px;color:var(--muted)}
+#reflib .rl-ansteps{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
+#reflib .rl-ansteps li{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#7d7c79}
+#reflib .rl-ansteps li:before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid #55544f;flex:none}
+#reflib .rl-ansteps li i{margin-left:auto;font-style:normal;font-size:11.5px}
+#reflib .rl-ansteps li.on{color:var(--fg)}#reflib .rl-ansteps li.on:before{background:var(--accent);border-color:var(--accent)}
+#reflib .rl-ansteps li.done{color:#a9a8a4}#reflib .rl-ansteps li.done:before{background:var(--ok);border-color:var(--ok)}
+#reflib .rl-prog .cute{margin:0 0 10px;padding:9px 11px;border-radius:9px;background:#24231f;color:#e9e3d3;font-size:12.5px;line-height:1.5;min-height:19px}
+#reflib .rl-prog .cute.in{animation:rlCute .5s ease}
+@keyframes rlCute{from{opacity:0;transform:translateY(4px)}}
+#reflib .rl-prog .bt{display:flex;justify-content:flex-end}
+#reflib .rl-prog.mini{width:auto}#reflib .rl-prog.mini .bd{display:none}#reflib .rl-prog.mini .hd{padding:9px 10px 9px 13px}
+#reflib .rl-andone{position:absolute;left:18px;bottom:18px;z-index:61;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;background:#1b1a18;border:1px solid #2f5a38;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55);animation:rlCute .4s ease}
+#reflib .rl-andone .ck{width:30px;height:30px;border-radius:50%;background:#24402a;color:var(--ok);display:grid;place-items:center;font-weight:800}
+#reflib .rl-andone b{font-size:13.5px}#reflib .rl-andone p{margin:2px 0 0;font-size:12px;color:var(--muted);max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reflib .rl-aic.sub{border-left:4px solid var(--brand);padding-left:14px}
+#reflib .rl-aic.sub .hd{align-items:center;gap:12px}
+#reflib .rl-aic .lg{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--brand)}
+#reflib .rl-aic .lg svg{width:24px;height:24px;display:block}
+#reflib .rl-aic .nm{display:flex;flex-direction:column;gap:2px}
+#reflib .rl-aic .nm b{font-size:16px;color:#fff}
+#reflib .rl-aic .nm b i{font-style:normal;font-weight:500;font-size:12px;color:var(--brand);margin-left:6px;letter-spacing:.02em}
+#reflib .rl-aic .step{display:grid;grid-template-columns:22px 1fr;gap:4px 8px;margin:10px 0 0;font-size:13px;line-height:1.6;color:#d6d5d2}
+#reflib .rl-aic .step>em{font-style:normal;width:20px;height:20px;border-radius:50%;background:#2b2a28;color:var(--brand);font-size:11.5px;font-weight:800;display:grid;place-items:center;margin-top:2px}
+#reflib .rl-aic .step.done>em{background:#24402a;color:var(--ok)}
+#reflib .rl-aic .step small{display:block;color:var(--muted);font-size:12px}
+#reflib .rl-aic .cmd{display:flex;gap:6px;align-items:center;margin:6px 0 2px}
+#reflib .rl-aic .cmd code{flex:1;min-width:0;background:#0d0c0b;border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12.5px;color:#f1efe9;white-space:nowrap;overflow:auto}
+#reflib .rl-aic .mdl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+#reflib .rl-aic .mdl .lb{grid-column:1/-1;font-size:12px;color:var(--muted)}
+#reflib .rl-aic .mdb{all:unset;cursor:pointer;border:1px solid var(--border);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
+#reflib .rl-aic .mdb b{font-size:13px}#reflib .rl-aic .mdb i{font-style:normal;font-size:11.5px;color:var(--muted);line-height:1.4}
+#reflib .rl-aic .mdb:hover{border-color:#5a5955}#reflib .rl-aic .mdb.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent)}
+#reflib .rl-aic .mcpr{margin-top:10px;border-top:1px solid var(--border);padding-top:10px;font-size:12.5px;color:var(--muted);line-height:1.55}
+#reflib .rl-aic .mcpr .t{display:flex;align-items:center;gap:10px;margin-bottom:3px}#reflib .rl-aic .mcpr .t b{color:var(--text);font-weight:600;font-size:13px}
+#reflib .rl-aic .mcpr.on .t b{color:var(--brand)}#reflib .rl-aic .mcpr span b{color:var(--text);font-weight:500}
+#reflib .rl-det button.lk.sec{all:unset;cursor:pointer;color:var(--accent,#e7d9b0);border-bottom:1px dotted currentColor;font-variant-numeric:tabular-nums}
+#reflib .rl-det button.lk.sec:hover{color:#fff}
+#reflib .rl-aic .help{margin-top:12px;padding:10px 12px;border-radius:9px;background:#1c1b19;font-size:12.5px;color:var(--muted);line-height:1.6}
+#reflib .rl-aic .wait{font-size:12px;color:var(--muted);margin-top:10px}
+#reflib .rl-aic .wait:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brand);margin-right:7px;animation:rlBlink 1.4s infinite}
+@keyframes rlBlink{50%{opacity:.25}}
 #reflib .rl-aic .hd{display:flex;align-items:baseline;gap:8px;margin-bottom:9px}
 #reflib .rl-aic .hd b{font-size:14.5px}
 #reflib .rl-aic .by{font-size:11.5px;color:var(--muted)}
@@ -776,7 +829,34 @@ const css=`
 #openRef{background:var(--panel2);border:1px solid var(--border);color:var(--fg);border-radius:10px;padding:8px 14px;font-size:13px;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:7px}
 #openRef:hover{border-color:var(--accent)}#openRef .hIcon{color:var(--accent);font-size:14px}
 `;
-const st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
+/* 12/22 — 작은 창에서 작업 화면이 너무 좁았다: 왼쪽 목록 접기 · 오른쪽 창 손잡이 · 윗줄 한 줄 유지 */
+const css2=`
+#reflib .rl-top{flex-wrap:nowrap}
+#reflib .rl-tabs{min-width:0;overflow-x:auto;scrollbar-width:none;flex:0 .02 auto}#reflib .rl-tabs::-webkit-scrollbar{display:none}
+#reflib .rl-q{flex:1 1 160px;min-width:80px}
+#reflib .rl-sidebtn{all:unset;cursor:pointer;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--border);flex:none}
+#reflib .rl-sidebtn:hover{color:var(--fg);border-color:#5a5955}
+#reflib .rl-sidebtn svg{width:16px;height:16px}
+#reflib.noside .rl-side{display:none}
+#reflib.det.inplan .rl-side{display:none}
+#reflib .rl-btn.play.on{background:#2b2a26;border-color:var(--accent);color:var(--accent)}
+#reflib .rl-split{width:12px;margin:0 -3px;z-index:5}
+#reflib .rl-split:after{left:5px}
+#reflib .rl-split:before{content:"";position:absolute;left:2px;top:50%;width:8px;height:44px;margin-top:-22px;border-radius:6px;background:#3a3936;border:1px solid #4a4945;z-index:1}
+#reflib .rl-split:hover:before,#reflib.drag .rl-split:before{background:var(--accent);border-color:var(--accent)}
+@media (max-width:1500px){
+ #reflib .rl-top{gap:6px;padding:10px 12px}
+ #reflib .rl-tab{padding:6px 8px;font-size:12.5px}
+ #reflib .rl-side{width:205px;padding:12px 10px 30px}
+ #reflib .rl-main{padding:12px 12px 60px}
+ #reflib .rl-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+ #reflib .rl-btn{padding:6px 9px}
+}
+@media (max-width:1700px){ #reflib .rl-tab span em{display:none} }
+@media (max-width:1550px){ #reflib .rl-tab.sub b{display:none} #reflib .rl-where{max-width:90px;overflow:hidden;text-overflow:ellipsis} }
+@media (max-width:1150px){ #reflib .rl-btn .lbl{display:none} }
+`;
+const st=document.createElement("style"); st.textContent=css+css2; document.head.appendChild(st);
 const CQ=!(window.CSS&&CSS.supports&&CSS.supports("width","1cqw"));
 const cqFix=x=>CQ?x.replace(/(-?[\d.]+)cqw/g,"calc(var(--cq,10px)*$1)"):x;
 let plRO=null;
@@ -792,11 +872,12 @@ const st2=document.createElement("style"); st2.textContent=cqFix(ppmCSS().split(
 `; document.head.appendChild(st2);
 
 const root=document.createElement("div"); root.id="reflib";
-root.innerHTML=`<div class="rl-top"><div class="rl-ttl">작업실<button class="rl-where" data-act="folder" title="다른 작업실로 바꿉니다 — 내 작업실 · 예전 라이브러리 · 다른 폴더"></button></div><div class="rl-tabs"></div>
+root.innerHTML=`<div class="rl-top"><button class="rl-sidebtn" data-act="side" title="왼쪽 목록 접기 · 펴기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><line x1="6" y1="2.5" x2="6" y2="13.5"/></svg></button><div class="rl-ttl">작업실<button class="rl-where" data-act="folder" title="다른 작업실로 바꿉니다 — 내 작업실 · 예전 라이브러리 · 다른 폴더"></button></div><div class="rl-tabs"></div>
 <input class="rl-q" type="search" placeholder="검색: 브랜드, 내용, 태그, 파일명…  ( / )">
 <span class="rl-sp"></span>
 <button class="rl-btn add" data-act="add" title="영상 파일을 작업실에 넣습니다 — 창에 끌어다 놓아도 됩니다">＋ 영상 넣기</button>
 <button class="rl-btn ai" data-act="ai" title="구조 분석에 쓸 내 AI(Claude · ChatGPT 구독 계정)를 연결합니다"></button>
+<button class="rl-btn play" data-act="allplay" title="보이는 카드를 전부 재생합니다 — 탭마다 따로 기억해요"></button>
 <button class="rl-btn" data-act="snd"></button>
 <button class="rl-btn blue" data-act="basket" title="담아 둔 영상을 비교 재생에 한꺼번에 올립니다"></button>
 <button class="rl-btn ic" data-act="close" title="작업실 닫기 (Esc)">✕</button></div>
@@ -898,20 +979,25 @@ const SEC={
   desc:"프로젝트마다 PPM처럼 레퍼런스를 모아 톤을 정하는 판입니다. 톤 · 빛 · 이미지 · 장소·미술 · 의상 · 결과물 칸에 그림을 모으면 기준 수치를 재고, 결과물을 같은 자로 비교해요. Claude에게 '○○ 보드로 프롬프트 짜 줘'라고 하면 이 보드를 읽어요."},
 };
 /* 항목 하나를 화면에 쓸 꼴로 */
+/* 카드 그림 — 내 작업실은 「_그림」 폴더의 파일, 예전 것은 데이터 안의 그림을 그대로 */
+function psrc(p,v){ if(!p||/^(data:|file:|https?:|blob:)/i.test(p)) return p||""; return fileUrl(ROOT+SEP()+p.replace(/[\\/]/g,SEP()))+(v?"?v="+v:""); }
+async function keepPoster(r,u){ if(!u||!u.startsWith("data:")||!OWN||!ROOT) return u;
+  try{ const b=atob(u.split(",")[1]), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i);
+    await CG.writeFile(ROOT+SEP()+"_그림"+SEP()+r.id+".jpg",a); r.poster="_그림/"+r.id+".jpg"; r.pv=Date.now(); return r.poster; }catch(e){ r.poster=u; return u; } }
 function view(r){
   const lp=sec==="look"||sec==="board"||sec==="plan";
-  if(sec==="ad"||(lp&&r.beats)) return {kind:"ad",title:r.brand.replace(/\s*\(.*$/,""),sub:r.og||r.fl,src:r.src,alt:r.alt,poster:r.beats[0]?.th||"",t:0,dur:r.len,file:r.file};
+  if(sec==="ad"||r.beats) return {kind:"ad",title:adName(r),sub:r.og||r.fl,src:r.src,alt:r.alt,poster:r.beats[0]?.th||"",t:0,dur:r.len,file:r.file};
   if(sec==="tc"||sec==="ot"||(sec==="tone"&&seg===1)||(lp&&!r.pts))
-    return {kind:(sec==="tone"||lp)?"nc":sec,title:r.note,sub:"",src:r.src,alt:"",poster:r.poster,t:0,dur:r.b-r.a,file:r.file,no:r.no};
+    return {kind:(sec==="tone"||lp)?"nc":sec,title:r.note,sub:"",src:r.src,alt:"",poster:psrc(r.poster,r.pv),t:0,dur:r.b-r.a,file:r.file,no:r.no};
   const t=sec==="gfx"&&r.g?r.g.t:(sec==="tone"?r.tt:(r.pts[0]?.t||0));
   const poster=sec==="gfx"?r.gposter:(sec==="tone"?r.tposter:r.poster);
-  return {kind:"ref",title:r.name,sub:sec==="tone"?(r.tnote||r.sum):(sec==="gfx"&&r.g?r.g.note:r.sum),src:r.src,alt:r.alt,poster:poster||r.poster,t,dur:r.dur,file:r.file};
+  return {kind:"ref",title:r.name,sub:sec==="tone"?(r.tnote||r.sum):(sec==="gfx"&&r.g?r.g.note:r.sum),src:r.src,alt:r.alt,poster:psrc(poster||r.poster,r.pv),t,dur:r.dur,file:r.file};
 }
 
 /* ---------- 왼쪽: 고르기 ---------- */
 /* 앞의 셋은 일의 순서(모으기 → 뜯어보기 → 기획), 뒤의 셋은 모은 것을 골라 보는 모음 */
 function drawTabs(){
-  const tab=(k,no)=>{ const s=SEC[k]; return `<button class="rl-tab ${no?"flow":"sub"} ${k===sec?"on":""}" data-sec="${k}">${no?`<i class="no">${no}</i>`:""}<span>${s.name}</span><b>${s.n()}</b></button>`; };
+  const tab=(k,no)=>{ const s=SEC[k]; return `<button class="rl-tab ${no?"flow":"sub"} ${k===sec?"on":""}" data-sec="${k}">${no?`<i class="no">${no}</i>`:""}<span>${s.name.replace(/ 클립$/,"<em> 클립</em>").replace(/^광고 /,"<em>광고 </em>")}</span><b>${s.n()}</b></button>`; };
   $r(".rl-tabs").innerHTML=tab("ref",1)+`<i class="ar">›</i>`+tab("ad",2)+`<i class="ar">›</i>`+tab("plan",3)+`<i class="gap"></i>`+tab("tone")+tab("gfx")+tab("tc")+tab("ot");
 }
 const hasStats=()=>!!(A&&A.st&&A.st.all);          // 여러 편을 묶은 통계(한눈에 보기)는 예전 라이브러리에만 있다
@@ -952,7 +1038,7 @@ function filtered(){
   return S.items(seg).filter(r=>{
     if(!(sec==="ad"&&seg!==1)) for(const f of S.filters()){ const v=sel[f.k]; if(!v||(Array.isArray(v)&&!v.length)) continue;
       const have=f.get(r)||[]; if(f.multi){ if(!v.every(x=>have.includes(x))) return false } else if(!have.includes(v)) return false }
-    if(qq){ const s=JSON.stringify(sec==="ad"?[r.brand,r.title,r.msg,r.con,r.copy,r.og,r.fl,r.f,r.file,r.beats.map(b=>b.w)]
+    if(qq){ const s=JSON.stringify(sec==="ad"?[r.brand,r.title,r.orig,r.msg,r.con,r.copy,r.og,r.fl,r.f,r.file,r.beats.map(b=>b.w)]
       :[r.name,r.file,r.sum,r.tags,r.note,r.type,r.folder,r.pts,r.tnote,r.g,r.prompt,r.use]).toLowerCase(); if(!s.includes(qq)) return false }
     return true });
 }
@@ -974,7 +1060,7 @@ function apply(keepDet){
   if(sec==="ad"&&!hasStats()) seg=1;
   apply0(keepDet);
   if(sec==="ad"&&OWN&&A.ads.length&&!main.querySelector(".rl-abar")) main.insertAdjacentHTML("afterbegin",`<div class="rl-abar"><span>AI가 장면 단위로 뜯어 본 영상입니다. 카드를 누르면 구조가 열려요.</span></div>`);
-  guideIn();
+  guideIn(); allScan(); drawTop(); root.classList.toggle("inplan",sec==="plan");
 }
 function apply0(keepDet){
   stopHover();
@@ -998,7 +1084,7 @@ function more(){
   const g=main.querySelector(".rl-grid"); if(!g) return;
   const n=Math.min(list.length,shown+60); let h="";
   for(let i=shown;i<n;i++) h+=card(list[i],i);
-  g.insertAdjacentHTML("beforeend",h); shown=n;
+  g.insertAdjacentHTML("beforeend",h); shown=n; if(allOn()) allScan();
 }
 function tlbar(a,mk){
   const L=a.len||1; let h=`<div class="rl-tl">`;
@@ -1022,7 +1108,7 @@ function card(r,i){
     ?`<div class="rl-t">${E(v.title)}</div><div class="rl-og">${E(v.sub)}</div>`
     :`<div class="rl-t">${E(v.title)}</div>${v.sub?`<div class="rl-s">${E(v.sub)}</div>`:""}<div class="rl-chips">${chips}</div>`;
   const strip=v.kind==="ad"&&r.tone?`<div class="rl-pal">${r.tone.pal.map(p=>`<i style="flex:${p[1]};background:${p[0]}"></i>`).join("")}</div>`:"";
-  return `<div class="rl-card ${i===cur?"cur":""}" data-i="${i}"><div class="rl-th">${v.poster?`<img loading="lazy" src="${v.poster}">`:""}${badge}${inB?`<span class="rl-in">◫ 담김</span>`:""}${v.dur?`<span class="rl-tm">${tcs(v.dur)}</span>`:""}</div>${strip}<div class="rl-cb">${body}</div></div>`;
+  return `<div class="rl-card ${i===cur?"cur":""}" data-i="${i}"><div class="rl-th">${v.poster?`<img loading="lazy" src="${v.poster}">`:""}${badge}${inB?`<span class="rl-in">◫ 담김</span>`:""}${v.dur?`<span class="rl-tm">${tcs(v.dur)}</span>`:""}${OWN?`<button class="rl-del" data-del="${i}" title="${v.kind==="ad"?"이 구조 분석 지우기":"작업실에서 빼기"}">✕</button>`:""}</div>${strip}<div class="rl-cb">${body}</div></div>`;
 }
 
 
@@ -1079,22 +1165,25 @@ const FI={
  F12:'<path d="M2 14h22"/><path d="M21 11l3 3-3 3"/><circle cx="6" cy="14" r="1.8"/><circle cx="11" cy="14" r="1.8"/><circle cx="16" cy="14" r="1.8"/>',
 };
 const ficon=(id,s=22)=>`<svg class="rl-fi" viewBox="0 0 28 28" width="${s}" height="${s}" aria-hidden="true">${FI[id]||""}</svg>`;
-function closeDet(){ cancelAnimationFrame(phRaf); if(dvid){ try{dvid.pause()}catch(e){} } dvid=null; det.innerHTML=""; root.classList.remove("det"); cur=-1;
+function closeDet(){ DR=null; cancelAnimationFrame(phRaf); if(dvid){ try{dvid.pause()}catch(e){} } dvid=null; det.innerHTML=""; root.classList.remove("det"); cur=-1;
   main.querySelectorAll(".rl-card.cur,.rl-map tr.cur").forEach(x=>x.classList.remove("cur")); }
 function li(arr){ return arr&&arr.length?`<ul class="rl-ul">${arr.map(x=>`<li>${E(x)}</li>`).join("")}</ul>`:""; }
+/* 보기 창에 띄운 것 — 전체 REF 에서 구조 분석이 끝난 영상을 누르면 분석 내용을 그대로 띄운다 (12/22) */
+let DR=null; function cR(){ return DR||list[cur]; }
 function openDet(i){
-  const r=list[i]; if(!r) return; cur=i; stopHover(); cancelAnimationFrame(phRaf);
+  const r0=list[i]; if(!r0) return; const r=(OWN&&sec!=="ad"&&!r0.beats&&AK[r0.id])?AK[r0.id]:r0; DR=r; cur=i; stopHover(); cancelAnimationFrame(phRaf);
   main.querySelectorAll(".rl-card.cur,.rl-map tr.cur").forEach(x=>x.classList.remove("cur"));
   const ce=main.querySelector(`.rl-card[data-i="${i}"]`); if(ce){ ce.classList.add("cur"); ce.scrollIntoView({block:"nearest"}); }
   const tr=main.querySelector(`.rl-map tr[data-k="${r.k}"]`); if(tr) tr.classList.add("cur");
   const v=view(r), isAd=v.kind==="ad"; root.classList.add("det"); kcSel=0; entSel=0;
   const inB=basket.some(b=>b.src===v.src);
-  if(dvid){ try{dvid.pause(); dvid.removeAttribute("src"); dvid.load();}catch(e){} dvid=null; } stopHover(); det.innerHTML=`<div class="rl-dbar"><div class="rl-dname">${E(isAd?r.brand:v.title)}</div>
+  if(dvid){ try{dvid.pause(); dvid.removeAttribute("src"); dvid.load();}catch(e){} dvid=null; } stopHover(); det.innerHTML=`<div class="rl-dbar"><div class="rl-dname" title="${E(isAd?adName(r):v.title)}">${E(isAd?adName(r):v.title)}</div>
       ${OWN&&!isAd?`<button class="rl-btn main" data-act="${AK[r.id]?"toad":"analyze"}" title="${AK[r.id]?"이 영상의 구조 분석을 엽니다":"AI가 이 영상을 장면 단위로 뜯어 구조를 정리합니다"}">${AK[r.id]?"구조 보기":"구조 분석"}</button>`:""}
       <button class="rl-btn ${OWN&&!isAd?"":"main"}" data-act="grab" title="이 영상을 추출 대기열에 넣습니다">컷 추출</button>
       ${OWN?(isAd?`<button class="rl-btn" data-act="reanalyze" title="AI에게 이 영상을 다시 읽힙니다 (지금 분석을 덮어씁니다)">다시 분석</button>`:""):`<button class="rl-btn" data-act="toboard" title="지금 보이는 장면을 톤 보드에 담습니다">보드에 담기</button>`}
       <button class="rl-btn ${inB?"on":""}" data-act="add" title="비교 재생에 함께 올릴 영상으로 담습니다 (최대 4개)">${inB?"비교에 담김":"비교에 담기"}</button>
       <button class="rl-btn" data-act="reveal" title="탐색기에서 파일 위치를 엽니다">위치</button>
+      ${OWN?`<button class="rl-btn" data-act="drop" title="${isAd?"이 구조 분석을 지웁니다 (영상은 남습니다)":"작업실에서 뺍니다 (원본 영상 파일은 지우지 않습니다)"}">${isAd?"분석 지우기":"빼기"}</button>`:""}
       <button class="rl-btn ic" data-act="prev" title="이전 영상 (←)">‹</button><button class="rl-btn ic" data-act="next" title="다음 영상 (→)">›</button>
       <button class="rl-btn ic" data-act="x" title="닫기 (Esc)">✕</button></div>
     <div class="rl-stage"><div class="rl-dv"></div>${tracks(r,v)}</div>
@@ -1108,6 +1197,10 @@ function openDet(i){
   dvid.play().catch(x=>{ if(dvid&&x&&x.name==="NotAllowedError"){ dvid.muted=true; dvid.play().catch(()=>{}); } });
   requestAnimationFrame(fitLabels); tick();
 }
+/* 분석 글 속 「1.1초」 「77.2초」를 누르면 그 시점으로 — AI 가 시점을 글로만 적어 둔 분석이 많다 (12/22) */
+const SECRE=/(\d{1,3}(?:\.\d)?)초(에는|에|부터|까지|쯤|께|,|\s|$)/g;
+function secLinks(txt,len){ return E(txt||"").replace(SECRE,(m,n,tail)=>{ const t=+n; return (len&&t>len+0.5)?m:`<button class="lk sec" data-seek="${t}">${n}초</button>${tail}`; }); }
+function secSteps(txt,len){ const out=[]; String(txt||"").replace(/(\d{1,3}(?:\.\d)?)초(?:에는|에|부터)\s*([^.。]*?)(?=[,.。]|\d{1,3}(?:\.\d)?초|$)/g,(m,n,l)=>{ const t=+n; if(!(len&&t>len+0.5)&&!out.some(x=>Math.abs(x[0]-t)<0.3)) out.push([t,String(l).trim().slice(0,60)]); return m; }); return out; }
 function seekDet(t,hold){ if(!dvid) return; try{ dvid.currentTime=Math.max(0,+t||0) }catch(e){} if(hold) dvid.pause(); else if(dvid.paused) dvid.play().catch(()=>{}); }
 /* 영상칸 : 설명칸 = 2 : 3 이 기본. 경계선을 끌어 바꾸고, 정한 비율은 기억한다 */
 const STAGE_MIN=260, LOWER_MIN=180;
@@ -1169,7 +1262,7 @@ function tick(){
   const step=()=>{
     const tr=det.querySelector(".rl-tracks"), ph=det.querySelector(".rl-ph"), now=det.querySelector(".rl-now");
     if(!tr||!root.classList.contains("det")) return;
-    const r=list[cur]; if(!r) return;
+    const r=cR(); if(!r) return;
     const t=dvid?dvid.currentTime:0, L=+tr.dataset.len||1, lane=tr.querySelector(".lane");
     if(lane&&ph){ const x0=lane.offsetLeft, w=lane.clientWidth; ph.style.left=(x0+Math.min(1,t/L)*w)+"px"; }
     if(now&&!tr.classList.contains("hover")){ now.classList.remove("hov"); now.querySelector(".t").textContent=tc(t);
@@ -1184,18 +1277,18 @@ function tick(){
 /* 트랙 위에 마우스를 올리면: 흰 세로선 + 그 순간의 미리보기 화면·시각·장면·음악·음량·말소리·DI
    (재생 중인 영상은 건드리지 않고, 보이지 않는 두 번째 영상으로 미리보기만 찾아온다) */
 let pv=null, pvWant=null, pvSrc="";
-function pvFor(){ const r=list[cur]; if(!r) return null; const v=view(r); const src=fileUrl(absPath(v.src));
+function pvFor(){ const r=cR(); if(!r) return null; const v=view(r); const src=fileUrl(absPath(v.src));
   if(!pv){ pv=document.createElement("video"); pv.muted=true; pv.preload="auto"; pv.playsInline=true;
     pv.addEventListener("seeked",()=>{ const c=det.querySelector(".rl-now canvas"); if(c){ try{ c.getContext("2d").drawImage(pv,0,0,c.width,c.height) }catch(e){} }
       if(pvWant!=null){ const w=pvWant; pvWant=null; try{ pv.currentTime=w }catch(e){} } });
-    pv.addEventListener("error",()=>{ const r2=list[cur]; if(r2&&r2.alt&&!pv.dataset.tried){ pv.dataset.tried=1; pv.src=fileUrl(absPath(r2.alt)); } }); }
+    pv.addEventListener("error",()=>{ const r2=cR(); if(r2&&r2.alt&&!pv.dataset.tried){ pv.dataset.tried=1; pv.src=fileUrl(absPath(r2.alt)); } }); }
   if(pvSrc!==src){ pvSrc=src; delete pv.dataset.tried; pv.src=src; }
   return pv; }
 let hvLast=0;
 det.addEventListener("pointermove",e=>{
   const tr=e.target.closest(".rl-tracks"); if(!tr) return;
   const lane=tr.querySelector(".lane"), hv=tr.querySelector(".rl-hv"), now=det.querySelector(".rl-now"); if(!lane||!hv||!now) return;
-  const b=lane.getBoundingClientRect(), x=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)), L=+tr.dataset.len||1, t=x*L, r=list[cur]; if(!r) return;
+  const b=lane.getBoundingClientRect(), x=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)), L=+tr.dataset.len||1, t=x*L, r=cR(); if(!r) return;
   hv.style.left=(lane.offsetLeft+x*lane.clientWidth)+"px"; tr.classList.add("hover"); now.classList.add("hov"); now.dataset.bi="";
   now.querySelector(".t").textContent=tc(t);
   if(r.beats){ const bb=r.beats.find(z=>t>=z.s&&t<z.e); setNow(now,bb?bb.r:"",bb?nowText(r,bb,t):"",""); }
@@ -1214,9 +1307,9 @@ det.addEventListener("pointerdown",e=>{
   tr.addEventListener("pointermove",mv); tr.addEventListener("pointerup",up); tr.addEventListener("pointercancel",up);
 });
 det.addEventListener("click",e=>{
-  const ev=e.target.closest("[data-entview]"); if(ev){ entView=ev.dataset.entview==="1"; const pn=det.querySelector(".rl-db"); if(pn&&list[cur]) pn.innerHTML=adPane(list[cur],dtab); return; }
-  const en=e.target.closest("[data-ent]"); if(en){ const r=list[cur]; entSel=+en.dataset.ent; seekDet(r.ents[entSel].t); const pn=det.querySelector(".rl-db"); if(pn) pn.innerHTML=adPane(r,dtab); return; }
-  const k=e.target.closest("[data-kc]"); if(k){ const r=list[cur]; kcSel=+k.dataset.kc; const c=r.kc&&r.kc[kcSel]; seekDet(c?c.t:r.beats[kcSel].s,true);
+  const ev=e.target.closest("[data-entview]"); if(ev){ entView=ev.dataset.entview==="1"; const pn=det.querySelector(".rl-db"); if(pn&&cR()) pn.innerHTML=adPane(cR(),dtab); return; }
+  const en=e.target.closest("[data-ent]"); if(en){ const r=cR(); entSel=+en.dataset.ent; seekDet(r.ents[entSel].t); const pn=det.querySelector(".rl-db"); if(pn) pn.innerHTML=adPane(r,dtab); return; }
+  const k=e.target.closest("[data-kc]"); if(k){ const r=cR(); kcSel=+k.dataset.kc; const c=r.kc&&r.kc[kcSel]; seekDet(c?c.t:r.beats[kcSel].s,true);
     const pn=det.querySelector(".rl-db"); if(pn) pn.innerHTML=adPane(r,dtab); return; }
   const s=e.target.closest("[data-seek]"); if(s){ seekDet(+s.dataset.seek,s.hasAttribute("data-hold")); return; }
 });
@@ -1240,14 +1333,14 @@ function refBody(r,v){
    <canvas data-st="초"> 를 그려 두면 보이지 않는 영상으로 차례차례 찾아가 그린다. (저장된 작은 썸네일보다 선명하다) */
 let sv=null, svSrc="", svQ=[], svBusy=false, svTok=0;
 function stillsLoad(){
-  const r=list[cur]; if(!r) return; const v=view(r); const src=fileUrl(absPath(v.src));
+  const r=cR(); if(!r) return; const v=view(r); const src=fileUrl(absPath(v.src));
   if(!sv){ sv=document.createElement("video"); sv.muted=true; sv.preload="auto"; sv.playsInline=true;
     sv.addEventListener("seeked",()=>{ const c=svQ.shift(); if(c&&c.isConnected){ try{ const w=sv.videoWidth||1280,h=sv.videoHeight||720; const cw=Math.min(1920,Math.max(320,Math.round(c.clientWidth*2.2)||640)), ch=Math.round(cw*9/16);
         c.width=cw; c.height=ch; const g=c.getContext("2d"); g.fillStyle="#000"; g.fillRect(0,0,cw,ch); const s=Math.min(cw/w,ch/h), dw=w*s, dh=h*s; g.drawImage(sv,(cw-dw)/2,(ch-dh)/2,dw,dh);
         c.style.backgroundImage="none"; c.classList.add("ok"); }catch(e){} }
       svBusy=false; svNext(); });
     sv.addEventListener("loadedmetadata",()=>{ svBusy=false; svNext(); });
-    sv.addEventListener("error",()=>{ const r2=list[cur]; if(r2&&r2.alt&&!sv.dataset.tried){ sv.dataset.tried=1; sv.src=fileUrl(absPath(r2.alt)); } }); }
+    sv.addEventListener("error",()=>{ const r2=cR(); if(r2&&r2.alt&&!sv.dataset.tried){ sv.dataset.tried=1; sv.src=fileUrl(absPath(r2.alt)); } }); }
   svQ=[...det.querySelectorAll("canvas[data-st]:not(.ok)")];
   if(svSrc!==src){ svSrc=src; delete sv.dataset.tried; svBusy=true; sv.src=src; return; }
   svBusy=false; svNext();
@@ -1267,11 +1360,11 @@ function adPane(a,k){
         return `<li><button class="rl-row" data-seek="${t}"><span class="tm">${tcs(b.s)}</span><span class="bar" style="background:${RC[b.r]||"#555"}"></span>
           <span class="st">${ST(t,"",b.th)}</span><span class="tx"><b>${E(b.r)}</b>${E(b.w)}${coreAt(b.s,b.e).map(([c,ci])=>`<em class="ck" style="--k:${KC[ci%KC.length]}">${CN[ci]||ci+1} ${E(c.name)}</em>`).join("")}</span></button></li>`}).join("")}</ol></section>`;
     const coreH=core.length?`<section class="rl-sec"><h4 class="rl-h4"><i style="background:${KC[0]}"></i>핵심 연출</h4><div class="rl-cores">${core.map((c,ci)=>{
-        const st=c.steps||[], pick=st.length>3?[st[0],st[Math.floor(st.length/2)],st[st.length-1]]:st;
+        const st=(c.steps&&c.steps.length)?c.steps:secSteps(c.what,a.len||0), pick=st.length>3?[st[0],st[Math.floor(st.length/2)],st[st.length-1]]:st;
         return `<article class="rl-core" style="--k:${KC[ci%KC.length]}"><header><span class="no">${CN[ci]||ci+1}</span><b>${E(c.name)}</b><button class="rl-tm" data-seek="${c.s}">${tcs(c.s)}–${tcs(c.e)}</button></header>${(c.tags||[]).length?`<div class="tg">${c.tags.map(t=>`<span>${E(t)}</span>`).join("")}</div>`:""}
           <div class="rl-tri">${pick.map(([t,l])=>`<button data-seek="${t}">${ST(t)}<span><em>${tcs(t)}</em>${E(l)}</span></button>`).join("")}</div>
-          <p>${E(c.what)}</p>${st.length>3?`<p class="steps">${st.map(([t,l])=>`<button class="lk" data-seek="${t}">${tcs(t)}</button> ${E(l)}`).join(" <span class='ar'>→</span> ")}</p>`:""}
-          <p class="why">${E(c.why)}</p>${c.snd?`<p class="snd"><i>소리</i>${E(c.snd)}</p>`:""}
+          <p>${secLinks(c.what,a.len)}</p>${st.length>3&&c.steps&&c.steps.length?`<p class="steps">${st.map(([t,l])=>`<button class="lk" data-seek="${t}">${tcs(t)}</button> ${E(l)}`).join(" <span class='ar'>→</span> ")}</p>`:""}
+          <p class="why">${secLinks(c.why,a.len)}</p>${c.snd?`<p class="snd"><i>소리</i>${secLinks(c.snd,a.len)}</p>`:""}
           ${c.learn?`<p class="lrn"><i>내 작업에</i>${E(c.learn)}</p>`:""}
           ${c.agent?`<details class="rl-more"><summary>에이전트용 정의</summary><div class="rl-ag"><div class="rl-lab"><button class="rl-btn sm" data-act="copy" data-txt="${E(c.agent)}">복사</button></div><code>${E(c.agent)}</code></div></details>`:""}</article>`}).join("")}</div></section>`
       :`<section class="rl-sec"><h4 class="rl-h4"><i style="background:${KC[0]}"></i>핵심 연출</h4><p class="rl-note">이 광고는 아직 핵심 연출(셋업과 회수, 컷 없이 이어지는 트랜지션)을 따로 뽑지 않았어요.</p></section>`;
@@ -1461,7 +1554,7 @@ function ktView(){
 
 /* ---------- 오른쪽 창 크기: 경계선을 끌어서 ---------- */
 const split=$r(".rl-split");
-function setDetW(w){ const max=Math.max(420,root.clientWidth-(side.offsetWidth+270)); w=Math.round(Math.min(max,Math.max(360,w))); det.style.width=w+"px"; LS.set("reflib_detw",String(w)); }
+function setDetW(w){ const max=Math.max(340,root.clientWidth-(side.offsetWidth+240)); w=Math.round(Math.min(max,Math.max(300,w))); det.style.width=w+"px"; LS.set("reflib_detw",String(w)); }
 function toggleWide(){ const now=det.offsetWidth, wide=Math.round(root.clientWidth*0.68); setDetW(now<wide-40?wide:Math.round(root.clientWidth*0.42)); }
 (()=>{ const w=+LS.get("reflib_detw"); if(w>0) det.style.width=w+"px"; })();
 split.addEventListener("mousedown",e=>{ e.preventDefault(); const x0=e.clientX, w0=det.offsetWidth; root.classList.add("drag");
@@ -1481,8 +1574,26 @@ function drawTop(){
   $r('[data-act="snd"]').title=sound?"소리 켜짐 — 누르면 끕니다":"소리 꺼짐 — 누르면 켭니다";
   const ab=$r('[data-act="ai"]'); ab.innerHTML=`<i class="dot"></i>${aiOn()?"AI · "+aiName(AIST.prefer):"AI 연결"}`; ab.classList.toggle("ok",aiOn());
   $r('[data-act="snd"]').classList.toggle("on",sound);
-  const b=$r('[data-act="basket"]'); b.textContent=`◫ 비교 재생 ${basket.length}/4`; b.disabled=!basket.length;
+  const b=$r('[data-act="basket"]'); b.innerHTML=`◫<span class="lbl"> 비교 재생</span> ${basket.length}/4`; b.disabled=!basket.length;
+  const ap=$r('[data-act="allplay"]'); if(ap){ const can=!!main.querySelector(".rl-grid"); ap.style.display=can?"":"none"; ap.classList.toggle("on",allOn()); ap.innerHTML=allOn()?"❚❚<span class=\"lbl\"> 모두 재생 중</span>":"▶<span class=\"lbl\"> 모두 재생</span>"; }
 }
+/* ---------- 모두 재생 (12/22) — 보이는 카드는 전부 영상으로 되풀이. 트랜지션 · 원테이크는 처음부터 켜 둔다 ---------- */
+function allOn(){ const v=LS.get("reflib_allplay_"+sec); return v?v==="1":(sec==="tc"||sec==="ot"); }
+let ioP=null; const VIS=new Set();
+/* 화면에 보이는 카드는 모두 튼다 (12/22 — 12개로 줄였더니 "화면 가득은 다 돌아야" 하셨다). 화면 밖은 바로 멈추고 풀어 둔다.
+   ALLMAX 는 창을 아주 크게 키웠을 때를 막는 마지막 울타리 */
+const ALLMAX=80;
+const killV=el=>{ try{el.pause()}catch(x){} el.removeAttribute("src"); el.load(); el.remove(); };
+function fillPlay(){ const on=[...VIS].filter(th=>th.isConnected).sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
+  on.forEach((th,n)=>{ const el=th.querySelector('video[data-all]');
+    if(n>=ALLMAX){ if(el) killV(el); return; }
+    if(el||th.querySelector("video")) return; const c=th.closest(".rl-card"), r=c&&list[+c.dataset.i]; if(!r) return;
+    const v=view(r), nv=vidEl(v,v.t); nv.muted=true; nv.loop=true; nv.autoplay=true; nv.preload="auto"; nv.dataset.all="1"; th.appendChild(nv); nv.play().catch(()=>{}); }); }
+function mkIoP(){ return new IntersectionObserver(es=>{ for(const e of es){ const th=e.target;
+  if(e.isIntersecting) VIS.add(th); else { VIS.delete(th); const el=th.querySelector('video[data-all]'); if(el) killV(el); } } fillPlay(); },{root:null,rootMargin:"60px",threshold:0.3}); }
+function allScan(){ if(!ioP) ioP=mkIoP(); ioP.disconnect(); VIS.clear();
+  if(!allOn()||!root.classList.contains("on")) { main.querySelectorAll('video[data-all]').forEach(killV); return; }
+  main.querySelectorAll(".rl-grid .rl-th").forEach(th=>ioP.observe(th)); }
 function toggleBasket(v){
   const i=basket.findIndex(b=>b.src===v.src);
   if(i>=0) basket.splice(i,1);
@@ -1492,7 +1603,7 @@ function toggleBasket(v){
 function refreshCards(){ main.querySelectorAll(".rl-card").forEach(c=>{ const r=list[+c.dataset.i]; if(!r) return;
   const v=view(r), th=c.querySelector(".rl-th"), on=basket.some(b=>b.src===v.src), tag=th.querySelector(".rl-in");
   if(on&&!tag) th.insertAdjacentHTML("beforeend",`<span class="rl-in">◫ 담김</span>`); if(!on&&tag) tag.remove(); });
-  const ab=det.querySelector('[data-act="add"]'); if(ab&&cur>=0){ const on=basket.some(b=>b.src===view(list[cur]).src); ab.classList.toggle("on",on); ab.textContent=on?"◫ 담김":"◫ 비교에 담기"; } }
+  const ab=det.querySelector('[data-act="add"]'); if(ab&&cur>=0){ const on=basket.some(b=>b.src===view(cR()).src); ab.classList.toggle("on",on); ab.textContent=on?"◫ 담김":"◫ 비교에 담기"; } }
 async function realPath(v){
   const a=absPath(v.src), b=v.alt?absPath(v.alt):null;
   let ex=[]; try{ ex=await CG.filesExist(b?[a,b]:[a]) }catch(e){}
@@ -1576,7 +1687,11 @@ let PC=null;
 function patCards(){ if(PC) return PC; PC={};
   A.ads.forEach(a=>(a.core||[]).forEach(c=>(c.tags||[]).forEach((t,ti)=>{ (PC[t]=PC[t]||[]).push([a,c,ti]); })));
   for(const t in PC) PC[t].sort((x,y)=>x[2]-y[2]); return PC; }
-const brandOf=a=>a.brand.replace(/\s*\(.*$/,"");
+const brandOf=a=>String(a.brand||"").replace(/\s*\(.*$/,"");
+/* 분석한 영상의 이름 — 브랜드만 남기면 같은 브랜드의 다른 캠페인이 쌓였을 때 사람도 에이전트도 못 가른다 (12/22).
+   「브랜드 — 캠페인」, AI 가 브랜드만 적었으면 원래 영상 이름(파일 · 영상 제목)으로 */
+function adTitle(a){ const b=brandOf(a); let t=String(a.title||"").trim(); if(!t||t.toLowerCase()===b.toLowerCase()) t=String(a.orig||a.file||"").replace(/\.[a-z0-9]{2,4}$/i,"").trim(); return t; }
+function adName(a){ const b=brandOf(a), t=adTitle(a); if(!t) return b; if(!b||t.toLowerCase().includes(b.toLowerCase())) return t; return b+" — "+t; }
 function patView(){
   const P=D.pat; PX=[];
   if(!P){ list=[]; return `<div class="rl-empty">이 데이터 파일에는 아직 연출 패턴 사전이 없어요.</div>`; }
@@ -1711,10 +1826,10 @@ function bFind(f){ if(f.k&&AK[f.k]) return AK[f.k]; if(!f.src) return null;
   for(const arr of [D.ref,D.nc,D.tc,D.ot,D.ota||[]]){ const r=arr.find(x=>x.src===f.src); if(r) return r; } return null; }
 /* 열린 영상의 지금 장면을 그림으로 — 캔버스가 막히면 ffmpeg로 */
 async function grabNow(){
-  const r=list[cur]; if(!r||!dvid) return null; const v=view(r), t=dvid.currentTime||0;
+  const r=cR(); if(!r||!dvid) return null; const v=view(r), t=dvid.currentTime||0;
   let data=null; try{ const c=document.createElement("canvas"); c.width=dvid.videoWidth; c.height=dvid.videoHeight; c.getContext("2d").drawImage(dvid,0,0); data=c.toDataURL("image/jpeg",0.92); }catch(e){ data=null; }
   if(!data){ const p=await realPath(v); if(p){ try{ const x=await CG.thumbAt(p,t,null); if(x&&x.ok) data=x.data; }catch(e){} } }
-  return data?{data,from:{kind:v.kind,k:r.k||undefined,src:v.src,name:v.kind==="ad"?r.brand.replace(/\s*\(.*$/,""):v.title,t:Math.round(t*100)/100}}:null;
+  return data?{data,from:{kind:v.kind,k:r.k||undefined,src:v.src,name:v.kind==="ad"?adName(r):v.title,t:Math.round(t*100)/100}}:null;
 }
 function bPop(btn){
   det.querySelectorAll(".rl-bpop").forEach(x=>x.remove());
@@ -2105,12 +2220,12 @@ let LIBC=null;
 const libSig=()=>D?D.ref.length+":"+A.ads.length+":"+(D.ref[0]||{}).id+":"+(A.ads[0]||{}).k:"";
 function libAll(){ if(LIBC&&LIBC.d===D&&LIBC.s===libSig()) return LIBC.l; const l=[], seen=new Set();
   for(const r of D.ref){ const a=AK[r.id]||A.ads.find(x=>x.src&&x.src===r.src); if(a) seen.add(a.k);
-    l.push({k:r.id, name:r.name||r.file||"", sub:r.sum||"", th:r.poster||"", tags:(Array.isArray(r.tags)?r.tags:[]).join(" "), ad:a||null, r, dur:+r.dur||0}); }
-  for(const a of A.ads) if(!seen.has(a.k)) l.push({k:a.k, name:brandOf(a)||a.title||"", sub:a.og||a.fl||"", th:(a.beats[0]||{}).th||"", tags:(a.tags||[]).join(" "), ad:a, r:null, dur:+a.len||0});
+    l.push({k:r.id, name:r.name||r.file||"", sub:r.sum||"", th:psrc(r.poster,r.pv), tags:(Array.isArray(r.tags)?r.tags:[]).join(" "), ad:a||null, r, dur:+r.dur||0}); }
+  for(const a of A.ads) if(!seen.has(a.k)) l.push({k:a.k, name:adName(a), sub:a.og||a.fl||"", th:(a.beats[0]||{}).th||"", tags:(a.tags||[]).join(" "), ad:a, r:null, dur:+a.len||0});
   LIBC={d:D,s:libSig(),l}; return l; }
 const libFind=k=>libAll().find(x=>x.k===k);
 function libQ(q){ const L=libAll(); q=String(q||"").trim().toLowerCase(); if(!q) return L; const ws=q.split(/\s+/);
-  return L.filter(x=>{ const h=(x.name+" "+x.sub+" "+x.tags+" "+(x.ad?(x.ad.og||"")+" "+x.ad.beats.map(b=>b.w).join(" "):"")).toLowerCase(); return ws.every(w=>h.includes(w)); }); }
+  return L.filter(x=>{ const h=(x.name+" "+x.sub+" "+x.tags+" "+(x.ad?adName(x.ad)+" "+(x.ad.orig||"")+" "+(x.ad.og||"")+" "+x.ad.beats.map(b=>b.w).join(" "):"")).toLowerCase(); return ws.every(w=>h.includes(w)); }); }
 function libMoments(k){ const x=libFind(k); if(!x) return []; if(x.mo) return x.mo; const m=[], D0=x.dur||0, cap=t=>D0>0?Math.min(D0,t):t;
   if(x.ad) x.ad.beats.forEach(b=>m.push({t:+((b.s+b.e)/2).toFixed(1), s:+(+b.s).toFixed(1), e:+(+b.e).toFixed(1), l:`${b.r} · ${b.w||""}`.slice(0,90), th:b.th||""}));
   if(x.r){ const P=(Array.isArray(x.r.pts)?x.r.pts:[]).map(p=>({t:+p.t||0,l:p.l||""})).sort((a,b)=>a.t-b.t);
@@ -2119,13 +2234,13 @@ function libMoments(k){ const x=libFind(k); if(!x) return []; if(x.mo) return x.
   m.sort((a,b)=>a.t-b.t); x.mo=m; return m; }
 const libSrc=k=>{ const x=libFind(k)||(AK[k]?{ad:AK[k]}:null); const r=x&&(x.r?x.r.src:x.ad&&(x.ad.src||x.ad.alt)); return r?fileUrl(absPath(r)):""; };
 function libFor(text){ const ws=[...new Set(String(text||"").toLowerCase().split(/[^0-9a-z가-힣]+/).filter(w=>w.length>=2))].slice(0,80);
-  const sc=libAll().map(x=>{ const h=(x.name+" "+x.sub+" "+x.tags+" "+(x.ad?(x.ad.og||"")+" "+(x.ad.why||"")+" "+x.ad.beats.map(b=>b.w).join(" "):"")+" "+(x.r&&Array.isArray(x.r.pts)?x.r.pts.map(p=>p.l).join(" "):"")).toLowerCase();
+  const sc=libAll().map(x=>{ const h=(x.name+" "+x.sub+" "+x.tags+" "+(x.ad?adName(x.ad)+" "+(x.ad.orig||"")+" "+(x.ad.og||"")+" "+(x.ad.why||"")+" "+x.ad.beats.map(b=>b.w).join(" "):"")+" "+(x.r&&Array.isArray(x.r.pts)?x.r.pts.map(p=>p.l).join(" "):"")).toLowerCase();
     return [ws.reduce((n,w)=>n+(h.includes(w)?1:0),0)+(x.ad?0.5:0), x]; }).sort((a,b)=>b[0]-a[0]).slice(0,45);
   return sc.map(([,x])=>({k:x.k, name:x.name.slice(0,70), about:x.sub.slice(0,120), tags:x.tags.slice(0,80), flow:x.ad?(x.ad.og||x.ad.fl||"").slice(0,120):"", moments:libMoments(x.k).slice(0,10).map(m=>[m.t,m.l.slice(0,70)])})); }
 const FRC={};
 function libFrame(k,t){ const key=k+"|"+t; if(FRC[key]) return FRC[key]; const x=libFind(k); const src=x&&(x.r?x.r.src:x.ad.src); if(!src) return Promise.resolve(x?x.th:"");
-  return FRC[key]=grabPoster(absPath(src), x.dur, t).then(u=>u||x.th||""); }
-function openRefAt(k,t){ const x=libFind(k)||(AK[k]?{ad:AK[k]}:null); if(!x) return say("그 영상을 작업실에서 찾지 못했습니다"); list=[x.r||x.ad]; openAt(0,t); }
+  return FRC[key]=grabPoster(absPath(src), x.dur, t, 640).then(u=>u||x.th||""); }
+function openRefAt(k,t){ const x=libFind(k)||(AK[k]?{ad:AK[k]}:null); if(!x) return say("그 영상을 작업실에서 찾지 못했습니다"); list=[x.ad||x.r]; openAt(0,t); }
 function pbApi(){ return {
   plan:()=>TLD, ads:()=>A.ads, say,
   lib:q=>libQ(q), moments:k=>libMoments(k), frame:(k,t)=>libFrame(k,t), src:k=>libSrc(k),
@@ -2208,18 +2323,21 @@ root.addEventListener("click",async e=>{
   const blk=t.closest(".rl-blk"); if(blk){ const el=main.querySelector(`.rl-ktvid[data-kv="${blk.dataset.kv}"] video`);
     if(el){ try{el.currentTime=+blk.dataset.t}catch(x){} el.muted=!sound; el.play().catch(()=>{}); el.scrollIntoView({block:"nearest"}); } return; }
   const dt=t.closest("[data-dtab]"); if(dt){ dtab=dt.dataset.dtab; det.querySelectorAll(".rl-dtab").forEach(b=>b.classList.toggle("on",b===dt));
-    const pn=det.querySelector(".rl-db"); if(pn&&list[cur]){ pn.innerHTML=adPane(list[cur],dtab); const lw=det.querySelector(".rl-lower"); if(lw) lw.scrollTop=0; } return; }
+    const pn=det.querySelector(".rl-db"); if(pn&&cR()){ pn.innerHTML=adPane(cR(),dtab); const lw=det.querySelector(".rl-lower"); if(lw) lw.scrollTop=0; } return; }
   const ch=t.closest(".rl-chart"); if(ch){ const b=ch.getBoundingClientRect(); seekDet((e.clientX-b.left)/b.width*(+ch.dataset.len)); return; }
   const url=t.closest("[data-url]"); if(url){ try{ CG.openExternal(url.dataset.url) }catch(x){} return; }
+  const dl=t.closest("[data-del]"); if(dl){ e.stopPropagation(); await dropItem(list[+dl.dataset.del]); return; }
   const card=t.closest(".rl-card"); if(card){ openDet(+card.dataset.i); return; }
   const pt=t.closest(".rl-pt,.rl-bt,.rl-bc,.rl-tstrip button,.rl-det .rl-sg"); if(pt){ seekDet(pt.dataset.t); return; }
   const sgm=t.closest(".rl-ktc .rl-sg"); if(sgm){ const el=sgm.closest(".rl-ktc").querySelector("video"); if(el){ try{el.currentTime=+sgm.dataset.t}catch(x){} el.muted=!sound; el.play().catch(()=>{}); } return; }
   const act=t.closest("[data-act]"); if(!act) return;
-  const a=act.dataset.act, r=cur>=0?list[cur]:null, v=r?view(r):null;
+  const a=act.dataset.act, r=cur>=0?cR():null, v=r?view(r):null;
   if(a==="wide"){ toggleWide(); return; }
   if(a==="toboard"){ bPop(act); return; }
   if(a==="close") close();
   else if(a==="x") closeDet();
+  else if(a==="allplay"){ LS.set("reflib_allplay_"+sec,allOn()?"0":"1"); allScan(); drawTop(); }
+  else if(a==="side"){ root.classList.toggle("noside"); LS.set("reflib_noside",root.classList.contains("noside")?"1":"0"); }
   else if(a==="snd"){ sound=!sound; LS.set("reflib_snd",sound?"1":"0"); drawTop(); root.querySelectorAll("video").forEach(x=>x.muted=!sound); }
   else if(a==="basket") toCompare(basket.slice());
   else if(a==="folder") switchRoom();
@@ -2234,6 +2352,7 @@ root.addEventListener("click",async e=>{
   else if(a==="reanalyze"){ const rf=D.ref.find(x=>x.id===r.k); rf?analyze(rf):say("이 분석의 원본 영상이 작업실에 없어요"); }
   else if(a==="grab") toGrab(v);
   else if(a==="add") toggleBasket(v);
+  else if(a==="drop") dropItem(r);
   else if(a==="reveal"){ const p=await realPath(v); p?CG.revealFile(p):say("원본 영상 파일을 찾지 못했어요"); }
   else if(a==="prev"&&cur>0) openDet(cur-1);
   else if(a==="next"&&cur<list.length-1){ if(cur+1>=shown) more(); openDet(cur+1); }
@@ -2260,6 +2379,23 @@ window.addEventListener("keydown",e=>{
 /* 끌어다 놓기 · 붙여넣기도 열려 있는 동안은 뒤쪽으로 보내지 않는다 */
 ["paste"].forEach(k=>window.addEventListener(k,e=>{ if(!root.classList.contains("on")) return; if(sec==="plan"&&window.PLANBOARD&&PLANBOARD.on){ PLANBOARD.paste(e); e.stopImmediatePropagation(); return; } if(bPaste(e)){ e.stopImmediatePropagation(); return; } if(!(e.target&&(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"))) e.stopImmediatePropagation(); },true));
 
+/* ---------- 작업실에서 빼기 (12/22) ----------
+   "삭제하고픈 건 어떻게 지우는지 모르겠다" — 카드 오른쪽 위 ✕ 와 보기 창의 [빼기]. 원본 영상 파일은 건드리지 않는다. */
+async function dropItem(r){
+  if(!OWN||!D||!r) return false;
+  const isAd=A.ads.includes(r), arr=isAd?null:[D.ref,D.tc,D.ot,D.nc,D.ota||[]].find(a=>a.includes(r)); if(!isAd&&!arr) return false;
+  const v=view(r), name=isAd?adName(r):v.title, an=!isAd&&arr===D.ref&&AK[r.id];
+  let k="n"; try{ k=await appChoice(isAd?"이 구조 분석을 지울까요?":"작업실에서 뺄까요?",
+    isAd?`「${E(name)}」의 구조 분석을 지웁니다. 영상은 「전체 REF」에 그대로 남아서, 다시 분석할 수 있어요.`
+        :`「${E(name)}」을(를) 작업실 목록에서 뺍니다.${an?" 이 영상의 구조 분석도 함께 지워집니다.":""}<br>컴퓨터에 있는 원본 영상 파일은 지우지 않아요.`,
+    [{k:"y",icon:"🗑",t:isAd?"분석 지우기":"작업실에서 빼기",d:"",warn:true},{k:"n",icon:"↩",t:"그대로 두기",d:""}]) }catch(e){}
+  if(k!=="y") return false;
+  const kill=a=>{ const i=A.ads.indexOf(a); if(i>=0) A.ads.splice(i,1); if(a&&a.k) delete AK[a.k]; };
+  if(isAd) kill(r); else { if(an) kill(AK[r.id]); arr.splice(arr.indexOf(r),1); }
+  for(let i=basket.length-1;i>=0;i--) if(basket[i].src===v.src) basket.splice(i,1);
+  await saveData(); closeDet(); drawTabs(); drawSide(); apply(); say(isAd?"구조 분석을 지웠어요":"작업실에서 뺐어요");
+  return true;
+}
 /* ---------- 영상 넣기 (12/21) ----------
    내 작업실에만 넣는다. 영상은 옮기거나 복사하지 않고 지금 있는 자리를 가리키기만 한다.
    넣을 때 길이를 재고, 카드에 쓸 작은 그림 한 장을 떠서 데이터 파일에 함께 적는다. */
@@ -2268,7 +2404,8 @@ const baseName=p=>String(p).replace(/^.*[\\/]/,"");
 async function saveData(){ if(!OWN||!D) return false;
   D.ver=new Date().toLocaleString("sv").slice(0,16);
   try{ await wJSON(JSONPATH,D); return true; }catch(e){ say("작업실 데이터를 저장하지 못했습니다 — "+(e.message||e)); return false; } }
-function grabPoster(path, dur, at){
+/* ★ 12/22 "미리보기가 화질이 안 좋다" — 480px · 0.72 로 떠서 큰 카드에서 뭉개졌다. 960px · 0.86 으로 뜬다 */
+function grabPoster(path, dur, at, W=960){
   return new Promise(done=>{
     const v=document.createElement("video"); v.muted=true; v.preload="auto"; v.playsInline=true;
     let fin=false; const end=x=>{ if(fin) return; fin=true; try{ v.removeAttribute("src"); v.load() }catch(e){} done(x); };
@@ -2276,11 +2413,18 @@ function grabPoster(path, dur, at){
     v.onerror=()=>{ clearTimeout(t); end(""); };
     v.onloadedmetadata=()=>{ const d=v.duration||dur||0; try{ v.currentTime=at!=null?Math.min(Math.max(0,+at||0),Math.max(0,d-0.05)):Math.min(Math.max(0.5,d*0.12),Math.max(0,d-0.1)) }catch(e){ clearTimeout(t); end(""); } };
     v.onseeked=()=>{ clearTimeout(t);
-      try{ const w=480, h=Math.round(w*(v.videoHeight||9)/(v.videoWidth||16)); const c=document.createElement("canvas"); c.width=w; c.height=h;
-        c.getContext("2d").drawImage(v,0,0,w,h); end(c.toDataURL("image/jpeg",0.72)); }catch(e){ end(""); } };
+      try{ const w=Math.min(W,v.videoWidth||W), h=Math.round(w*(v.videoHeight||9)/(v.videoWidth||16)); const c=document.createElement("canvas"); c.width=w; c.height=h;
+        const g=c.getContext("2d"); g.imageSmoothingQuality="high"; g.drawImage(v,0,0,w,h); end(c.toDataURL("image/jpeg",0.86)); }catch(e){ end(""); } };
     v.src=fileUrl(path);
   });
 }
+/* 예전에 흐리게 떠 둔 카드 그림을 천천히 다시 뜬다 (한 편씩, 작업실이 열려 있을 때만) */
+let upBusy=false;
+async function upPosters(){ if(upBusy||!OWN||!D) return; upBusy=true; let n=0;
+  try{ for(const r of D.ref){ if(r.pq===2) continue; if(!root.classList.contains("on")) break;
+      const u0=await grabPoster(absPath(r.src), r.dur); r.pq=2; if(u0){ await keepPoster(r,u0); const u=psrc(r.poster,r.pv); n++; const c=[...main.querySelectorAll(".rl-card")].find(c=>list[+c.dataset.i]===r); const im=c&&c.querySelector(".rl-th img"); if(im) im.src=u; }
+      if(n&&n%6===0) await saveData(); }
+    if(n) await saveData(); }catch(e){} upBusy=false; }
 async function addVideos(items){            // items: [{path, name?, pts?}]
   if(!(await load())) return 0;
   if(!OWN){ say("예전 라이브러리에는 넣을 수 없어요 — 위의 작업실 이름을 눌러 내 작업실로 바꿔 주세요"); return 0; }
@@ -2291,11 +2435,12 @@ async function addVideos(items){            // items: [{path, name?, pts?}]
     let info=null; try{ info=await CG.probe(path) }catch(e){}
     if(!info||!(info.duration>0)){ bad++; continue; }
     say(`작업실에 담는 중 — ${baseName(path)}`);
-    const poster=await grabPoster(path, info.duration);
+    const poster0=await grabPoster(path, info.duration);
     const file=baseName(path), name=(it.name||file).replace(/\.[^.]+$/,"");
     D.ref.unshift({id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), src:path, alt:"", name, file, folder:"",
       tags:[], pts:it.pts||[], sum:"", kind:"기타", tone:0, key:"", light:[], pal:[], dur:+(+info.duration).toFixed(2),
-      w:info.width||0, h:info.height||0, fps:info.fps||0, poster, added:new Date().toISOString()});
+      w:info.width||0, h:info.height||0, fps:info.fps||0, poster:poster0, pq:2, added:new Date().toISOString()});
+    await keepPoster(D.ref[0],poster0);
     have.add(path.toLowerCase()); n++;
   }
   if(n){ await saveData(); if(root.classList.contains("on")){ sec="ref"; seg=0; drawTabs(); drawSide(); apply(); } }
@@ -2368,6 +2513,8 @@ async function ovClick(t){
     await openAI(null,{who:w,ok:r.ok,msg:r.msg}); return true; }
   const dl=t.closest("[data-aidel]"); if(dl){ await CG.aiSetKey({who:dl.dataset.aidel,key:""}); await openAI(); return true; }
   if(t.closest("[data-airecheck]")){ const b=t.closest("[data-airecheck]"); b.disabled=true; b.textContent="확인하는 중…"; await openAI(null,null,null,true); return true; }
+  const amc=t.closest("[data-aimcp]"); if(amc){ amc.disabled=true; const r=await CG.aiMcp({who:amc.dataset.aimcp,on:amc.dataset.on==="1"}); if(r&&r.err) say(r.err); await openAI(); return true; }
+  const smb=t.closest("[data-aisubmodel]"); if(smb){ await CG.aiSubModel(smb.dataset.aisubmodel); await openAI(); return true; }
   const pf=t.closest("[data-aiprefer]"); if(pf){ await CG.aiPrefer(pf.dataset.aiprefer); await openAI(); return true; }
   const mc=t.closest("[data-mcp]"); if(mc){ const r=await CG.mcpConnect({root:roomDir(), off:mc.dataset.mcp==="off"}); await openAI(null,null,r.msg); return true; }
   const act=t.closest("[data-act]"); if(act&&act.dataset.act==="add"){ o.remove(); pickAndAdd(); return true; }
@@ -2377,14 +2524,39 @@ const roomDir=()=>JSONPATH?JSONPATH.replace(/[\\/][^\\/]*$/,""):"";
 /* AI 연결 창 */
 async function openAI(note,flash,mcpMsg,fresh){
   if(!CG.aiStatus) return say("이 판에서는 AI 연결을 쓸 수 없습니다");
+  setTimeout(()=>{ const st=AIST; if(st&&st.sub&&!(st.sub.claude.ready&&st.sub.codex.ready)) aiPoll(); },0);
   const st=await refreshAI(fresh); if(!st) return say("AI 연결 상태를 읽지 못했습니다");
   const wasOpen=!!(root.querySelector(".rl-ai details")||{}).open;
   /* 구독 계정 칸 — 이 컴퓨터에 깔린 Claude Code · Codex 의 로그인을 그대로 쓴다 */
-  const subCard=(w,name,app,s,how,url)=>`<div class="rl-aic ${s.ready?"ok":""}" data-who="${w}">
-      <div class="hd"><b>${name}</b><span class="by">${app} 로그인을 그대로 씁니다</span><span class="stt">${s.ready?"● 연결됨"+(s.plan?" · "+E(s.plan):""):s.found?"● 로그인 필요":"아직 준비 안 됨"}</span></div>
-      ${s.ready?`<div class="row sm"><span>따로 할 일이 없습니다. 분석하면 이 구독의 사용량에서 차감됩니다.</span></div>`
-        :`<ol class="how">${(s.found?(s.note==="api"?[`${app} 가 구독이 아닌 API 계정으로 로그인돼 있습니다. ${how.login} 로 구독 계정에 다시 로그인해 주세요.`]:[`${app} 는 깔려 있습니다. ${how.login}`]):[`${app} 를 설치합니다. <button class="rl-lk" data-url="${url}">설치 안내 열기 ↗</button>`,how.login]).concat(["여기로 돌아와 [다시 확인]을 누릅니다."]).map(x=>`<li>${x}</li>`).join("")}</ol>
-        <div class="row sm"><button class="rl-btn sm" data-airecheck style="margin-left:0">다시 확인</button></div>`}</div>`;
+  /* 구독 계정 칸 — 이 컴퓨터에 깔린 Claude Code · Codex 의 로그인을 그대로 쓴다.
+     ★ 12/22 동료 컴퓨터: [설치 안내 열기]가 홈페이지만 덩그러니 띄워서 혼자서는 못 깔았다 — 할 일을 이 창 안에 한 줄씩 적는다 */
+  const LOGO={
+    gemini:`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2.5c.7 4.9 4.6 8.8 9.5 9.5-4.9.7-8.8 4.6-9.5 9.5-.7-4.9-4.6-8.8-9.5-9.5 4.9-.7 8.8-4.6 9.5-9.5z"/></svg>`,
+    "claude-sub":`<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#fff" stroke-width="2.6" stroke-linecap="round">${[0,45,90,135].map(d=>`<line x1="12" y1="3.2" x2="12" y2="20.8" transform="rotate(${d} 12 12)"/>`).join("")}</g></svg>`,
+    "codex-sub":`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.9">${[0,60,120].map(d=>`<rect x="8" y="2.6" width="8" height="18.8" rx="4" transform="rotate(${d} 12 12)"/>`).join("")}</svg>`};
+  /* 분석에 쓸 Claude 모델 — 깊이와 사용량을 고른다 */
+  /* 「최신 Opus」 「최신 Sonnet」은 Claude Code 가 아는 가장 새 모델로 저절로 바뀐다 (새 모델이 나와도 고칠 것 없음) */
+  const MD={opus:["최신 Opus","추천 · 최상위 바로 아래 · 새 Opus 가 나오면 저절로 그걸로"],"claude-fable-5-2":["Fable 5.2","최상위 · 가장 깊게 읽지만 사용량이 훨씬 많이 들어요"],sonnet:["최신 Sonnet","빠르고 가볍게 · 사용량이 가장 적어요"]};
+  const modelRow=()=>`<div class="mdl"><span class="lb">분석에 쓸 모델</span>${Object.keys(MD).map(m=>`<button class="mdb ${st.subModel===m?"on":""}" data-aisubmodel="${m}"><b>${MD[m][0]}</b><i>${MD[m][1]}</i></button>`).join("")}</div>`;
+  /* 각자의 Claude Code · Codex 에 Reftown 도구(MCP)도 같이 — 구독이 연결되면 저절로 들어간다 */
+  const mcpRow=(k,app)=>{ const g=(st.mcp||{})[k]; if(!g) return "";
+    const say=g.on?(g.ours?`● Reftown 도구도 연결됨${g.just?" — 방금 넣었어요":""}`:"● Reftown 도구 연결됨 (직접 넣어 둔 것)"):g.off?"Reftown 도구를 뺐어요":g.err?"Reftown 도구를 넣지 못했어요":"Reftown 도구는 아직이에요";
+    const btn=g.on?(g.ours?`<button class="rl-lk" data-aimcp="${k}" data-on="0">빼기</button>`:""):g.can?`<button class="rl-btn sm" data-aimcp="${k}" data-on="1">연결하기</button>`:"";
+    return `<div class="mcpr ${g.on?"on":""}"><div class="t"><b>${say}</b>${btn}</div>
+      <span>${g.on?`${app} 에서 <b>「레퍼런스타운」 「내 REF」 「레퍼런스 구조분석」 「트리트」</b> 같은 말을 하면 내 작업실을 찾아보고, 트리트도 같이 짜요. 영상 링크를 주면 Reftown 이 받아서 컷 추출 · 작업실 담기 · 구조 분석까지 해요.${g.ours?` ${app} 를 새로 열면 바로 써요.`:""}`
+        :g.err?E(g.err):`넣으면 ${app} 에서 「레퍼런스타운」이라고 말해 내 작업실 · 구조 분석 · 트리트를 쓸 수 있어요.`}</span></div>`; };
+  const subCard=(w,name,app,s,how)=>{ const st1=s.found, st2=s.ready;
+    const step=(n,done,html)=>`<div class="step ${done?"done":""}"><em>${done?"✓":n}</em><div>${html}</div></div>`;
+    const cmd=c=>`<div class="cmd"><code>${E(c)}</code><button class="rl-btn sm" data-cp="${E(c)}">복사</button></div>`;
+    return `<div class="rl-aic sub ${st2?"ok":""}" data-who="${w}" style="--brand:${how.color}">
+      <div class="hd"><span class="lg">${LOGO[w]}</span><span class="nm"><b>${name}<i>${how.plan}</i></b><span class="by">${app} 로 연결합니다</span></span><span class="stt">${st2?"● 연결됨"+(s.plan?" · "+E(s.plan):""):st1?"● 로그인만 남았어요":"설치가 필요해요"}</span></div>
+      ${st2?`<div class="row sm"><span>따로 할 일이 없습니다. 분석하면 이 구독의 사용량에서 차감됩니다.</span></div>${w==="claude-sub"?modelRow():`<div class="row sm"><span>모델은 Codex 에 정해 둔 기본 모델을 그대로 씁니다.</span></div>`}${mcpRow(w==="claude-sub"?"claude":"codex",app)}`
+        :step(1,st1,st1?`${app} 가 깔려 있어요.`:`${app} 를 설치합니다. <small>${how.where}</small>${how.install.map(cmd).join("")}${how.pre?`<small>${how.pre}</small>`:""}`)+
+         step(2,false,s.note==="api"?`${app} 가 구독이 아닌 API 계정으로 로그인돼 있어요. 아래를 실행해 <b>${how.acct}</b> 계정으로 다시 로그인해 주세요.${cmd(how.login)}`
+           :`터미널에서 아래를 실행하고, 열리는 브라우저에서 내 <b>${how.acct}</b> 계정으로 로그인합니다.${cmd(how.login)}`)+
+         step(3,false,`끝! 여기로 돌아오면 저절로 알아챕니다. Reftown 을 다시 켤 필요 없어요.`)+
+         `<div class="wait">확인하는 중… 설치 · 로그인을 마치면 몇 초 안에 「연결됨」으로 바뀌어요 <button class="rl-lk" data-airecheck>지금 확인</button></div>
+         <div class="help">막히면 — 쓰고 있는 ChatGPT · Claude 에게 이 창을 캡처해 보여 주거나, 아래 문장을 붙여 넣고 물어보세요. <button class="rl-lk" data-cp="${E(how.ask)}">물어볼 문장 복사</button> · <button class="rl-lk" data-url="${how.url}">공식 설치 안내 ↗</button></div>`}</div>`; };
   const nReady=Object.values(st.ready).filter(Boolean).length;
   let m=null; try{ m=roomDir()?await CG.mcpStatus(roomDir()):null }catch(e){}
   const card=(w,name,by,url,ph,sub)=>{ const s=st[w], f=flash&&flash.who===w?flash:null;
@@ -2396,8 +2568,18 @@ async function openAI(note,flash,mcpMsg,fresh){
   ovOpen("rl-ai",`<h3>내 AI 연결<button class="rl-btn ic" data-ovx title="닫기 (Esc)">✕</button></h3>
     ${note?`<p class="warn">${E(note)}</p>`:""}
     <p>구조 분석은 AI가 영상의 장면을 보고 합니다. <b>내가 이미 쓰는 구독 계정</b>을 그대로 연결하면 따로 결제되지 않고 그 구독의 사용량에서 차감됩니다. 둘 중 하나만 있어도 됩니다.</p>
-    ${subCard("claude-sub","Claude 구독","Claude Code",st.sub.claude,{login:"터미널(명령 프롬프트)에서 <code>claude</code> 를 실행하고 안내대로 내 Claude 계정(Pro · Max)으로 로그인합니다."},"https://code.claude.com/docs/ko/setup")}
-    ${subCard("codex-sub","ChatGPT 구독","Codex",st.sub.codex,{login:"터미널(명령 프롬프트)에서 <code>codex login</code> 을 실행하고 내 ChatGPT 계정(Plus · Pro)으로 로그인합니다."},"https://developers.openai.com/codex/cli")}
+    ${subCard("claude-sub","Claude","Claude Code",st.sub.claude,{color:"#d97757",plan:"Pro · Max 구독",acct:"Claude",url:"https://code.claude.com/docs/ko/setup",
+        where:"시작 메뉴에서 「PowerShell」을 열고 아래 한 줄을 붙여 넣어 실행합니다 (Enter).",install:["irm https://claude.ai/install.ps1 | iex"],
+        pre:"「Git 이 필요하다」고 나오면 git-scm.com 에서 Git for Windows 를 먼저 깔고 다시 실행하세요.",login:"claude",
+        ask:"윈도우 컴퓨터에 Claude Code 를 설치하고 내 Claude 구독(Pro · Max) 계정으로 로그인하려고 해. 터미널은 처음이야. PowerShell 에서 할 일을 한 단계씩 알려 줘. 끝나면 터미널에서 claude auth status 로 로그인됐는지 확인하는 것까지."})}
+    ${subCard("codex-sub","ChatGPT","Codex",st.sub.codex,{color:"#10a37f",plan:"Plus · Pro 구독",acct:"ChatGPT",url:"https://developers.openai.com/codex/cli",
+        where:"Node.js 가 필요해요 — nodejs.org 에서 LTS 판을 먼저 깐 뒤, 「PowerShell」을 새로 열고 아래 한 줄을 실행합니다.",install:["npm install -g @openai/codex"],
+        login:"codex login",
+        ask:"윈도우 컴퓨터에 OpenAI Codex CLI 를 설치하고 내 ChatGPT 구독(Plus · Pro) 계정으로 로그인하려고 해. 터미널은 처음이야. Node.js 설치부터 npm install -g @openai/codex, codex login 까지 한 단계씩 알려 줘. 끝나면 codex login status 로 확인하는 것까지."})}
+    ${(st.mcp&&st.mcp.gemini)?`<div class="rl-aic sub gem ${st.mcp.gemini.on?"ok":""}" data-who="gemini" style="--brand:#4c8df6">
+      <div class="hd"><span class="lg">${LOGO.gemini}</span><span class="nm"><b>Gemini<i>Google AI Pro · Ultra</i></b><span class="by">Gemini CLI 에서 Reftown 도구 쓰기</span></span><span class="stt">${st.mcp.gemini.here?(st.mcp.gemini.on?"● 연결됨":"깔려 있어요"):"Gemini CLI 가 없어요"}</span></div>
+      ${st.mcp.gemini.here||st.mcp.gemini.on?mcpRow("gemini","Gemini CLI"):`<div class="row sm"><span>Gemini CLI 를 깔고 내 Google 계정으로 로그인하면, 여기서 Reftown 도구를 같이 넣어 드려요. <button class="rl-lk" data-cp="npm install -g @google/gemini-cli">설치 명령 복사</button> · 터미널에서 <code>gemini</code> 를 한 번 실행해 로그인</span></div>`}
+      <div class="row sm"><span>구조 분석은 Claude · ChatGPT 로 합니다. Gemini 웹 · 앱은 내 컴퓨터의 도구를 못 써서, Gemini CLI 에서만 돼요.</span></div></div>`:""}
     ${nReady>1?`<div class="rl-pref">분석에 쓸 AI ${Object.keys(st.ready).filter(w=>st.ready[w]).map(w=>`<button class="rl-btn sm ${st.prefer===w?"on":""}" data-aiprefer="${w}">${aiName(w)}</button>`).join("")}</div>`:""}
     <p style="margin-top:14px">· 분석할 때 AI에 보이는 것은 컷마다 뜬 그림(최대 48장)과 파일 이름뿐입니다. 영상 파일과 소리는 보내지 않습니다.<br>· 구독 사용량 한도는 평소 Claude · ChatGPT 를 쓸 때와 같은 한도를 함께 씁니다.</p>
     <details ${wasOpen||flash||st.ready.claude||st.ready.openai?"open":""}><summary style="cursor:pointer;font-size:13px;color:var(--muted);margin:4px 0 10px">구독 대신 API 키로 쓰기 (쓴 만큼 따로 결제)</summary>
@@ -2405,47 +2587,81 @@ async function openAI(note,flash,mcpMsg,fresh){
     ${card("claude","Claude API","Anthropic · 키는 sk-ant- 로 시작","https://platform.claude.com/settings/keys","sk-ant-…","모델: "+st.claude.model)}
     ${card("openai","ChatGPT API","OpenAI · 키는 sk- 로 시작","https://platform.openai.com/api-keys","sk-…","")}
     <p>· 키는 이 컴퓨터에만 ${st.safe?"암호화해서 ":""}저장됩니다. API 는 구독과 따로 계산되어 쓴 만큼 결제됩니다 (한 편에 보통 몇백 원 안쪽 · 영상과 모델에 따라 다름).</p></details>
-    ${m&&m.has?`<h4>Claude · Codex 앱에서 내 작업실 쓰기 <span style="font-weight:400;color:var(--muted)">(선택)</span></h4>
+    ${m&&m.has?`<h4>Claude 데스크톱 앱에서 내 작업실 쓰기 <span style="font-weight:400;color:var(--muted)">(선택)</span></h4>
     <p>연결해 두면 Claude 데스크톱 · Claude Code · Codex 에서 "작업실에서 타이포 잘 쓴 광고 찾아 줘", "이 구조를 근거로 기획 잡아 줘"처럼 내 작업실을 읽고 기획을 써 넣게 할 수 있습니다 (MCP).</p>
     <div class="rl-mcp">
       <b>Claude 데스크톱</b><span>${m.desktop?(m.connected?(m.same?"● 연결됨":"● 다른 작업실에 연결돼 있음"):"아직 연결 안 됨"):"이 컴퓨터에 깔려 있지 않습니다"}${mcpMsg?" — "+E(mcpMsg):""}</span>${m.desktop?`<span><button class="rl-btn sm" data-mcp="on">${m.connected&&m.same?"다시 연결":"연결"}</button>${m.connected?`<button class="rl-btn sm" data-mcp="off">끊기</button>`:""}</span>`:"<span></span>"}
-      <b>Claude Code</b><code title="${E(m.claudeCode)}">${E(m.claudeCode)}</code><button class="rl-btn sm" data-cp="${E(m.claudeCode)}">명령 복사</button>
-      <b>Codex</b><code title="${E(m.codex)}">${E(m.codex)}</code><button class="rl-btn sm" data-cp="${E(m.codex)}">명령 복사</button>
-    </div><p style="margin-top:10px">Claude Code · Codex 는 복사한 명령을 터미널에 한 번 붙여 넣으면 됩니다.</p>`:""}`);
+    </div><p style="margin-top:10px">Claude Code · Codex 는 위 구독 칸에서 저절로 연결됩니다.</p>`:""}`);
 }
+/* 연결 창이 떠 있는 동안, 아직 안 된 쪽을 몇 초마다 다시 본다 — 깔고 로그인하면 저절로 「연결됨」 */
+let aiPollT=0;
+function aiPoll(){ clearTimeout(aiPollT); aiPollT=setTimeout(async()=>{ const o=root.querySelector(".rl-pop.rl-ai"); if(!o||!root.classList.contains("on")) return;
+  const before=JSON.stringify(AIST&&AIST.sub); let st=null; try{ st=CG.aiStatus?await CG.aiStatus(true):null }catch(e){}
+  if(!root.querySelector(".rl-pop.rl-ai")) return;
+  if(st&&JSON.stringify(st.sub)!==before){ const y=(root.querySelector(".rl-pop.rl-ai .rl-box")||{}).scrollTop||0; await openAI(); const b=root.querySelector(".rl-pop.rl-ai .rl-box"); if(b) b.scrollTop=y;
+    const now=["claude","codex"].find(k=>st.sub[k].ready&&!(JSON.parse(before||"{}")[k]||{}).ready); if(now) say((now==="claude"?"Claude":"ChatGPT")+" 구독이 연결됐어요!"); }
+  else aiPoll(); },5000); }
 /* 분석할 영상 고르기 */
 function pickAnalyze(){
   if(!OWN) return say("구조 분석은 내 작업실에서 할 수 있어요 — 위의 작업실 이름을 눌러 내 작업실로 바꿔 주세요");
   const todo=D.ref.filter(r=>!AK[r.id]);
   ovOpen("rl-pick",`<h3>구조를 분석할 영상 고르기<button class="rl-btn ic" data-ovx title="닫기 (Esc)">✕</button></h3>`+
-    (todo.length?`<p>고른 영상을 AI가 장면 단위로 뜯어 줍니다. 한 편에 보통 1~2분 걸립니다.</p><div class="rl-pk">${todo.map(r=>`<button class="rl-pki" data-an="${E(r.id)}">${r.poster?`<img src="${r.poster}">`:""}<span><b>${E(r.name)}</b><i>${tcs(r.dur)}</i></span></button>`).join("")}</div>`
+    (todo.length?`<p>고른 영상을 AI가 장면 단위로 뜯어 줍니다. 한 편에 보통 ${anEta(30).txt} 걸려요 — 그동안 작업실에서 다른 일을 해도 됩니다.</p><div class="rl-pk">${todo.map(r=>`<button class="rl-pki" data-an="${E(r.id)}">${r.poster?`<img src="${psrc(r.poster,r.pv)}">`:""}<span><b>${E(r.name)}</b><i>${tcs(r.dur)}</i></span></button>`).join("")}</div>`
       :D.ref.length?`<p>모은 영상은 모두 분석했습니다. 새 영상을 넣으면 여기에 나옵니다.</p><div class="bt"><button class="rl-btn add" data-act="add">＋ 영상 넣기</button></div>`
       :`<p>아직 모은 영상이 없습니다. 먼저 영상을 넣어 주세요.</p><div class="bt"><button class="rl-btn add" data-act="add">＋ 영상 넣기</button></div>`));
 }
+/* 걸리는 시간 — 이 컴퓨터에서 지난번에 걸린 시간을 기억해 두고 맞춘다 (처음엔 길이로 어림) */
+function anEta(dur){ dur=+dur||30; let h=[]; try{ h=JSON.parse(LS.get("rl_an_hist")||"[]") }catch(e){}
+  let sec; if(h.length){ const r=h.map(x=>x.s/Math.max(10,x.d)).sort((a,b)=>a-b)[Math.floor(h.length/2)]; sec=Math.max(60,Math.min(1500,r*Math.max(10,dur))); } else sec=Math.max(180,120+dur*6);
+  const m=Math.round(sec/60); return {sec, txt:m<=1?"1분":m<4?`${m}~${m+1}분`:`${m-1}~${m+1}분`}; }
+function anEtaSave(s,d){ let h=[]; try{ h=JSON.parse(LS.get("rl_an_hist")||"[]") }catch(e){} h.push({s:Math.round(s),d:+d||30}); LS.set("rl_an_hist",JSON.stringify(h.slice(-8))); }
 /* 영상 한 편 구조 분석 */
 let anJob=null;
-async function analyze(r){
+let lastAnErr="";
+async function analyze(r,opt={}){      // opt.auto — MCP(Claude · Codex)가 맡긴 것: 묻지 않고, 실패해도 창으로 막지 않는다
+  lastAnErr="";
   if(!OWN||!r) return false;
-  if(anJob){ say("지금 다른 영상을 분석하는 중입니다"); return false; }
+  if(anJob){ lastAnErr="지금 다른 영상을 분석하는 중입니다"; say(lastAnErr); return false; }
   const st=await refreshAI();
-  if(!st||!st.prefer){ openAI("구조 분석은 AI가 합니다. 먼저 내 AI를 연결해 주세요."); return false; }
+  if(!st||!st.prefer){ lastAnErr="Reftown 에 연결된 AI 가 없어요 — Reftown 의 [내 AI 연결]에서 Claude · ChatGPT 구독을 연결해 주세요"; openAI("구조 분석은 AI가 합니다. 먼저 내 AI를 연결해 주세요."); return false; }
   const who=st.prefer, path=absPath(r.src);
-  if(LS.get("rl_an_ok")!=="1"){
+  if(LS.get("rl_an_ok")!=="1"&&!opt.auto){
     let k="x"; try{ k=await appChoice("구조 분석을 시작할까요?",`이 영상에서 컷마다 그림을 떠서(최대 48장) ${aiName(who)}에 보여 주고 구조를 읽습니다.<br>영상 파일과 소리는 보내지 않습니다. `+(aiIsSub(who)?"따로 결제되지 않고, 내 구독의 사용량에서 차감됩니다.":"사용료는 내 API 계정에서 나가고, 한 편에 보통 몇백 원 안쪽입니다."),
       [{k:"go",icon:"▶",t:"분석 시작",d:"다음부터는 묻지 않고 바로 시작합니다"},{k:"x",t:"취소",d:""}]) }catch(e){}
     if(k!=="go") return false; LS.set("rl_an_ok","1");
   }
   const jobId="an"+Date.now().toString(36); anJob=jobId;
   const ORD=["cuts","sound","frames","ask","tidy"];
-  const o=ovOpen("lock rl-prog",`<h3>구조 분석 중</h3><p>${E(r.name)}</p><ol class="rl-steps"><li data-s="cuts">컷이 바뀌는 곳 찾기<i></i></li><li data-s="sound">소리 재기 (음량 · 박자 · 끊김)<i></i></li><li data-s="frames">컷마다 그림 뜨고 색 재기<i></i></li><li data-s="ask">${aiName(who)}이(가) 영상을 읽는 중<i></i></li><li data-s="tidy">정리<i></i></li></ol>
-    <p>AI가 장면 · 카피 · 소리 · 핵심 연출까지 읽느라 보통 2~5분 걸립니다. 그동안 작업실을 닫아도 분석은 이어집니다.</p><div class="bt"><button class="rl-btn" data-ancancel>취소</button></div>`);
-  const prog=m=>{ const i=ORD.indexOf(m.step); o.querySelectorAll(".rl-steps li").forEach((li,k)=>{ li.classList.toggle("done",k<i); li.classList.toggle("on",k===i); });
-    const cur=o.querySelector(`.rl-steps li[data-s="${m.step}"] i`); if(cur) cur.textContent=m.step==="cuts"?Math.round((m.pct||0)*100)+"%":m.step==="frames"?`${m.done}/${m.total}`:m.step==="ask"?`그림 ${m.frames}장`:""; };
+  /* ★ 12/22 — 5분 넘게 걸리는데 창이 작업실을 통째로 막아서 그동안 아무것도 못 했다.
+     오른쪽 아래 작은 창으로 띄우고, 얼마나 걸릴지와 기다리는 동안 할 일을 알려 준다. */
+  const eta=anEta(r.dur), t0=Date.now();
+  root.querySelectorAll(".rl-prog,.rl-andone").forEach(x=>x.remove());
+  const o=document.createElement("div"); o.className="rl-prog"; o.innerHTML=`<div class="hd"><span class="dot"></span><b>구조 분석 중</b><span class="tm"></span><button class="rl-btn ic" data-anmin title="작게 · 크게">–</button></div>
+    <div class="bd"><p class="nm">${E(r.name)}</p><div class="bar"><i></i></div><p class="et"></p>
+    <ol class="rl-ansteps"><li data-s="cuts">컷이 바뀌는 곳 찾기<i></i></li><li data-s="sound">소리 재기<i></i></li><li data-s="frames">컷마다 그림 뜨고 색 재기<i></i></li><li data-s="ask">${aiName(who)}${who==="claude-sub"&&st.subModels?" · "+st.subModels[st.subModel]:""} 가 영상을 읽는 중<i></i></li><li data-s="tidy">정리<i></i></li></ol>
+    <p class="cute"></p><div class="bt"><button class="rl-btn sm" data-ancancel>분석 취소</button></div></div>`;
+  root.appendChild(o);
+  o.addEventListener("click",e=>{ if(e.target.closest("[data-anmin]")){ o.classList.toggle("mini"); LS.set("rl_an_mini",o.classList.contains("mini")?"1":""); }
+    const c=e.target.closest("[data-ancancel]"); if(c&&anJob){ c.disabled=true; c.textContent="멈추는 중…"; CG.aiCancel(anJob); } });
+  if(LS.get("rl_an_mini")==="1") o.classList.add("mini");
+  const CUTE=["커피 한 잔 내려 오셔도 돼요 ☕","그동안 다른 영상을 둘러보세요 — 끝나면 여기서 알려 드릴게요 🔔","AI가 컷을 한 장 한 장 넘겨 보고 있어요 👀","어깨 한 번 쭉 펴 볼까요? 🙆","트리트를 먼저 짜 두셔도 좋아요 ✏️","작업실을 닫아도 분석은 계속돼요 🌙","좋은 광고는 뜯어보는 데도 시간이 걸리죠 🔍","물 한 잔 마시고 오세요 💧"];
+  let ci=Math.floor(Math.random()*CUTE.length);
+  const mmss=x=>Math.floor(x/60)+":"+String(Math.floor(x%60)).padStart(2,"0");
+  const tickA=()=>{ const el=(Date.now()-t0)/1000, f=Math.min(.97,el/eta.sec);
+    o.querySelector(".tm").textContent=mmss(el)+" / 약 "+eta.txt; o.querySelector(".bar i").style.width=(f*100).toFixed(1)+"%";
+    o.querySelector(".et").textContent=el<eta.sec?`보통 ${eta.txt} 걸려요 · 남은 시간 약 ${Math.max(1,Math.round((eta.sec-el)/60))}분`:"생각보다 오래 걸리고 있어요 — 거의 다 왔어요"; };
+  const cute=()=>{ const c=o.querySelector(".cute"); c.classList.remove("in"); void c.offsetWidth; c.textContent=CUTE[ci++%CUTE.length]; c.classList.add("in"); };
+  tickA(); cute(); const tA=setInterval(tickA,1000), tC=setInterval(cute,9000);
+  const prog=m=>{ const i=ORD.indexOf(m.step); o.querySelectorAll(".rl-ansteps li").forEach((li,k)=>{ li.classList.toggle("done",k<i); li.classList.toggle("on",k===i); });
+    const cur=o.querySelector(`.rl-ansteps li[data-s="${m.step}"] i`); if(cur) cur.textContent=m.step==="cuts"?Math.round((m.pct||0)*100)+"%":m.step==="frames"?`${m.done}/${m.total}`:m.step==="ask"?`그림 ${m.frames}장`:""; };
   let res=null; try{ res=await CG.aiAnalyze({path, name:r.file||r.name, who, jobId}, prog) }catch(e){ res={ok:false,msg:String(e.message||e)}; }
-  anJob=null; o.remove();
+  anJob=null; clearInterval(tA); clearInterval(tC); o.remove();
+  if(res&&res.ok) anEtaSave((Date.now()-t0)/1000, r.dur);
   if(!res||!res.ok){
+    lastAnErr=res&&res.cancelled?"분석을 취소했어요":res&&res.need==="key"?"Reftown 에 연결된 AI 가 없어요":"구조 분석을 마치지 못했어요 — "+((res&&res.msg)||"알 수 없는 까닭");
     if(res&&res.cancelled){ say("분석을 취소했습니다"); return false; }
     if(res&&res.need==="key"){ openAI("구조 분석은 AI가 합니다. 먼저 내 AI를 연결해 주세요."); return false; }
+    if(opt.auto){ say(lastAnErr); return false; }
     try{ await appAlert(E((res&&res.msg)||"알 수 없는 까닭"),"구조 분석을 마치지 못했습니다") }catch(e){ say("구조 분석 실패 — "+((res&&res.msg)||"")) }
     return false;
   }
@@ -2455,7 +2671,11 @@ async function analyze(r){
   if(!r.sum) r.sum=ad.og||ad.msg||"";
   if(["광고","브랜드필름","뮤직비디오"].includes(ad.fmt)) r.kind=ad.fmt;
   await saveData();
-  if(root.classList.contains("on")){ sec="ad"; seg=1; sel={}; q=""; qi.value=""; drawTabs(); drawSide(); apply(); const i=list.indexOf(ad); if(i>=0) openDet(i); }
+  drawTabs(); if(sec==="ad"||sec==="ref") apply(true);
+  const dn=document.createElement("div"); dn.className="rl-andone"; dn.innerHTML=`<span class="ck">✓</span><div><b>구조 분석이 끝났어요!</b><p>${E(ad.brand||r.name)}</p></div><button class="rl-btn main sm" data-anopen>열어 보기</button><button class="rl-btn ic" data-anx title="닫기">✕</button>`;
+  root.appendChild(dn); const dnT=setTimeout(()=>dn.remove(),60000);
+  dn.addEventListener("click",e=>{ if(e.target.closest("[data-anx]")){ clearTimeout(dnT); dn.remove(); }
+    if(e.target.closest("[data-anopen]")){ clearTimeout(dnT); dn.remove(); sec="ad"; seg=1; sel={}; q=""; qi.value=""; drawTabs(); drawSide(); apply(); const i=list.indexOf(ad); if(i>=0) openDet(i); } });
   say(`구조 분석을 마쳤습니다 — ${ad.brand}`);
   return true;
 }
@@ -2487,16 +2707,17 @@ async function open(){
   if(!(await load())) return;
   try{ if(typeof pv!=="undefined"&&pv&&!pv.paused) pv.pause(); }catch(e){}
   root.classList.add("on");
+  { const ns=LS.get("reflib_noside"); root.classList.toggle("noside",ns?ns==="1":window.innerWidth<1200); }
   if(!main.innerHTML){ await loadBoards(); await loadPlans(); drawTabs(); drawSide(); apply(); }
   else{ const n=PLL.length+TLL.length, u=PLD&&PLD.updated, tu=TLD&&TLD.updated; await loadPlans(); if(n!==PLL.length+TLL.length){ drawTabs(); }
     if(sec==="plan"){ let ch=n!==PLL.length+TLL.length;
       if(TMODE&&TLD){ const p=await rJSON(tPath(TLD.id+".json")); if(p&&p.updated!==tu){ TLD=p; ch=true; } }
       if(!TMODE&&PLD){ const p=await rJSON(pPath(PLD.id+".json")); if(p&&p.updated!==u){ PLD=p; ch=true; } }
       if(ch){ drawSide(); apply(); } } }
-  drawTop(); showWhere(); refreshAI();
+  drawTop(); showWhere(); refreshAI(); allScan(); setTimeout(upPosters,2500);
 }
-function close(){ stopHover(); if(dvid){ try{dvid.pause()}catch(e){} } root.querySelectorAll("video").forEach(v=>{ try{v.pause()}catch(e){} }); root.classList.remove("on"); }
+function close(){ stopHover(); if(dvid){ try{dvid.pause()}catch(e){} } root.querySelectorAll("video").forEach(v=>{ try{v.pause()}catch(e){} }); root.classList.remove("on"); allScan(); }
 
-window.REFLIB={ open, close, detect, addVideos, analyze, openAI, refreshAI, get own(){ return OWN }, get data(){ return D }, get list(){ return list }, openDet, go:(s,g)=>{ sec=s; seg=g||0; sel={}; drawTabs(); drawSide(); apply(); } };
+window.REFLIB={ open, close, detect, addVideos, analyze, openAI, refreshAI, ensure:()=>load(), get busy(){ return !!anJob }, get lastAnError(){ return lastAnErr }, get own(){ return OWN }, get data(){ return D }, get list(){ return list }, openDet, go:(s,g)=>{ sec=s; seg=g||0; sel={}; drawTabs(); drawSide(); apply(); } };
 detect();
 })();
