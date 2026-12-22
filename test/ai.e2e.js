@@ -283,7 +283,7 @@ app.whenReady().then(async () => {
     const L2 = o2.o.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (x) { return {}; } });
     const ini = L2.find(m => m.id === 1), tl = L2.find(m => m.id === 2), rs = L2.find(m => m.id === 3);
     ok(ini && /레퍼런스타운/.test(ini.result.instructions) && /레퍼런스 구조분석/.test(ini.result.instructions), "Reftown 도구는 「레퍼런스타운 · 레퍼런스 구조분석」이라는 말에 쓰라고 알려 준다");
-    ok(tl && tl.result.tools.length === 12 && ["treat_edit", "video_fetch", "job_status", "ref_analyze"].every(n => tl.result.tools.some(t => t.name === n)) && !tl.result.tools.some(t => t.name === "look_pick"), "동료용 도구는 영상 받기 · 작업실 · 구조 분석 · 트리트 12가지 — " + (tl ? tl.result.tools.map(t => t.name).join(",") : (o2.e || "").slice(0, 300)));
+    ok(tl && tl.result.tools.length === 14 && ["treat_edit", "video_fetch", "job_status", "ref_analyze", "video_shrink", "video_convert"].every(n => tl.result.tools.some(t => t.name === n)) && !tl.result.tools.some(t => t.name === "look_pick"), "동료용 도구는 영상 받기 · 작업실 · 구조 분석 · 트리트 · 용량 줄이기 · 변환 14가지 — " + (tl ? tl.result.tools.map(t => t.name).join(",") : (o2.e || "").slice(0, 300)));
     ok(rs && JSON.stringify(rs.result).includes(JSON.stringify(지금).slice(1, -1)), "Reftown.exe 가 돌린 도구가 내 작업실의 분석을 찾아 준다" + (rs ? "" : " — " + (o2.e || o2.o).slice(0, 300)));
 
     /* ⑧ [빼기] 를 누르면 빠지고, 다시 열어도 저절로 들어가지 않는다 */

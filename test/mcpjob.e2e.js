@@ -43,7 +43,7 @@ app.whenReady().then(async () => {
     ok(fs.existsSync(path.join(시험방.앱데이터, "MCP 작업", "_켜짐.json")), "Reftown 이 켜져 있다는 표시(_켜짐.json)를 남긴다");
     M = mcp(); await M.rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
     const tl = await M.rpc("tools/list", {}); const names = tl.result.tools.map(t => t.name);
-    ok(["video_fetch", "job_status", "ref_analyze"].every(n => names.includes(n)) && names.length === 12, "동료용 MCP 에 영상 받기 · 작업 보기 · 구조 분석 도구가 있다 — " + names.join(","));
+    ok(["video_fetch", "job_status", "ref_analyze"].every(n => names.includes(n)) && names.length === 14 && names.includes("video_shrink") && names.includes("video_convert"), "동료용 MCP 에 영상 받기 · 작업 보기 · 구조 분석 · 용량 줄이기 · 변환 도구가 있다 — " + names.join(","));
 
     /* ① 링크 하나로 받기 → 컷 추출 → 작업실 담기 → 구조 분석 */
     const t0 = Date.now();
@@ -76,6 +76,21 @@ app.whenReady().then(async () => {
     if (s3.state !== "error" && s3.id) s3 = await M.call("job_status", { id: s3.id, wait_seconds: 90 });
     await js(`$("dlg").classList.remove("on"); 1`);
     ok(s3.state === "error" && s3.error, "받을 수 없는 주소는 error 와 까닭을 돌려준다 — " + String(s3.error || s3.raw || "").slice(0, 80));
+    /* ⑤ 용량 줄이기 · PPT 변환 — 앱을 거치지 않고 도구 안에서, 원본은 그대로 */
+    const V = path.join(시험방.저장, "변환", "원본 영상.mp4"); fs.mkdirSync(path.dirname(V), { recursive: true }); fs.copyFileSync(CLIP, V);
+    const big = fs.statSync(V).size / 1048576;
+    let sh = await M.call("video_shrink", { path: V, target_mb: Math.max(1, Math.floor(big / 2)), force: true, wait_seconds: 120 });
+    if (sh.state !== "done" && sh.id) sh = await M.call("job_status", { id: sh.id, wait_seconds: 120 });
+    ok(sh.state === "done" && sh.output && fs.existsSync(sh.output) && /_\d+MB\.mp4$/.test(sh.output) && fs.existsSync(V), `video_shrink — 원본 옆에 「_NMB.mp4」로 만든다 (${sh.state} ${sh.size_mb}MB ${sh.error || ""})`);
+    const small = await M.call("video_shrink", { path: V, target_mb: 500 });
+    ok(small.state === "done" && small.output === V && /이미/.test(small.message), "이미 작은 영상은 다시 만들지 않는다");
+    let cv = await M.call("video_convert", { path: V, to: "ppt", wait_seconds: 120 });
+    if (cv.state !== "done" && cv.id) cv = await M.call("job_status", { id: cv.id, wait_seconds: 120 });
+    ok(cv.state === "done" && /_PPT용\.mp4$/.test(cv.output || "") && fs.existsSync(cv.output) && /H\.264/.test(cv.video), `video_convert ppt — 「_PPT용.mp4」 (${cv.video} · ${cv.error || ""})`);
+    let cm = await M.call("video_convert", { path: V, to: "mov", wait_seconds: 120 });
+    ok(cm.state === "done" && /_프리미어용\.mov$/.test(cm.output || "") && cm.remux === true, "video_convert mov — H.264 는 다시 만들지 않고 그릇만 바꾼다");
+    const bad = await M.call("video_convert", { path: path.join(시험방.저장, "없는파일.mp4") });
+    ok(/찾지 못했습니다/.test(JSON.stringify(bad)), "없는 파일은 그렇다고 알려 준다");
     const s4 = await M.call("job_status", { id: "nope123" });
     ok(/없습니다/.test(JSON.stringify(s4)), "없는 작업 id 는 그렇다고 알려 준다");
   } catch (e) { console.log("  ✗ 예외: " + (e && e.stack || e)); fail++; }
