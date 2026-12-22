@@ -827,7 +827,7 @@ const css=`
 #reflib .rl-ppm .rl-btn{background:#eee;color:#111;border-color:#ccc}
 #reflib .rl-pl-memo{max-width:none;width:100%;box-sizing:border-box}
 #openRef{background:var(--panel2);border:1px solid var(--border);color:var(--fg);border-radius:10px;padding:8px 14px;font-size:13px;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:7px}
-#openRef:hover{border-color:var(--accent)}#openRef .hIcon{color:var(--accent);font-size:14px}
+#openRef:hover{border-color:var(--accent)}
 `;
 /* 12/22 — 작은 창에서 작업 화면이 너무 좁았다: 왼쪽 목록 접기 · 오른쪽 창 손잡이 · 윗줄 한 줄 유지 */
 const css2=`
@@ -889,7 +889,7 @@ const side=$r(".rl-side"), main=$r(".rl-main"), det=$r(".rl-det"), qi=$r(".rl-q"
 /* 머리 줄에 단추 — 데이터 파일이 있을 때만 보인다 */
 const btn=document.createElement("button"); btn.id="openRef"; btn.hidden=true;
 btn.title="작업실 — 모은 레퍼런스를 보고, 구조를 뜯어보고, 기획 · 콘티까지 이어서 합니다";
-btn.innerHTML=`<span class="hIcon">🗂</span> <span class="lbl">작업실</span>`;
+btn.innerHTML=`<span class="hIcon"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M3 11h18"/></svg></span> <span class="lbl">작업실</span>`;
 const head=document.querySelector("main .head");
 if(head){ const c=document.getElementById("openCmp"); c&&c.nextSibling ? head.insertBefore(btn,c.nextSibling) : head.appendChild(btn); }
 btn.onclick=()=>open();

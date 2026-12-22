@@ -1,7 +1,7 @@
 {
   "name": "reftown",
   "productName": "Reftown",
-  "version": "26.9.1118",
+  "version": "26.9.1119",
   "description": "영상에서 컷이 바뀔 때마다 대표 프레임을 자동으로 뽑아주는 도구 (레퍼런스 타운)",
   "main": "main.js",
   "author": "FreeWillusion",
@@ -122,7 +122,7 @@
       "shortcutName": "Reftown"
     },
     "releaseInfo": {
-      "releaseNotes": "이번에 바뀐 내용\n\n\n★ 내 Claude · Codex 에 「용량 줄여 줘」 「PPT 에 넣게 바꿔 줘」라고 하면 Reftown 이 바꿉니다\n\n    · 「이 영상 20MB 아래로 줄여 줘」 — Reftown 의 용량 줄이기와 같은 방법으로 원본 옆에 「_20MB.mp4」를 만듭니다\n    · 「PPT 에 넣게 바꿔 줘」 「프리미어에서 안 열려」 — PPT용 mp4 · 프리미어용 mp4 · mov 로 바꿉니다\n    · Reftown 이 들고 있는 변환 프로그램(ffmpeg)을 쓰니, 컴퓨터에 따로 깔 것이 없습니다\n    · 원본은 그대로 두고, 앱을 켜지 않아도 됩니다\n    · Claude Code · Codex · Gemini CLI 에서 됩니다 (Reftown 을 새로 깔면 저절로 들어갑니다)\n\n\n※ 설치할 때 윈도우가 '알 수 없는 게시자' 라고 물으면\n   [추가 정보] → [실행] 을 눌러주세요. 서명 인증서가 없어서 뜨는 창입니다."
+      "releaseNotes": "이번에 바뀐 내용\n\n\n★ 위쪽에 「루페 공유 REF」 단추가 생겼습니다\n\n    · 회사 사람들이 레퍼런스를 함께 모아 보는 공유 페이지(루페)를 브라우저로 바로 엽니다\n\n\n★ 위쪽 단추 그림을 하나로 맞췄습니다\n\n    · 즐겨찾기 · 비교 재생 · 작업실 · 루페 · 단축키가 같은 굵기 · 같은 색의 그림으로 바뀌었습니다\n\n\n※ 설치할 때 윈도우가 '알 수 없는 게시자' 라고 물으면\n   [추가 정보] → [실행] 을 눌러주세요. 서명 인증서가 없어서 뜨는 창입니다."
     }
   },
   "allowScripts": {
