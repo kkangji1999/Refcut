@@ -18,7 +18,7 @@
   const CSS = `
 #reflib .pb{position:relative;height:100%;display:flex;flex-direction:column;background:#0d0d0c;outline:none}
 #reflib .pb-bar{display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid #262523;background:#141413;flex-wrap:nowrap;position:relative;z-index:30;container-type:inline-size;min-width:0}
-#reflib .pb-bar .wide{display:contents}#reflib .pb-bar .narrow{display:none}
+#reflib .pb-bar .wide{display:none}#reflib .pb-bar .narrow{display:inline-block}
 #reflib .pb-bar .pb-b.ic{padding:6px 9px}
 @container (max-width:1080px){ #reflib .pb-bar .wide{display:none} #reflib .pb-bar .narrow{display:inline-block} #reflib .pb-bar .pb-sum{display:none} }
 @container (max-width:760px){ #reflib .pb-bar .wide2{display:none} #reflib .pb-bar .sv{display:none} }
@@ -93,7 +93,7 @@
 #reflib .pb-cut .rf img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 #reflib .pb-cut .rf video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;background:#000}
 #reflib .pb-cut .rf span{position:absolute;left:0;right:0;bottom:calc(100% + 2px);font-size:10px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#666}
-#reflib .pb-cut .rf:hover{width:100%;z-index:9}
+#reflib .pb-cut .rf:hover,#reflib .pb-cut .rf.hold{width:100%;z-index:9}
 #reflib .pb-cut .cp{font-size:17px;line-height:1.4;text-align:center;margin-top:10px;padding:0 6px;font-weight:400;min-height:22px}
 #reflib .pb-cut .se{font-size:13px;line-height:1.4;text-align:center;color:#555;padding:0 6px;margin-top:2px;min-height:16px}
 #reflib .pb-cut .mt{display:none;position:absolute;left:0;top:calc(100% + 10px);width:max(100%,300px);box-sizing:border-box;background:#1c1b1a;border:1px solid #3a3937;border-radius:8px;padding:8px 9px;color:#dad9d7;font-size:12px;line-height:1.55;z-index:8;box-shadow:0 8px 20px rgba(0,0,0,.5)}
@@ -106,6 +106,7 @@
 #reflib .pb-nar{color:#efeeec}
 #reflib .pb-nar h5{font-size:10px;letter-spacing:.16em;color:#999;font-weight:700;margin:0 0 11px}
 #reflib .pb-nar p{font-size:14.5px;line-height:1.95;font-weight:600;white-space:pre-line;margin:0}#reflib .pb-nar p.no{color:#aaa;font-weight:500}
+#reflib .pb-nar p.c2{columns:2;column-gap:22px;font-size:12px;line-height:1.72}#reflib .pb-nar p.c3{font-size:10.5px;line-height:1.6}
 #reflib .pb-film{display:flex}
 #reflib .pb-film span{flex:1 1 0;min-width:0;aspect-ratio:16/9;overflow:hidden;background:#0b0b0b;outline:1px solid #151515;outline-offset:-1px}
 #reflib .pb-film span.e{background:#efefed;outline-color:#dcdcd8;color:#b3b2ad;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -150,6 +151,7 @@
 #reflib .pb-text.mut,#reflib .pb-text.mut.in{color:#888}
 #reflib .pb-img{border-radius:6px;overflow:hidden;box-shadow:0 5px 14px rgba(0,0,0,.4);background:#000}
 #reflib .pb-img img{display:block;width:100%;pointer-events:none}
+#reflib .pb-img.cv{border-radius:0;box-shadow:none}#reflib .pb-img.cv img{height:100%;object-fit:cover}
 #reflib .pb-img em{position:absolute;left:6px;bottom:6px;font-style:normal;font-size:11px;background:rgba(0,0,0,.65);color:#fff;padding:2px 6px;border-radius:5px}
 #reflib .pb-mq{position:absolute;border:1px solid #e8c27a;background:rgba(232,194,122,.12);pointer-events:none}
 
@@ -157,6 +159,30 @@
 #reflib .pb-zoom span{font-size:12px;color:#a3a2a0;min-width:42px;text-align:center}
 #reflib .pb-start{max-width:860px;margin:0 auto;padding:44px 24px}
 #reflib .pb-start h2{font-size:22px;margin:0 0 8px}#reflib .pb-start>p{color:#a3a2a0;font-size:14px;line-height:1.7;margin:0 0 22px}
+#reflib .pb-start{max-width:980px;padding:38px 28px 60px}#reflib .pb-start h2{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+#reflib .pb-start>p.ld{color:#c9c8c5;font-size:15px;line-height:1.65;margin:0 0 24px}
+#reflib .pb-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0;background:#171716;border:1px solid #3a3937;border-radius:14px;overflow:hidden;margin:0 0 30px;cursor:pointer;text-align:left;font:inherit;color:#efeeec;padding:0;width:100%}
+#reflib .pb-hero:hover{border-color:#dcd6ca}#reflib .pb-hero:disabled{opacity:.7;cursor:progress}
+#reflib .pb-hero .pv{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:2px;background:#0b0b0a;aspect-ratio:16/8.2}
+#reflib .pb-hero .pv i{display:block;min-width:0;min-height:0;background:#000 center/cover no-repeat}#reflib .pb-hero .pv i:first-child{grid-row:1/-1}
+#reflib .pb-hero .tx{padding:24px 26px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#reflib .pb-hero .tx em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.14em;color:#dcd6ca}
+#reflib .pb-hero .tx b{font-size:21px;line-height:1.3;letter-spacing:-.01em}#reflib .pb-hero .tx span{font-size:13.5px;color:#a3a2a0;line-height:1.65}
+#reflib .pb-hero .tx u{text-decoration:none;align-self:flex-start;margin-top:6px;background:#dcd6ca;color:#141413;font-weight:800;font-size:15px;border-radius:9px;padding:11px 22px}
+#reflib .pb-start>p.ld{margin-bottom:12px}#reflib .pb-not{font-size:13.5px;line-height:1.6;color:#b8b6b2;border-left:3px solid #dcd6ca;background:#1a1816;border-radius:0 8px 8px 0;padding:10px 14px;margin:0 0 22px}#reflib .pb-not b{color:#efeeec}
+#reflib .pb-h3{font-size:12px;font-weight:800;letter-spacing:.12em;color:#8c8b89;margin:0 0 12px}
+#reflib .pb-steps{list-style:none;margin:0 0 30px;padding:0;counter-reset:st;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#reflib .pb-steps li{counter-increment:st;background:#171716;border:1px solid #302f2d;border-radius:12px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:6px}
+#reflib .pb-steps li:before{content:counter(st);width:24px;height:24px;border-radius:99px;background:#dcd6ca;color:#141413;font-size:13px;font-weight:800;display:grid;place-items:center;margin-bottom:4px}
+#reflib .pb-steps b{font-size:15.5px}#reflib .pb-steps b small{font-size:12px;font-weight:500;color:#8c8b89;margin-left:6px}#reflib .pb-steps span{font-size:13px;color:#a3a2a0;line-height:1.6}
+#reflib .pb-steps .pb-ex{margin-top:8px}#reflib .pb-steps .pb-ex button{font-size:12.5px;line-height:1.5}
+#reflib .pb-does{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 26px}
+#reflib .pb-does div{border:1px solid #302f2d;border-radius:12px;padding:16px 18px}#reflib .pb-does div.no{border-color:#57504a;background:#1a1816}
+#reflib .pb-does h4{font-size:14px;margin:0 0 8px}#reflib .pb-does ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+#reflib .pb-does li{font-size:13px;color:#b8b6b2;line-height:1.55;padding-left:18px;position:relative}#reflib .pb-does li:before{content:"·";position:absolute;left:6px;color:#8c8b89}
+#reflib .pb-does li b{color:#efeeec;font-weight:700}
+#reflib .pb-alt{font-size:12.5px;color:#8c8b89;margin:0}#reflib .pb-alt button{all:unset;cursor:pointer;color:#c9c8c5;text-decoration:underline;text-underline-offset:3px}#reflib .pb-alt button:hover{color:#fff}
+@container (max-width:760px){#reflib .pb-hero,#reflib .pb-steps,#reflib .pb-does{grid-template-columns:1fr}}
 #reflib .pb-ways{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 #reflib .pb-way{text-align:left;font:inherit;color:#efeeec;background:#171716;border:1px solid #302f2d;border-radius:12px;padding:16px 18px;cursor:pointer}
 #reflib .pb-way:hover{border-color:#dcd6ca;background:#1c1b1a}#reflib .pb-way b{display:block;font-size:15.5px;margin-bottom:5px}
@@ -204,37 +230,39 @@
 
   /* ---------- 보드를 채우는 법 — 짜임은 treatcore.js (MCP 와 같이 쓴다) ---------- */
   const K = window.TREATCORE, { PW, PH, PG, U, CG, TOP, cut, T, projOf, build, fromAd, blank, mid, within } = K;
-  function sample() {
-    const C = [
-      ["훅", 3, "새벽 5시 50분. 알람이 울리기 직전의 어두운 방. 휴대폰 화면만 켜진다.", "오늘도, 일어나야 하는 이유가 필요하다", "정적 → 알람 직전의 낮은 진동음",
-        [["floor", 270], ["rect", 60, 190, 330, 80], ["path", "M60 190 q40 -40 110 -30"], ["rect", 430, 206, 76, 44], ["path", "M448 206 l20 -46 l24 46", "y"], ["hatch", 0, 0, 640, 60], ["rect", 470, 40, 130, 120]]],
-      ["설정", 3, "주방. 주전자에 물이 끓고, 손이 드립백 포장을 뜯는다 (손 클로즈업).", "", "물 끓는 소리, 포장 뜯는 소리 (효과음 또렷하게)",
-        [["floor", 250], ["rect", 90, 130, 150, 120], ["path", "M240 160 q50 -10 44 40"], ["steam", 150, 124], ["path", "M360 250 q30 -70 90 -76 l70 6 q20 40 -10 70 z"], ["rect", 470, 168, 70, 46], ["arrow", 560, 150, 520, 180]]],
-      ["전개", 4, "드립백을 컵에 걸고 물을 붓는다. 커피가 방울방울 떨어지는 것을 옆에서 본다.", "기다리는 30초", "물줄기 소리 → 음악 첫 음이 한 방울과 함께 들어온다",
-        [["floor", 280], ["cup", 320, 280, 110], ["rect", 276, 150, 88, 26], ["path", "M250 60 q40 30 62 88"], ["line", 320, 196, 320, 232], ["circ", 320, 242, 4, "#2a2928"], ["arrow", 430, 90, 370, 150]]],
-      ["전환", 3, "컵 위로 김이 오른다. 김 너머로 창밖이 밝아 온다 (초점이 컵에서 창으로).", "", "음악이 한 단계 열린다",
-        [["floor", 290], ["cup", 190, 290, 90], ["steam", 180, 190], ["rect", 360, 50, 220, 200], ["line", 470, 50, 470, 250], ["circ", 520, 110, 26], ["arrow", 240, 150, 350, 120]]],
-      ["클라이맥스", 4, "첫 모금. 눈을 감았다 뜨는 얼굴 정면 클로즈업. 창으로 들어온 빛이 얼굴 한쪽에 걸린다.", "이제 좀, 사람 같다", "음악 가장 크게. 숨 내쉬는 소리 한 번",
-        [["face", 320, 150, 92], ["path", "M470 0 L640 0 L640 220 Z", "y"], ["hatch", 60, 40, 150, 260]]],
-      ["해결", 4, "옷을 챙겨 입고 현관을 나서는 뒷모습. 손에 텀블러. 문이 열리며 빛이 쏟아진다.", "", "문 열리는 소리, 바깥 소리가 들어온다",
-        [["floor", 310], ["rect", 380, 40, 170, 270, "c"], ["man", 300, 310, 210], ["rect", 334, 196, 20, 44], ["arrow", 250, 200, 360, 200]]],
-      ["브랜드", 4, "식탁 위에 남은 드립백 상자와 빈 컵. 상자의 로고가 또렷하게 보인다 (제품 컷).", "모닝 드립 — 하루를 여는 30초", "음악이 잦아들며 마지막 음",
-        [["floor", 240], ["rect", 200, 110, 180, 130, "p"], ["txt", 290, 186, "MORNING", 28], ["txt", 290, 216, "DRIP", 28], ["cup", 470, 240, 80]]],
-      ["엔드카드", 3, "단색 바탕에 로고와 한 줄.", "모닝 드립", "정적",
-        [["rect", -10, -10, 660, 380, "rgba(20,20,20,.82)"], ["txt", 320, 170, "MORNING DRIP", 50, "p"], ["txt", 320, 222, "하루를 여는 30초", 20, "#eee"]]],
-    ];
-    const NM = ["알람 직전", "포장 뜯기", "한 방울", "김 너머 창", "첫 모금", "현관", "식탁 위", "로고"];
-    const DR = ["dark bedroom before dawn, a person asleep under a blanket, a phone on the nightstand lighting up, wide shot from the floor", "close-up of hands tearing open a drip coffee bag in a kitchen, kettle steaming in the background",
-      "side close-up of a drip bag hooked on a mug, hot water pouring, a single drop falling into the cup", "steam rising from a mug in the foreground, a window behind it slowly brightening, rack focus from cup to window",
-      "frontal close-up of a person taking the first sip, eyes half closed, warm window light falling across one side of the face", "back view of a person opening the front door holding a tumbler, bright morning light flooding in",
-      "product shot of the coffee box and an empty mug on a kitchen table, logo clearly visible", "end card, logo and one line of copy centered on a plain dark background"];
-    const cuts = C.map(([role, dur, scene, copy, snd, sk], i) => cut({ name: NM[i], role, dur, scene, copy, snd: snd ? "Se) " + snd : "", draw: DR[i], img: sketch(sk, i + 3) }));
-    return build({ name: "예시 — 모닝 드립 30초", proj: "MORNING DRIP", title: "모닝 드립 — 하루를 여는 30초", tag: "예시 콘티 · 30초 · 16:9 · 드립백 커피",
-      one: "잠이 덜 깬 새벽, 커피가 내려오는 30초를 기다린 사람이 첫 모금 뒤에 다른 얼굴로 집을 나선다.",
-      secs: [{ name: "기 · 깨어나기 전 — 소리만 있다", cuts: cuts.slice(0, 2) }, { name: "승 · 기다리는 30초 — 음악이 들어온다", cuts: cuts.slice(2, 4) }, { name: "전 · 첫 모금 — 빛이 걸린다", cuts: cuts.slice(4, 5) }, { name: "결 · 나서는 아침, 그리고 로고", cuts: cuts.slice(5) }],
-      blocks: [["구조 장치", "기다림 → 보상\n앞 절반은 소리와 손만 보여 주고, 첫 모금에서 얼굴과 빛이 한꺼번에 열린다"], ["톤", "앞 절반은 어둡고 차갑게, 첫 모금부터 따뜻한 빛\n효과음을 또렷하게 (물 · 포장 · 숨)"], ["브리프", "제품: 드립백 커피 '모닝 드립'\n말하고 싶은 것: 아침의 30초가 하루를 바꾼다\n보는 사람: 출근하는 2030"]],
-      side: [{ c: 4, h: 230, text: "예시 콘티입니다\n· 컷을 끌어 옮기고, 글을 두 번 눌러 고쳐 보세요\n· 컷을 고르고 Ctrl+V 하면 그 컷의 그림이 바뀝니다\n· 쪽과 막(# 줄)은 머리글을 잡고 옮기면 안에 든 것이 같이 갑니다\n· 필요 없으면 [지우기]로 통째로 지워도 됩니다" },
-        { c: 2, h: 150, text: "정할 것\n· 모델을 보여 줄지, 손과 뒷모습만 갈지\n· 음악: 피아노 한 대 vs 기타\n· 05 컷 카피 다른 안 2개 더" }] });
+  /* 예시 — 실제로 만든 1분 필름(타운홀 becoming 클로징 필름 E안)의 콘티 38컷과 고른 톤 이미지 (12/24).
+     글과 그림은 app/sample/ 에 들어 있다(scripts/make-sample.js 가 만든다). 트리트 파일은 그림을 품고 다니므로 여기서 읽어 넣는다. */
+  async function sample() {
+    const base = decodeURIComponent(new URL("sample/", location.href).pathname).replace(/^\/([A-Za-z]:)/, "$1");
+    const rd = async (f) => new Uint8Array(await window.CG.readFile(base + f));
+    const b64 = (u) => { let r = ""; for (let i = 0; i < u.length; i += 0x8000) r += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(r); };
+    const pic = async (f) => (f ? "data:image/jpeg;base64," + b64(await rd("becoming/" + f)) : "");
+    const S = JSON.parse(new TextDecoder().decode(await rd("becoming.json")));
+    const rk = await api.sampleRefs(S.refs, base, S.F, 3), rn = Object.fromEntries((S.refs || []).map((r) => [r.k, r.name]));      // 컷 위 REF — 광고 영상과 분석을 작업실에 담고 그것을 가리킨다
+    const secs = [];
+    for (const g of S.acts) { const cs = []; for (const c of g.cuts) { const x = cut({ nl: c.nl, name: c.name, role: c.role, dur: c.dur, scene: c.scene, copy: c.copy, snd: c.snd, draw: c.draw, img: await pic(c.img) });
+      if (c.ref && rk[c.ref.k]) x.ref = { k: rk[c.ref.k], t: c.ref.t, s: +Math.max(0, c.ref.t - 1.5).toFixed(1), e: +(c.ref.t + 1.5).toFixed(1), th: c.ref.th || "", name: rn[c.ref.k] || "", w: c.ref.label || "", r: "" };
+      cs.push(x); } secs.push({ name: g.name, cuts: cs }); }
+    const R = build({ name: S.name, proj: S.proj, title: S.title, tag: S.tag, one: S.one, secs, blocks: S.blocks,
+      side: [{ c: 4, h: 290, text: "예시 트리트입니다\n· 실제로 만든 1분 필름의 콘티예요 — 이런 판을 내 Claude · Codex 와 이야기하면서 만듭니다\n· 컷 오른쪽 위 작은 영상이 REF 입니다. 올리면 그 구간이 재생되고, 누르면 원본과 구조 분석이 열려요\n· 컷을 끌어 옮기고, 글을 두 번 눌러 고쳐 보세요\n· 다 봤으면 왼쪽 목록의 ✕ 로 지워도 됩니다" },
+        { c: 2, h: 210, text: "에이전트에게 이렇게 말해 보세요\n· 이 트리트를 읽고 30초 판으로 줄여 줘\n· 내 REF 에서 컷마다 어울리는 장면을 찾아 올려 줘\n· 그림이 없는 컷에 콘티 그림을 만들어 넣어 줘" }] });
+    /* 톤 — 예전 기획처럼 쪽마다 빈틈없는 모자이크(쪽 폭 가득, 쪽 바닥까지). 3장: 큰 그림 + 둘 / 4장: 큰 그림 + 셋 / 5장: 위 둘 + 아래 셋.
+       마지막 쪽은 키 비주얼 띠(쪽 폭 가득)와 그 위의 한 줄. */
+    const it = R.board.items, step = PH + PG, nar = it.find((x) => x.t === "nar"); if (nar) { nar.x = 786; nar.w = 440; }
+    const t1 = it.find((x) => x.t === "page" && x.text === "TONE"), extra = S.tone.length;                       // 톤 쪽이 모두 extra+1 장 (모자이크 extra + 키 비주얼 1)
+    it.forEach((x) => { if (x.x < PW && x.y >= t1.y + step) x.y += step * extra; });                 // TREATMENT 쪽들을 그만큼 아래로
+    const box = async (x0, y0, x1, y1, f) => it.push({ id: K.uid(), t: "img", x: Math.round(x0), y: Math.round(y0), w: Math.round(x1) - Math.round(x0), h: Math.round(y1) - Math.round(y0), img: await pic(f), cap: "" });
+    const pages = [t1]; for (let i = 1; i <= extra; i++) { const p = { id: K.uid(), t: "page", x: 0, y: t1.y + step * i, w: PW, h: PH, head: t1.head, text: "TONE", sub: "" }; it.splice(it.indexOf(pages[i - 1]) + 1, 0, p); pages.push(p); }
+    for (let i = 0; i < S.tone.length; i++) { const g = S.tone[i], p = pages[i], im = g.imgs, n = im.length, f = !!g.flip; p.sub = g.sub;
+      const H = { 3: 656, 4: 675, 5: 694 }[n] || 640, y0 = p.y + PH - H, y1 = p.y + PH;
+      if (n === 3 || n === 4) { const hw = PW * (n === 3 ? 66.3 / 99.6 : 75 / 99.6), hx0 = f ? PW - hw : 0, sx0 = f ? 0 : hw, sx1 = f ? PW - hw : PW, m = n - 1;
+        await box(hx0, y0, hx0 + hw, y1, im[0]); for (let j = 0; j < m; j++) await box(sx0, y0 + H * j / m, sx1, y0 + H * (j + 1) / m, im[j + 1]); }
+      else if (n === 5) { const ym = y0 + H * 26 / 43; for (let j = 0; j < 2; j++) await box(PW * j / 2, y0, PW * (j + 1) / 2, ym, im[j]); for (let j = 0; j < 3; j++) await box(PW * j / 3, ym, PW * (j + 1) / 3, y1, im[j + 2]); }
+      else for (let j = 0; j < n; j++) await box(PW * j / n, y0, PW * (j + 1) / n, y1, im[j]); }
+    { const p = pages[extra]; p.sub = "키 비주얼"; const ar = S.key.cells.map((c) => (c.length > 1 ? 16 / 9 / c.length : 16 / 9)), sum = ar.reduce((a, b) => a + b, 0), H = PW / sum, y0 = p.y + 330; let x = 0;
+      for (let i = 0; i < S.key.cells.length; i++) { const c = S.key.cells[i], w = H * ar[i]; for (let j = 0; j < c.length; j++) await box(x, y0 + H * j / c.length, x + w, y0 + H * (j + 1) / c.length, c[j]); x += w; }
+      it.push(T({ x: Math.round(H * ar[0] * 0.07), y: Math.round(y0 + H / 2 - 48), w: 520, fs: 37, lh: 1.22, col: "#fff", text: S.key.text })); }
+    return R;
   }
 
   /* ---------- 그리기 ---------- */
@@ -244,7 +272,8 @@
   let PGS = [], PE = new Set();
   const onPage = (x) => x.t !== "page" && x.t !== "note" && x.t !== "img" && PGS.some((p) => x.x + x.w / 2 > p.x && x.x + x.w / 2 < p.x + p.w && x.y + 8 > p.y && x.y + 8 < p.y + p.h);
   const cutsNow = () => B.items.filter((x) => x.t === "cut").sort((a, b) => a.no - b.no);
-  const narHTML = () => { const c = cutsNow().map((x) => x.copy).filter(Boolean); return `<h5>NARRATION</h5>` + (c.length ? `<p>${E(c.join("\n"))}</p>` : `<p class="no">컷에 카피를 적으면 여기에 순서대로 모입니다</p>`); };
+  const narHTML = () => { const c = cutsNow().map((x) => x.copy).filter(Boolean), n = c.join("\n").split("\n").length;      // 줄이 많으면 두 단으로 — 쪽 밖으로 넘치지 않게 (12/24)
+    return `<h5>NARRATION</h5>` + (c.length ? `<p${n > 46 ? ' class="c2 c3"' : n > 18 ? ' class="c2"' : ""}>${E(c.join("\n"))}</p>` : `<p class="no">컷에 카피를 적으면 여기에 순서대로 모입니다</p>`); };
   const filmHTML = () => cutsNow().map((x) => x.img ? `<span><img src="${x.img}"></span>` : `<span class="e">${no2(x.no)}</span>`).join("");      // 그림이 아직 없는 컷은 번호만
   function itemHTML(x) {
     const cls = (sel.has(x.id) ? " on" + (sel.size === 1 ? " solo" : "") : "") + (onPage(x) ? " in" : ""), pos = `left:${x.x}px;top:${x.y}px;width:${x.w}px;`;
@@ -260,8 +289,8 @@
     if (x.t === "nar") return `<div class="pb-it pb-nar${cls}" data-id="${x.id}" style="${pos}">${narHTML()}${rs}</div>`;
     if (x.t === "film") return `<div class="pb-it pb-film${cls}" data-id="${x.id}" style="${pos}">${filmHTML()}${rs}</div>`;
     if (x.t === "note") return `<div class="pb-it pb-note c${x.c || 0}${cls}" data-id="${x.id}" style="${pos}height:${x.h}px"><div data-f="text" data-ph="메모">${E(x.text)}</div>${rs}</div>`;
-    if (x.t === "text") return `<div class="pb-it pb-text${x.mut || x.sub ? " mut" : ""}${cls}" data-id="${x.id}" style="${pos}font-size:${x.fs || 28}px;font-weight:${x.wt || (x.sub ? 500 : 800)};${x.lh ? `line-height:${x.lh};` : ""}${x.ls ? "letter-spacing:.14em;" : ""}"><div data-f="text" data-ph="글">${E(x.text)}</div>${rs}</div>`;
-    return `<div class="pb-it pb-img${cls}" data-id="${x.id}" style="${pos}"><img src="${x.img}">${x.cap ? `<em>${E(x.cap)}</em>` : ""}${rs}</div>`;
+    if (x.t === "text") return `<div class="pb-it pb-text${x.mut || x.sub ? " mut" : ""}${cls}" data-id="${x.id}" style="${pos}font-size:${x.fs || 28}px;font-weight:${x.wt || (x.sub ? 500 : 800)};${x.col ? `color:${E(x.col)};text-shadow:0 0 22px rgba(0,0,0,.55);` : ""}${x.lh ? `line-height:${x.lh};` : ""}${x.ls ? "letter-spacing:.14em;" : ""}"><div data-f="text" data-ph="글">${E(x.text)}</div>${rs}</div>`;
+    return `<div class="pb-it pb-img${x.h ? " cv" : ""}${cls}" data-id="${x.id}" style="${pos}${x.h ? `height:${x.h}px` : ""}"><img src="${x.img}">${x.cap ? `<em>${E(x.cap)}</em>` : ""}${rs}</div>`;
   }
   const order = (x) => x.t === "page" ? 0 : x.t === "sec" ? 1 : 2;
   function draw() { PGS = B.items.filter((x) => x.t === "page");
@@ -282,6 +311,8 @@
     const z = Math.max(0.15, Math.min(1.2, Math.min((W - 80) / (x1 - x0), (H - 80) / (y1 - y0))));
     B.view = { z, x: (W - (x1 - x0) * z) / 2 - x0 * z, y: Math.max(40, (H - (y1 - y0) * z) / 2) - y0 * z }; applyView(); }
 
+  function fitTo(id) { const p = it(id), vw = host && host.querySelector(".pb-view"); if (!p || !vw) return;          // 한 쪽을 화면에 꽉 차게
+    const z = Math.min(vw.clientWidth / (p.w + 80), vw.clientHeight / ((p.h || p.w * 9 / 16) + 70)); B.view = { z, x: (vw.clientWidth - p.w * z) / 2 - p.x * z, y: 36 - p.y * z }; applyView(); }
   function fitW() { const vw = host.querySelector(".pb-view"), W = vw.clientWidth, pg = B.items.filter((x) => x.t === "page"); if (!pg.length || !W) return fit();       // 처음엔 쪽 폭에 맞춰 맨 위 쪽부터
     const x0 = Math.min(...pg.map((p) => p.x)), x1 = Math.max(...pg.map((p) => p.x + p.w)), y0 = Math.min(...pg.map((p) => p.y)) - 28, z = Math.max(0.15, Math.min(1.4, (W - 64) / (x1 - x0)));
     B.view = { z, x: (W - (x1 - x0) * z) / 2 - x0 * z, y: 34 - y0 * z }; applyView(); }
@@ -350,7 +381,7 @@
     if (t.closest("[data-rs]")) {                     // 귀퉁이를 끌어 크기를 바꾼다
       const w0 = x.w, h0 = x.h || el.offsetHeight, f0 = x.fs || 28;
       const mv = (m) => { const b = world(m); moved = true; x.w = Math.max(x.t === "cut" ? 110 : 80, Math.round(w0 + b.x - a.x));
-        if (x.t === "note" || BOX(x)) x.h = Math.max(60, Math.round(h0 + b.y - a.y)); if (x.t === "text") x.fs = Math.max(12, Math.round(f0 * x.w / w0));
+        if (x.t === "note" || BOX(x)) x.h = Math.max(60, Math.round(h0 + b.y - a.y)); if (x.t === "text") x.fs = Math.max(12, Math.round(f0 * x.w / w0)); if (x.t === "img" && x.h) x.h = Math.round(h0 * x.w / w0);
         el.style.width = x.w + "px"; if (x.h) el.style.height = x.h + "px"; if (x.t === "text") el.style.fontSize = x.fs + "px"; };
       const up = () => { vw.removeEventListener("pointermove", mv); vw.removeEventListener("pointerup", up); if (moved) { undo.push(before); redo = []; tone(); changed(); } };
       vw.addEventListener("pointermove", mv); vw.addEventListener("pointerup", up); e.preventDefault(); return;
@@ -467,16 +498,26 @@
   /* ---------- 컷 위 REF — 올리면 그 구간을 그 자리에서 재생, 누르면 오른쪽 보기 창에 원본을 그 순간으로 ---------- */
   const segOf = (r) => { const s = r.s != null && r.e > r.s ? +r.s : Math.max(0, (+r.t || 0) - 1.5); return { s, e: r.s != null && r.e > r.s ? +r.e : s + 3 }; };
   function openRef(r) { hoverStop(host.querySelector(".pb-cut .rf video") && host.querySelector(".pb-cut .rf video").parentNode); api.openAd(r.k, segOf(r).s); }
-  let docBound = false, rfT = 0;
+  let docBound = false, rfT = 0, rfHeld = null;
   function refOver(e) { const rf = e.target.closest(".pb-cut .rf"); if (!rf) return; clearTimeout(rfT); const id = rf.closest(".pb-it").dataset.id, x = it(id); if (!x || !x.ref) return;
+    if (rfHeld && rfHeld !== rf) rfEnd();
     if (!rf.querySelector("video")) hoverPlay(rf, x.ref.k, segOf(x.ref)); rfShow(rf, id); }
-  function refOut(e) { const rf = e.target.closest(".pb-cut .rf"); if (!rf || rf.contains(e.relatedTarget)) return; hoverStop(rf);
-    if (!(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".pb-rfbar"))) rfT = setTimeout(rfHide, 250); }
-  /* 컷 위 REF 에 올리면 그 위에 작은 단추 줄 — 구간 조절 · 원본 열기 · 떼기 (보드 크기와 상관없이 같은 크기로) */
-  function rfShow(rf, id) { const bar = host.querySelector(".pb-rfbar"), vw = host.querySelector(".pb-view"); if (!bar || !vw) return;
-    bar.dataset.id = id; bar.hidden = false; const r = rf.getBoundingClientRect(), v = vw.getBoundingClientRect();
-    bar.style.left = Math.max(4, Math.min(v.width - bar.offsetWidth - 4, r.right - v.left - bar.offsetWidth)) + "px"; bar.style.top = Math.max(4, r.top - v.top - bar.offsetHeight - 4) + "px"; }
-  function rfHide() { const bar = host && host.querySelector(".pb-rfbar"); if (bar) bar.hidden = true; }
+  function refOut(e) { const rf = e.target.closest(".pb-cut .rf"); if (!rf || rf.contains(e.relatedTarget)) return;
+    if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".pb-rfbar")) return;      // 단추 줄로 건너가는 중 — 영상은 그대로 둔다
+    clearTimeout(rfT); rfT = setTimeout(rfEnd, 320); }
+  /* 컷 위 REF 에 올리면 단추 줄(구간 조절 · 원본 열기 · 떼기)이 뜬다 (보드 크기와 상관없이 같은 크기로).
+     ★ REF 는 올리면 컷 폭만큼 위로 커진다. 예전에는 커지기 '전' 자리를 재서 단추 줄을 놓는 바람에, 커진 영상 한가운데를 단추 줄이 가렸다 (12/24).
+       이제는 다 커진 뒤의 자리를 셈해서, 영상과 그 위 이름표를 가리지 않게 바로 위 바깥에 놓는다. 위에 자리가 없으면(화면 맨 위) 영상 아래에 놓는다.
+       단추 줄에 마우스를 올려 둔 동안에도 영상은 커진 채 계속 재생된다. */
+  function rfShow(rf, id) { const bar = host.querySelector(".pb-rfbar"), vw = host.querySelector(".pb-view"), cutEl = rf.closest(".pb-it"); if (!bar || !vw || !cutEl) return;
+    bar.dataset.id = id; bar.hidden = false; rfHeld = rf; rf.classList.add("hold");
+    const c = cutEl.getBoundingClientRect(), v = vw.getBoundingClientRect(), k = c.width / (cutEl.offsetWidth || c.width || 1);
+    const bottom = c.top + 18 * k, top = bottom - c.width * 9 / 16, bw = bar.offsetWidth, bh = bar.offsetHeight;
+    let y = top - 16 * k - bh - 2;                                   // 커진 영상 + 이름표 한 줄 위
+    if (y - v.top < 4) y = bottom + 6;                               // 위에 자리가 없으면 영상 아래로
+    bar.style.left = Math.max(4, Math.min(v.width - bw - 4, c.right - v.left - bw)) + "px"; bar.style.top = Math.max(4, Math.min(v.height - bh - 4, y - v.top)) + "px"; }
+  function rfHide() { const bar = host && host.querySelector(".pb-rfbar"); if (bar) bar.hidden = true; if (rfHeld) { rfHeld.classList.remove("hold"); rfHeld = null; } }
+  function rfEnd() { clearTimeout(rfT); if (rfHeld) hoverStop(rfHeld); rfHide(); }
   function rfAct(e) { const b = e.target.closest("[data-rf]"), bar = host.querySelector(".pb-rfbar"), x = bar && it(bar.dataset.id); if (!b || !x || !x.ref) return; rfHide();
     host.querySelectorAll(".pb-cut .rf video").forEach((v) => hoverStop(v.parentNode));
     if (b.dataset.rf === "del") { mark(); x.ref = null; draw(); changed(); api.say("REF 를 뗐어요 — 되돌리려면 Ctrl+Z"); }
@@ -568,20 +609,31 @@
     m.addEventListener("click", (e) => { if (e.target.closest("[data-x]")) return m.remove(); const b = e.target.closest(".pb-ad"); if (b) { m.remove(); done(api.ads().find((a) => a.k === b.dataset.k)); } });
   }
   /* ---------- 화면 ---------- */
-  function startHTML() { const n = api.ads().length;
-    return `<div class="pb-start"><h2>트리트</h2><p>흰 쪽(CONCEPT · TONE · TREATMENT) 위에 막(# 기 · 승 · 전 · 결)마다 컷이 나란히 놓이고, 컷 위에는 내가 모은 REF 가 올라가는 콘티입니다. 그 위에서 피그마처럼 끌어 옮기고 고쳐 쓰며 정리해요. 어떻게 시작할지 골라 주세요.</p>
-      <div class="pb-ways">
-        <button class="pb-way" data-way="sample"><b>예시 보기<em>처음이라면</em></b><span>가상의 30초 커피 광고 콘티 8컷이 들어 있습니다. 끌어 보고 고쳐 보며 쓰는 법을 익힙니다.</span></button>
-        <button class="pb-way" data-way="ad"><b>분석한 광고의 구조 옮겨 오기</b><span>${n ? `분석해 둔 광고 ${n}편 중 하나를 고르면, 그 장면 단계가 컷으로 깔리고 원본 장면이 REF로 붙습니다.` : "[2 광고 구조 분석]에서 영상을 분석하면 쓸 수 있습니다."}</span></button>
-        <button class="pb-way" data-way="mcp"><b>Claude · Codex 에서 짜기</b><span>내 Claude 나 Codex 에서 이야기하며 짜면 reftown MCP 로 이 화면에 바로 반영돼요. 연결하는 법과 말해 볼 것을 보여 드려요.</span></button>
-        <button class="pb-way" data-way="blank"><b>빈 보드</b><span>CONCEPT · TONE 쪽과 빈 컷 다섯 장이 놓인 TREATMENT 쪽에서 시작합니다.</span></button>
-      </div></div>`; }
-  function start(el) { el.innerHTML = `<div class="pb" tabindex="0" style="overflow:auto">${startHTML()}</div>`; host = el.firstElementChild;
+  /* 시작 화면 (12/24) — 트리트는 내 Claude · Codex 와 이야기하면서 만드는 것이라, 고를 것을 늘어놓지 않고 그 순서(연결 → 말하기 → 다듬기)만 보여 준다.
+     눌러 볼 것은 [예시 먼저 보기] 하나. 빈 트리트 · 구조 옮겨 오기는 아래 작은 글로만 둔다(에이전트에게 말해도 된다). */
+  const SAY = ["Reftown 에 새 트리트 만들어 줘 — ○○ 30초 광고야", "이 링크 받아서 구조 분석하고, 그 구조로 트리트 짜 줘", "내 REF 에서 컷마다 어울리는 장면을 찾아 컷 위에 올려 줘"];
+  function startHTML() { const i = api.mcp() || {}, pv = ["c05", "t01", "t09"].map((f) => `<i style="background-image:url('sample/becoming/${f}.jpg')"></i>`).join("");
+    return `<div class="pb-start"><h2>트리트</h2><p class="ld">내 Claude · Codex 와 이야기하면서 짜는 <b>콘티 보드</b>입니다. 컷마다 내가 모은 REF 영상이 올라가고, 에이전트가 고치면 이 화면에 바로 나타납니다.</p>
+      <p class="pb-not"><b>콘티 그림을 그려 주는 앱이 아닙니다.</b> 그림은 내 Claude · Codex 가 이미지 도구로 만들어 넣거나, 내가 만든 것을 붙여 넣습니다. Reftown 은 REF 를 컷 위에 올리고 판을 정리해 보여 줍니다.</p>
+      <button class="pb-hero" data-way="sample"><div class="pv">${pv}</div><div class="tx"><em>예시</em><b>먼저 예시부터 보세요</b><span>실제로 만든 1분 필름의 트리트입니다. 콘티 38컷, 톤 20장, 컷 위에 올린 REF 영상 19개 — REF 를 누르면 그 광고의 구조 분석까지 열립니다.</span><u>예시 열기</u></div></button>
+      <h3 class="pb-h3">이렇게 씁니다</h3>
+      <ol class="pb-steps">
+        <li><b>연결하기<small>처음 한 번만</small></b><span>명령을 복사해 터미널에 붙여 넣고, Claude · Codex 를 새로 엽니다.</span>${i.ok ? `<div class="pb-ex"><button data-cp="${E(i.claude)}" title="${E(i.claude)}">Claude Code 용 명령 복사</button><button data-cp="${E(i.codex)}" title="${E(i.codex)}">Codex 용 명령 복사</button></div>` : `<span>이 컴퓨터에서 MCP 서버 파일을 찾지 못했어요.</span>`}</li>
+        <li><b>말하기</b><span>내 Claude · Codex 에 이렇게 말해 보세요. 누르면 복사됩니다.</span><div class="pb-ex">${SAY.map((x) => `<button data-cp="${E(x)}">${E(x)}</button>`).join("")}</div></li>
+        <li><b>여기서 다듬기</b><span>만들어진 트리트가 이 화면에 열립니다. 컷을 끌어 옮기고 글을 두 번 눌러 고칩니다. 에이전트가 고친 것은 Ctrl+Z 로 되돌립니다.</span></li>
+      </ol>
+      <div class="pb-does">
+        <div><h4>Reftown 이 하는 일</h4><ul><li>내가 모은 <b>REF 영상을 컷 위에 올리고</b>, 그 구간만 재생합니다</li><li>컷 · 카피 · 소리 · 막을 <b>한 판에 정리</b>해 보여 줍니다</li><li>에이전트가 고친 것을 <b>바로 화면에 반영</b>합니다</li></ul></div>
+        <div class="no"><h4>Reftown 은 콘티 그림을 그리지 않습니다</h4><ul><li>그림을 만드는 기능은 <b>이 앱에 없습니다</b></li><li>그림은 <b>내 Claude · Codex 가 이미지 도구로 만들어</b> 넣거나, 내가 만든 것을 컷에 붙여 넣습니다 (Ctrl+V)</li><li>그림이 없어도 장면 글과 REF 만으로 트리트가 됩니다</li></ul></div>
+      </div>
+      <p class="pb-alt">직접 시작하려면 — <button data-way="blank">빈 트리트</button> · <button data-way="ad">분석한 광고의 구조 옮겨 오기</button></p></div>`; }
+  function start(el) { el.innerHTML = `<div class="pb" tabindex="0" style="overflow:auto;container-type:inline-size">${startHTML()}</div>`; host = el.firstElementChild;
     const make = async (p) => { p.id = "p" + Date.now().toString(36); await api.create(p); };
-    host.addEventListener("click", (e) => { const w = e.target.closest("[data-way]"); if (!w) return; const k = w.dataset.way;
-      if (k === "sample") make(sample()); else if (k === "blank") make(blank());
-      else if (k === "ad") pickAd("구조를 옮겨 올 광고", "고른 광고의 장면 단계가 컷으로 깔립니다.", (a) => make(fromAd(a)));
-      else mcpDialog(); }); }
+    host.addEventListener("click", (e) => { const cp = e.target.closest("[data-cp]"); if (cp) return copyText(cp.dataset.cp);
+      const w = e.target.closest("[data-way]"); if (!w) return; const k = w.dataset.way;
+      if (k === "sample") { const u = w.querySelector("u"); w.disabled = true; u.textContent = "예시를 여는 중… (REF 영상을 작업실에 담고 있어요)"; sample().then(make).catch((x) => { w.disabled = false; u.textContent = "예시 열기"; api.say("예시를 열지 못했어요 — " + (x && x.message || x)); }); }
+      else if (k === "blank") make(blank());
+      else if (k === "ad") pickAd("구조를 옮겨 올 광고", "고른 광고의 장면 단계가 컷으로 깔립니다.", (a) => make(fromAd(a))); }); }
 
   function mount(el, a) {
     mounts++; css(); api = a; P = api.plan(); sel.clear(); undo = []; redo = []; clip = clip || [];
@@ -594,7 +646,7 @@
         <button class="pb-b narrow" data-pbm="add" title="메모 · 글 · 막 · 쪽">＋ 더하기 ▾</button>
         <span class="sp"></span><button class="pb-b ic" data-pb="undo" title="되돌리기 (Ctrl+Z)">↶</button><button class="pb-b ic" data-pb="redo" title="다시 하기 (Ctrl+Shift+Z)">↷</button>
         <span class="wide"><button class="pb-b" data-pb="arr" title="막 안의 컷을 놓인 순서대로 가지런히 붙입니다">줄 맞추기</button><button class="pb-b" data-pb="num" title="놓인 자리 순서대로 번호를 다시 매깁니다">번호 다시</button></span>
-        <span class="gr"></span><span class="pb-sum st" style="min-width:0"></span><button class="pb-b" data-pb="sref" title="내가 모은 REF 를 컷 위에 올립니다">내 REF</button><button class="pb-b wide2" data-pb="mcp" title="내 Claude · Codex 에서 이 트리트를 같이 짜는 법">Claude · Codex</button><span class="st sv">저장됨</span>
+        <span class="gr"></span><span class="pb-sum st" style="min-width:0"></span><button class="pb-b" data-pb="sref" title="내가 모은 REF 를 컷 위에 올립니다">내 REF</button><button class="pb-b wide2" data-pb="mcp" title="내 Claude · Codex 에서 이 트리트를 같이 짜는 법">Claude · Codex 로 짜는 법</button><span class="st sv">저장됨</span>
         <button class="pb-b ic" data-pbm="more" title="더 보기 — 사용법 · 정리 · 지우기">⋯</button><div class="pb-menu" hidden></div></div>
       <div class="pb-body"><div class="pb-view"><div class="pb-stage"></div>
         <div class="pb-pick"></div><button class="pb-help" data-pb="help" title="마우스 · 키보드로 하는 법">⌨ 사용법</button><div class="pb-rfbar" hidden><button data-rf="seg" title="이 REF 의 시작 · 끝을 다시 고릅니다">✂ 구간 조절</button><button data-rf="open" title="오른쪽 창에 원본을 엽니다">원본 열기</button><button data-rf="del" class="dg" title="컷에서 이 REF 를 뗍니다">떼기</button></div>
@@ -617,7 +669,8 @@
     /* 키 · 붙여 넣기는 작업실(reflib.js)이 먼저 받아 PLANBOARD.key / keyup / paste 로 넘겨준다 */
     host.querySelector(".nm").addEventListener("change", (e) => { P.name = e.target.value.trim() || "새 트리트"; e.target.value = P.name; api.save().then(() => api.renamed()); });
     host.querySelector(".pb-bar").addEventListener("click", click); host.querySelector(".pb-zoom").addEventListener("click", click); host.querySelector(".pb-help").addEventListener("click", click);
-    host.querySelector(".pb-rfbar").addEventListener("click", rfAct); host.querySelector(".pb-rfbar").addEventListener("pointerleave", (e) => { if (!(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".pb-cut .rf"))) rfHide(); });
+    host.querySelector(".pb-rfbar").addEventListener("click", rfAct); host.querySelector(".pb-rfbar").addEventListener("pointerenter", () => clearTimeout(rfT));
+    host.querySelector(".pb-rfbar").addEventListener("pointerleave", (e) => { if (rfHeld && e.relatedTarget && rfHeld.contains(e.relatedTarget)) return; clearTimeout(rfT); rfT = setTimeout(rfEnd, 220); });
     if (!docBound) { docBound = true; document.addEventListener("pointerdown", (e) => { const m = host && host.isConnected && host.querySelector(".pb-menu"); if (m && !m.hidden && !e.target.closest(".pb-menu,[data-pbm]")) m.hidden = true; }, true); }
     host.focus({ preventScroll: true });
   }
@@ -654,6 +707,6 @@
     else if (k === "del") api.drop();
     host.focus({ preventScroll: true });
   }
-  window.PLANBOARD = { mount, sample, fromAd, external, get dirty() { return dirty(); }, get id() { return P && P.board && host && host.isConnected ? P.id : null; }, get items() { return B && B.items; }, key, paste, keyup: (e) => { if (e.key === " ") space = false; }, get on() { return !!(host && host.isConnected && B && host.querySelector(".pb-view")); },
+  window.PLANBOARD = { mount, sample, fromAd, external, fitTo, zoomKey: (d) => { if (host && host.isConnected && host.querySelector(".pb-view") && B) { zoomBy(d === "in" ? 1.25 : 0.8); changed(); } }, create: async (p) => { p.id = "p" + Date.now().toString(36); await api.create(p); return p.id; }, get dirty() { return dirty(); }, get id() { return P && P.board && host && host.isConnected ? P.id : null; }, get items() { return B && B.items; }, key, paste, keyup: (e) => { if (e.key === " ") space = false; }, get on() { return !!(host && host.isConnected && B && host.querySelector(".pb-view")); },
     get state() { return { undo: undo.length, redo: redo.length, sel: sel.size, mounts }; } };
 })();

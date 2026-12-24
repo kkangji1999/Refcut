@@ -49,7 +49,8 @@ app.whenReady().then(async () => {
     /* ①-2 탭 구성 · 영상 넣기 */
     const tabs = await js(`[...document.querySelectorAll("#reflib .rl-tab")].map(b=>b.querySelector("span").textContent.trim())`);
     ok(JSON.stringify(tabs) === JSON.stringify(["전체 REF","광고 구조 분석","트리트","톤","그래픽","트랜지션 클립","원테이크 클립"]), "탭: " + tabs.join(" · "));
-    ok(await js(`REFLIB.go("ref",0), !!document.querySelector('#reflib .rl-main [data-act="add"]') && !!document.querySelector('#reflib .rl-top [data-act="add"]')`), "[＋ 영상 넣기] 단추가 위 줄과 빈 화면에 있다");
+    ok(await js(`REFLIB.go("ref",0), !!document.querySelector('#reflib .rl-main [data-act="add"]') && getComputedStyle(document.querySelector('#reflib .rl-top [data-act="add"]')).display!=="none"`), "[＋ 영상 넣기] 단추가 위 줄과 빈 화면에 있다");
+    ok(await js(`REFLIB.go("plan",0), getComputedStyle(document.querySelector('#reflib .rl-top [data-act="add"]')).display==="none" && (REFLIB.go("ad",1), getComputedStyle(document.querySelector('#reflib .rl-top [data-act="add"]')).display==="none") && (REFLIB.go("ref",0), true)`), "위 줄의 [＋ 영상 넣기] 는 「전체 REF」 탭에서만 보인다");
     const CLIP = path.join(OUT, "clip.mp4");
     if (!fs.existsSync(CLIP)) await require("./make-clip").make(CLIP, false);
     const n = await js(`REFLIB.addVideos([{path:${JSON.stringify(CLIP)}}])`); await sleep(600);
@@ -59,6 +60,14 @@ app.whenReady().then(async () => {
     const file = path.join(SAVE, "작업실", "작업실 데이터.json");
     ok(fs.existsSync(file) && JSON.parse(fs.readFileSync(file, "utf8")).ref.length === 1, "저장 폴더\\작업실 에 데이터 파일이 생겼다");
     ok(await js(`REFLIB.addVideos([{path:${JSON.stringify(CLIP)}}])`) === 0 && await js(`REFLIB.data.ref.length`) === 1, "같은 영상을 또 넣으면 건너뛴다");
+    /* 12/24 메인 화면의 [작업실로] — 보고 있는 추출 영상을 작업실에 담고, 다음 할 일을 고른다 */
+    { ok(await js(`(()=>{ const a=[...document.querySelectorAll("#vPane .lbActs .mini")].map(b=>b.id); return a.indexOf("roomVid")===a.indexOf("cmpVid")+1 && a.indexOf("prVid")===a.indexOf("roomVid")+1 })()`), "메인 화면 영상 단추 줄 — [비교] 와 [코덱] 사이에 [작업실로]");
+      await js(`REFLIB.close(); S.playSrc=${JSON.stringify(CLIP)}; document.getElementById("roomVid").click(); 1`); await sleep(1200);
+      const d = await js(`({on:document.getElementById("dlg").classList.contains("on"), t:document.getElementById("dlgTitle").textContent, k:[...document.querySelectorAll("#dlg .choiceBtn")].map(b=>b.dataset.k).join()})`);
+      ok(d.on && /작업실/.test(d.t) && d.k === "an,plan,room,stay" && await js(`REFLIB.data.ref.length`) === 1, "[작업실로] — 작업실에 담기고(이미 있으면 그대로) 「구조 분석 · 트리트에서 REF 로 · 작업실에서 보기 · 그대로」를 묻는다 " + JSON.stringify(d));
+      await js(`document.querySelector('#dlg .choiceBtn[data-k="plan"]').click(); 1`); await sleep(1500);
+      ok(await js(`document.getElementById("reflib").classList.contains("on") && !!document.querySelector("#reflib .rl-tab.on[data-sec=plan]")`), "「트리트에서 REF 로 쓰기」를 고르면 작업실의 트리트 탭이 열린다");
+      await js(`S.playSrc=null; REFLIB.go("ref",0); 1`); await sleep(400); }
     errs.length = 0;
     await js(`document.querySelector("#reflib .rl-card").click(); 1`); await sleep(1200);
     const d = await js(`(()=>{ const v=document.querySelector("#reflib .rl-det video"); return {v:!!v, rs:v?v.readyState:0, err:v&&v.error?v.error.code:0} })()`);

@@ -31,8 +31,10 @@
       const py = (PH + PG) * (2 + p / 2); items.push(page(py, "TREATMENT", secs.length > 2 ? "MAIN " + (p / 2 + 1) : "MAIN"));
       let ry = py + 176;
       secs.slice(p, p + 2).forEach((g, ri) => { const n = g.cuts.length, u = Math.min(U, Math.floor((ROW - CG * (n - 1)) / n)), W = n * u + CG * (n - 1), left = Math.round((PW - W) / 2 + (((p / 2 + ri) % 2) ? 35 : -35));
-        items.push({ id: uid(), t: "sec", x: left, y: ry, w: W, h: secH(u), text: g.name });
-        g.cuts.forEach((c, i) => { c.w = u; c.x = left + i * (u + CG); c.y = ry + TOP; items.push(c); }); ry += secH(u) + 22; });
+        /* 컷 아래 글(카피 · 소리)이 길면 그만큼 막을 키워 다음 막 줄과 겹치지 않게 (12/24) — 쪽을 넘지 않는 만큼만 */
+        const need = Math.max(...g.cuts.map((c) => 10 + (c.copy ? lines(c.copy, 17, u - 12) * 24 : 22) + 2 + (c.snd ? lines(c.snd, 13, u - 12) * 18.2 : 16))), ex = ri ? 0 : Math.min(62, Math.max(0, Math.ceil(need - 76)));
+        items.push({ id: uid(), t: "sec", x: left, y: ry, w: W, h: secH(u) + ex, text: g.name });
+        g.cuts.forEach((c, i) => { c.w = u; c.x = left + i * (u + CG); c.y = ry + TOP; items.push(c); }); ry += secH(u) + ex + 22; });
     }
     let sy = 0; for (const n of S.side || []) { if (!n || !n.text) continue; const h = n.h || 200; items.push({ id: uid(), t: "note", x: PW + 60, y: sy, w: 300, h, c: n.c || 0, text: n.text }); sy += h + 16; }
     return { name: S.name, one: S.one || "", board: { view: null, items } };
@@ -115,11 +117,14 @@
     return { id: P.id, name: P.name, title: txt("title"), tag: txt("tag"), one: txt("one"), acts,
       total_sec: Math.round(items.filter((c) => c.t === "cut").reduce((n, c) => n + (+c.dur || 0), 0) * 10) / 10,
       tone_images: tone ? items.filter((i) => i.t === "img" && pageOf(items, i) === tone).map((i) => i.cap || "") : [],
+      pages: pages(items).map((p) => ({ id: p.id, name: p.text || "", sub: p.sub || undefined })),
+      texts: items.filter((x) => x.t === "text" && !x.key).map((x) => ({ id: x.id, page: (pageOf(items, x) || {}).text || undefined, text: String(x.text || "").slice(0, 200) })),
+      images: items.filter((x) => x.t === "img").map((x) => ({ id: x.id, page: (pageOf(items, x) || {}).text || undefined, caption: x.cap || "", ref: x.ref ? x.ref.k : undefined })),
       notes: items.filter((x) => x.t === "note").map((n) => ({ id: n.id, text: n.text })) };
   }
 
   /* ---------- 고칠 것을 보드에 ----------
-     op: add_cut · edit_cut · del_cut · move_cut · add_act · rename_act · del_act · set_ref · clear_ref · set_image · add_image · add_note · edit_note · del_note · set_title · set_tag · set_one · set_name
+     op: add_page · edit_page · add_text · edit_text · del_item · add_cut · edit_cut · del_cut · move_cut · add_act · rename_act · del_act · set_ref · clear_ref · set_image · add_image · add_note · edit_note · del_note · set_title · set_tag · set_one · set_name
      글 칸에 "-" 를 주면 그 칸을 비운다. ctx.ref(k) → {name} (REF 를 찾을 때) */
   function applyOps(P, ops, ctx = {}) {
     const B = P.board, done = [], bad = [], touched = [];
@@ -138,7 +143,12 @@
         else if (o.op === "del_cut") { const c = C(o.cut); if (!c) throw new Error("컷 없음 " + o.cut); const s = secOf(c); B.items = B.items.filter((x) => x !== c); if (s) fitSec(B.items, s); done.push(`${lab(c)} 지움`); }
         else if (o.op === "move_cut") { const c = C(o.cut); if (!c) throw new Error("컷 없음 " + o.cut); const from = secOf(c); let s = secBy(o.act) || from; if (!s) s = newAct(B.items, o.act || "새 막", "");
           const af = o.after && C(o.after); c.y = s.y + TOP; c.x = af ? af.x + 1 : (o.after === "first" ? s.x - 1 : s.x + s.w + 1); fitSec(B.items, s); if (from && from !== s) fitSec(B.items, from); touched.push(c.id); done.push(`${lab(c)} 옮김`); }
-        else if (o.op === "add_act") { if (secsSorted(B.items).some((s) => s.text === o.act)) continue; newAct(B.items, o.act || "새 막", o.after); done.push(`막 「${o.act}」`); }
+        else if (o.op === "add_act") { if (secsSorted(B.items).some((s) => s.text === o.act)) continue;
+          const pg0 = o.page ? pages(B.items) : [], pg = o.page ? (pg0.find((p) => p.id === o.page) || pg0.find((p) => p.text === String(o.page)) || pg0.find((p) => p.text === String(o.page).toUpperCase())) : null;
+          if (o.page && !pg) throw new Error("쪽 없음 " + o.page);
+          if (pg) { const on = secsSorted(B.items).filter((s) => pageOf(B.items, s) === pg), last = on[on.length - 1]; if (last) newAct(B.items, o.act || "새 막", last.text);   // 그 쪽의 마지막 막 아래에
+            else B.items.push({ id: uid(), t: "sec", x: pg.x + 155, y: pg.y + 176, w: U, h: secH(U), text: o.act || "새 막" }); }
+          else newAct(B.items, o.act || "새 막", o.after); done.push(`막 「${o.act}」`); }
         else if (o.op === "rename_act") { const s = secBy(o.act); if (!s || !o.text) throw new Error("막 없음 " + o.act); s.text = o.text; done.push(`막 이름 「${o.text}」`); }
         else if (o.op === "del_act") { const s = secBy(o.act); if (!s) throw new Error("막 없음 " + o.act); const cs = cutsIn(B.items, s); B.items = B.items.filter((x) => x !== s && !cs.includes(x)); done.push(`막 「${s.text}」 지움 (컷 ${cs.length}장)`); }
         else if (o.op === "set_ref") { const c = C(o.cut), r = ctx.ref ? ctx.ref(o.ref_k) : { name: o.ref_k }; if (!c) throw new Error("컷 없음 " + o.cut); if (!r) throw new Error("REF 없음 " + o.ref_k);
@@ -155,6 +165,21 @@
         else if (o.op === "edit_note") { const n = B.items.find((x) => x.id === o.note && x.t === "note"); if (!n) throw new Error("메모 없음 " + o.note); n.text = o.text; done.push("메모 고침"); }
         else if (o.op === "del_note") { B.items = B.items.filter((x) => !(x.id === o.note && x.t === "note")); done.push("메모 지움"); }
         else if (/^set_(title|tag|one)$/.test(o.op)) { const k = o.op.slice(4), x = B.items.find((i) => i.t === "text" && i.key === k); if (!x) throw new Error("글 칸 없음 " + k); x.text = o.text || ""; if (k === "one") P.one = x.text; done.push({ title: "제목", tag: "한 줄 정보", one: "소개 문장" }[k]); }
+        else if (o.op === "add_page") { const pg = pages(B.items), nm = String(o.text || "TREATMENT").trim() || "TREATMENT";
+          const n = { id: uid(), t: "page", x: pg.length ? pg[0].x : 0, y: pg.length ? Math.max(...pg.map((p) => p.y + p.h)) + PG : 0, w: PW, h: PH, head: pg.length ? pg[0].head : projOf(P.name), text: nm, sub: o.sub || "" };
+          B.items.push(n); touched.push(n.id); done.push(`쪽 「${nm}」 추가`); }
+        else if (o.op === "edit_page") { const pg = pages(B.items), p = pg.find((x) => x.id === o.item) || pg.find((x) => x.text === String(o.page || "")) || pg.find((x) => x.text === String(o.page || "").toUpperCase()); if (!p) throw new Error("쪽 없음 " + (o.item || o.page));
+          if (typeof o.text === "string" && o.text) p.text = o.text; if (typeof o.sub === "string") p.sub = o.sub === "-" ? "" : o.sub; if (typeof o.head === "string" && o.head) pg.forEach((x) => x.head = o.head); touched.push(p.id); done.push(`쪽 「${p.text}」 고침`); }
+        else if (o.op === "add_text") { if (!o.text) continue; const pg0 = pages(B.items), pg = o.page ? (pg0.find((p) => p.id === o.page) || pg0.find((p) => p.text === String(o.page)) || pg0.find((p) => p.text === String(o.page).toUpperCase())) : null; if (o.page && !pg) throw new Error("쪽 없음 " + o.page);
+          const fsz = Math.max(10, Math.min(80, +o.size || 18)), w = Math.max(120, Math.min(1300, +o.w || 620)), h = (x) => lines(x.text, x.fs || 16, x.w || 400) * (x.fs || 16) * 1.45;
+          let at; if (pg) { const on = B.items.filter((x) => (x.t === "text" || x.t === "img") && !x.key && pageOf(B.items, x) === pg && x.x < pg.x + 120 + w); at = { x: pg.x + 120, y: on.reduce((m, x) => Math.max(m, x.y + (x.t === "img" ? x.w * 9 / 16 + 46 : h(x)) + 18), pg.y + 190) }; }
+          else at = { x: -w - 80, y: B.items.filter((x) => x.x < 0).reduce((m, x) => Math.max(m, x.y + 240), 0) };
+          const n = T({ x: Math.round(at.x), y: Math.round(at.y), w, fs: fsz, wt: +o.weight || (fsz >= 24 ? 800 : 500), lh: 1.5, text: o.text }); B.items.push(n); touched.push(n.id); done.push(pg ? `${pg.text} 쪽에 글` : "글"); }
+        else if (o.op === "edit_text") { const n = B.items.find((x) => x.id === o.item && x.t === "text"); if (!n) throw new Error("글 없음 " + o.item); n.text = o.text === "-" ? "" : (o.text || ""); if (+o.size > 0) n.fs = Math.max(10, Math.min(80, +o.size)); touched.push(n.id); done.push("글 고침"); }
+        else if (o.op === "del_item") { const n = B.items.find((x) => x.id === o.item); if (!n) throw new Error("없는 id " + o.item);
+          if (!["img", "text", "note", "page"].includes(n.t) || n.key) throw new Error("이 op 로는 그림 · 글 · 메모 · 빈 쪽만 지웁니다 (컷은 del_cut, 막은 del_act)");
+          if (n.t === "page" && B.items.some((x) => x !== n && x.t !== "page" && pageOf(B.items, x) === n)) throw new Error("쪽 위에 놓인 것이 있어 지우지 않았습니다 — 먼저 옮기거나 지우세요");
+          B.items = B.items.filter((x) => x !== n); done.push({ img: "그림", text: "글", note: "메모", page: "쪽" }[n.t] + " 지움"); }
         else if (o.op === "set_name") { if (o.text) { P.name = o.text; done.push("트리트 이름"); } }
         else throw new Error("모르는 op " + o.op);
       } catch (e) { bad.push(`${o && o.op}: ${e.message}`); }

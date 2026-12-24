@@ -146,6 +146,8 @@ function createWindow() {
   });
 
   win.loadFile(path.join(__dirname, "app", "index.html"));
+  /* 뒤에서 도는 일꾼 창(MCP 작업)은 이 창이 닫히면 같이 닫는다 — 숨은 창이 남아 앱이 안 꺼지는 일이 없게 */
+  win.on("closed", () => { try { bgClose(); } catch (e) {} });
 
   /* ★ 창이 뜨고 닫힐 때의 흐려짐(setOpacity) 효과는 뺐다 (12/21).
      setOpacity 를 한 번이라도 부르면 Windows 가 창을 '반투명 창(layered window)'으로 바꾸고, 효과가 끝나도 되돌리지 않는다.
@@ -166,7 +168,10 @@ function createWindow() {
     try { fs.writeFileSync(확대파일, JSON.stringify({ level: 확대 })); } catch (_) {}
   };
   win.webContents.on("did-finish-load", () => { try { win.webContents.setZoomLevel(확대); } catch (_) {} });
-  win.webContents.on("zoom-changed", (_e, dir) => 확대적용(확대 + (dir === "in" ? 0.5 : -0.5)));   // Ctrl + 휠
+  /* 12/24 트리트 탭이 열려 있는 동안은 앱 확대를 잠근다 — Ctrl + ＋ / － 는 트리트 보드만 확대 · 축소한다 (화면이 알려 준다) */
+  let 확대잠금 = false;
+  ipcMain.removeAllListeners("zoomLock"); ipcMain.on("zoomLock", (e, v) => { if (win && e.sender === win.webContents) 확대잠금 = !!v; });
+  win.webContents.on("zoom-changed", (_e, dir) => { if (!확대잠금) 확대적용(확대 + (dir === "in" ? 0.5 : -0.5)); });   // Ctrl + 휠
 
   /* 개발자 도구는 필요할 때만 F12 로 연다 (켤 때마다 뜨면 방해된다) */
   win.webContents.on("before-input-event", (e, input) => {
@@ -178,8 +183,8 @@ function createWindow() {
     }
     if (input.type === "keyDown" && input.control && !input.alt) {
       const k = input.key, c = input.code;
-      if (k === "=" || k === "+" || c === "Equal" || c === "NumpadAdd") { 확대적용(확대 + 0.5); e.preventDefault(); }
-      else if (k === "-" || k === "_" || c === "Minus" || c === "NumpadSubtract") { 확대적용(확대 - 0.5); e.preventDefault(); }
+      if (k === "=" || k === "+" || c === "Equal" || c === "NumpadAdd") { if (확대잠금) win.webContents.send("zoomKey", "in"); else 확대적용(확대 + 0.5); e.preventDefault(); }
+      else if (k === "-" || k === "_" || c === "Minus" || c === "NumpadSubtract") { if (확대잠금) win.webContents.send("zoomKey", "out"); else 확대적용(확대 - 0.5); e.preventDefault(); }
       else if ((k === "0" || c === "Digit0" || c === "Numpad0") && !input.shift) { 확대적용(0); e.preventDefault(); }
     }
   });
@@ -3132,16 +3137,49 @@ ipcMain.handle("readFile", (_e, p) => {
    화면은 진행 상황을 「<id>.json」에 적는다. 앱이 꺼져 있으면 MCP 가 「_켜짐.json」의 실행 파일로 켠다 */
 const MCPJ = () => path.join(app.getPath("userData"), "MCP 작업");
 const mcpQ = []; let mcpReady = false;
+/* ★ 뒤에서 도는 일꾼 창 (12/24) — 맡긴 영상은 보이는 화면을 건드리지 않고 여기서 받고 · 추출한다.
+     예전에는 보이는 화면의 대기열에 넣고 [추출 시작] 을 대신 눌렀다. 그러면 사용자가 보던 화면 · 대기열이 통째로 그 일에 묶이고,
+     사용자가 추출을 돌리는 중이면 그 뒤에 줄을 서야 했다. 일꾼 창은 같은 화면 코드(index.html?bg=1)를 숨겨 띄운 것이라
+     받기 · 컷 나누기 · 저장 · 기록이 앱과 한 글자도 다르지 않고, 사용자가 하던 일과 나란히 돈다.
+     재생 창이 필요한 사이트(TVCF 등) · 작업실 담기 · 구조 분석은 보이는 화면으로 넘긴다(mcpPass). 일이 없으면 5분 뒤 닫는다. */
+let bg = null, bgReady = false, bgIdleT = null; const bgQ = [], bgLive = new Set();
+function bgEnsure() {
+  if (bg && !bg.isDestroyed()) return bg;
+  bgReady = false;
+  bg = new BrowserWindow({ show: false, width: 1560, height: 940, skipTaskbar: true, title: "Reftown (뒤에서 받는 중)",
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false } });
+  bg.loadFile(path.join(__dirname, "app", "index.html"), { query: { bg: "1" } });
+  bg.on("closed", () => { bg = null; bgReady = false; });
+  return bg;
+}
+function bgDone(id) { if (!bgLive.delete(id) || bgLive.size) return; clearTimeout(bgIdleT);
+  bgIdleT = setTimeout(() => { if (!bgLive.size && bg && !bg.isDestroyed()) bg.destroy(); }, 5 * 60000); }
+function bgClose() { clearTimeout(bgIdleT); try { if (bg && !bg.isDestroyed()) bg.destroy(); } catch (e) {} }
+const toWin = (ch, m) => { try { if (win && !win.isDestroyed()) win.webContents.send(ch, m); } catch (e) {} };
+function mcpToWin(j) { if (mcpReady && win && !win.isDestroyed()) win.webContents.send("mcpJob", j); else mcpQ.push(j); }
 function mcpBeat() { try { fs.mkdirSync(MCPJ(), { recursive: true });
   fs.writeFileSync(path.join(MCPJ(), "_켜짐.json"), JSON.stringify({ pid: process.pid, at: Date.now(), exe: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()] })); } catch (e) {} }
 function mcpScan() { let L = []; try { L = fs.readdirSync(MCPJ()).filter((f) => /\.req\.json$/.test(f)); } catch (e) { return; }
   for (const f of L) { const p = path.join(MCPJ(), f); let j = null; try { j = JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) {} try { fs.unlinkSync(p); } catch (e) { continue; }
     if (!j || !j.id || Date.now() - (+j.at || 0) > 15 * 60000) continue;
     try { fs.writeFileSync(path.join(MCPJ(), j.id + ".json"), JSON.stringify({ id: j.id, kind: j.kind, url: j.url, k: j.k, state: "received", message: "Reftown 이 받았어요", updated: new Date().toISOString() })); } catch (e) {}
-    if (mcpReady && win && !win.isDestroyed()) win.webContents.send("mcpJob", j); else mcpQ.push(j); } }
-app.whenReady().then(() => { mcpBeat(); setInterval(mcpBeat, 5000); setInterval(mcpScan, 1200); });
-ipcMain.handle("mcpJobReady", () => { mcpReady = true; return mcpQ.splice(0); });
+    if (j.kind === "fetch" && process.env.REFTOWN_MCP_BG !== "0") {           // 받기 · 추출은 일꾼 창에서
+      bgEnsure(); bgLive.add(j.id); clearTimeout(bgIdleT);
+      if (bgReady && bg && !bg.isDestroyed()) bg.webContents.send("mcpJob", j); else bgQ.push(j);
+    } else mcpToWin(j); } }
+/* 일이 놓이는 즉시 집는다 — 폴더를 지켜보고(바로), 놓칠 때를 대비해 1초마다도 본다 */
+let mcpWatchT = null;
+app.whenReady().then(() => { mcpBeat(); setInterval(mcpBeat, 5000); setInterval(mcpScan, 1000);
+  try { fs.watch(MCPJ(), () => { clearTimeout(mcpWatchT); mcpWatchT = setTimeout(mcpScan, 40); }); } catch (e) {} });
+app.on("before-quit", bgClose);
+ipcMain.handle("mcpJobReady", (e) => { if (bg && !bg.isDestroyed() && e.sender === bg.webContents) { bgReady = true; return bgQ.splice(0); }
+  mcpReady = true; return mcpQ.splice(0); });
+/* 일꾼 창 → 보이는 화면: 이어서 할 일(작업실 담기 · 구조 분석 · 재생 창이 필요한 사이트) */
+ipcMain.handle("mcpPass", (_e, j) => { if (!j || !j.id) return false; bgDone(j.id); mcpToWin(j); return true; });
+/* 일꾼 창 → 보이는 화면: 한 줄 알림 · 기록 새로 고침 */
+ipcMain.handle("mcpNote", (_e, o) => { toWin("mcpNote", o || {}); return true; });
 ipcMain.handle("mcpJobWrite", (_e, id, o) => { if (!/^[a-z0-9]+$/i.test(String(id))) return false;
+  if (o && (o.state === "done" || o.state === "error")) bgDone(id);
   const f = path.join(MCPJ(), id + ".json"); try { fs.mkdirSync(MCPJ(), { recursive: true }); fs.writeFileSync(f + ".tmp", JSON.stringify(o)); fs.renameSync(f + ".tmp", f); return true; } catch (e) { return false; } });
 /* 트리트: MCP(Claude · Codex)가 파일을 고쳤는지 보려고 고친 시각만 읽는다 */
 ipcMain.handle("fileTimes", (_e, paths) => (paths || []).map((p) => { try { return fs.statSync(p).mtimeMs; } catch (e) { return 0; } }));

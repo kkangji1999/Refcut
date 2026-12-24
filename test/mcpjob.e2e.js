@@ -43,7 +43,7 @@ app.whenReady().then(async () => {
     ok(fs.existsSync(path.join(시험방.앱데이터, "MCP 작업", "_켜짐.json")), "Reftown 이 켜져 있다는 표시(_켜짐.json)를 남긴다");
     M = mcp(); await M.rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
     const tl = await M.rpc("tools/list", {}); const names = tl.result.tools.map(t => t.name);
-    ok(["video_fetch", "job_status", "ref_analyze"].every(n => names.includes(n)) && names.length === 14 && names.includes("video_shrink") && names.includes("video_convert"), "동료용 MCP 에 영상 받기 · 작업 보기 · 구조 분석 · 용량 줄이기 · 변환 도구가 있다 — " + names.join(","));
+    ok(["video_fetch", "job_status", "ref_analyze"].every(n => names.includes(n)) && names.length === 15 && names.includes("treat_delete") && names.includes("video_shrink") && names.includes("video_convert"), "동료용 MCP 에 영상 받기 · 작업 보기 · 구조 분석 · 용량 줄이기 · 변환 도구가 있다 — " + names.join(","));
 
     /* ① 링크 하나로 받기 → 컷 추출 → 작업실 담기 → 구조 분석 */
     const t0 = Date.now();
@@ -59,6 +59,9 @@ app.whenReady().then(async () => {
     const lg = JSON.parse(fs.readFileSync(process.env.REFTOWN_FAKE_LOG, "utf8"));
     ok(lg.args.includes("--model") && !(await js(`$("dlg").classList.contains("on")`)), "MCP 로 맡긴 분석은 [분석할까요?] 를 묻지 않고 내 구독(Claude Code)으로 돈다");
     fs.writeFileSync(path.join(SHOT, "1_끝.png"), (await win.webContents.capturePage()).toPNG());
+    /* 12/24 — 받기 · 추출은 뒤에서 도는 일꾼 창이 한다: 보이는 화면의 대기열 · 결과 화면은 그대로이고, 기록에는 들어와 있다 */
+    const seen = await js(`({q:S.queue.length, run:S.running, res:res.classList.contains("on"), hist:HIST.some(h=>String(h.srcPath||"").replace(/\\//g,"\\\\").toLowerCase()===${JSON.stringify(String(st.video || "").toLowerCase())}), n:HIST.length})`);
+    ok(seen.q === 0 && !seen.run && !seen.res && seen.hist && BrowserWindow.getAllWindows().length === 2, "보이는 화면은 건드리지 않고(대기열 · 결과 화면 그대로) 뒤에서 처리하고, 기록에는 바로 뜬다 " + JSON.stringify(seen));
 
     /* ② 찾아 읽기 — 같은 MCP 의 ref_search 가 방금 분석한 것을 「브랜드 — 캠페인」으로 찾는다 */
     const sr = await M.call("ref_search", { query: "줄무늬 캠페인" });
@@ -70,8 +73,14 @@ app.whenReady().then(async () => {
     if (s2.state !== "done") s2 = await M.call("job_status", { id: s2.id, wait_seconds: 120 });
     ok(s2.state === "done" && s2.video && fs.existsSync(s2.video) && !s2.cuts_folder && s2.ref_k, `extract:false — 영상만 받아 작업실에 담는다 (${s2.state} ${s2.error || ""})`);
 
+    /* ③-2 내 컴퓨터의 영상 파일 — 컷만 뽑는다 (작업실 X) */
+    const LOCAL = path.join(시험방.저장, "내파일", "로컬 영상.mp4"); fs.mkdirSync(path.dirname(LOCAL), { recursive: true }); fs.copyFileSync(CLIP, LOCAL);
+    const tL = Date.now();
+    let sL = await M.call("video_fetch", { path: LOCAL, to_workroom: false, wait_seconds: 120 });
+    if (sL.state !== "done" && sL.id) sL = await M.call("job_status", { id: sL.id, wait_seconds: 120 });
+    ok(sL.state === "done" && sL.shots > 0 && sL.cuts_folder && fs.existsSync(sL.cuts_folder) && !sL.ref_k, `path — 내 컴퓨터의 영상에서 컷을 뽑는다 (${sL.state} ${sL.error || ""} · ${Math.round((Date.now() - tL) / 100) / 10}초)`);
     /* ④ 틀린 주소 · 없는 작업 */
-    await js(`window.__noSniff=true; 1`);        // 시험에서는 재생 창(사람이 재생해 주는 우회)을 열지 않는다
+    for (const w of BrowserWindow.getAllWindows()) await w.webContents.executeJavaScript(`window.__noSniff=true; 1`);        // 시험에서는 재생 창(사람이 재생해 주는 우회)을 열지 않는다
     let s3 = await M.call("video_fetch", { url: "http://127.0.0.1:1/nothing.mp4", wait_seconds: 90 });
     if (s3.state !== "error" && s3.id) s3 = await M.call("job_status", { id: s3.id, wait_seconds: 90 });
     await js(`$("dlg").classList.remove("on"); 1`);

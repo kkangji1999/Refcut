@@ -213,6 +213,12 @@ contextBridge.exposeInMainWorld("CG", {
      손잡이를 건 뒤 그동안 쌓인 것을 한꺼번에 받아 온다. */
   onMcpJob: (cb) => { ipcRenderer.on("mcpJob", (_e, j) => cb(j)); return ipcRenderer.invoke("mcpJobReady").then((l) => (l || []).forEach(cb)); },
   mcpJobWrite: (id, o) => ipcRenderer.invoke("mcpJobWrite", id, o),
+  /* 뒤에서 도는 일꾼 창이 보이는 화면에 일을 넘기거나(작업실 담기 · 구조 분석), 한 줄 알린다 */
+  mcpPass: (j) => ipcRenderer.invoke("mcpPass", j),
+  mcpNote: (o) => ipcRenderer.invoke("mcpNote", o),
+  onMcpNote: (cb) => ipcRenderer.on("mcpNote", (_e, o) => cb(o)),
+  zoomLock: (v) => ipcRenderer.send("zoomLock", !!v),
+  onZoomKey: (cb) => ipcRenderer.on("zoomKey", (_e, d) => cb(d)),
   onDeepLink: (cb) => {
     ipcRenderer.on("deepLink", (_e, job) => cb(job));
     return ipcRenderer.invoke("deepLinkReady").then(list => (list || []).forEach(cb));

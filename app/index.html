@@ -2163,6 +2163,8 @@
               <button class="mini" id="favVid" title="이 영상을 즐겨찾기">♡</button>
               <button class="mini" id="saveVid" title="원본 영상 파일 저장">⬇<span class="lbl"> 영상</span></button>
               <button class="mini" id="cmpVid" title="이 영상을 비교 재생 칸에 올립니다 (새로 받지 않고 이 파일을 그대로 틉니다)">◫<span class="lbl"> 비교</span></button>
+              <!-- 12/24 추출한 영상을 작업실로 보낸다 — 구조 분석 · 트리트의 REF 로 이어 쓰게 -->
+              <button class="mini" id="roomVid" title="작업실로 — 이 영상을 작업실 「전체 REF」에 담습니다. 이어서 구조 분석을 하거나 트리트에서 REF 로 쓸 수 있어요">🗂<span class="lbl"> 작업실로</span></button>
               <!-- 이 파일을 다른 형식 · 다른 용량으로 새로 만든다 — 파일에 하는 일이라 파일 단추 곁에 둔다.
                    ★ 아래 컷 정리 줄 구석에 있을 때는 글자가 길어 줄이 넘치고 스크롤이 생겼다 (12/1) -->
               <button class="mini" id="prVid" style="display:none"
@@ -2622,6 +2624,9 @@ const ckAbort=()=>{ if(ABORT) throw new Aborted(); };
    window.CG 는 Electron 판에서 preload.js 가 심어준다.
    없으면(브라우저) 예전 방식 그대로 동작한다. */
 const IS_EL = !!(window.CG && window.CG.isElectron);
+/* 뒤에서 도는 일꾼 창인가 (12/24) — reftown MCP 가 맡긴 받기 · 추출을 보이는 화면 대신 여기서 한다 (main.js 의 bgEnsure).
+   같은 화면 코드를 숨겨 띄운 것이라 안내 · 업데이트 확인 · 첫 실행 물음처럼 사람에게 보여 줄 것은 띄우지 않는다. */
+const BG = IS_EL && /[?&]bg=1(&|$)/.test(location.search);
 
 /* ---------- 1단계(Electron): ffmpeg 로 프레임 읽기 ----------
    브라우저는 영상을 '실제로 재생'해야 프레임을 볼 수 있어서 영상 길이만큼 걸린다.
@@ -3138,8 +3143,8 @@ function download(blob,name){
    같은 날 두 번째로 내보내면 26.8.1602 로 올린다.
    업데이트 확인은 마디마다 숫자로 비교하므로(verNum) 자리수가 달라도 안전하다. */
 /* 앱으로 켰으면 설치된 진짜 버전을 그대로 쓴다 (여기 숫자는 웹으로 열 때의 몫) */
-const APP_VERSION = (window.CG && window.CG.version) || "26.9.1119";
-const APP_DATE    = "2026.12.22";
+const APP_VERSION = (window.CG && window.CG.version) || "26.9.1120";
+const APP_DATE    = "2026.12.24";
 /* 최신 index.html 이 올라가 있는 주소.
    여기에 넣어두면 [업데이트] 버튼이 새 버전을 확인합니다.
    설치 폴더의 update_url.txt 에 같은 주소를 적어두면
@@ -3282,6 +3287,8 @@ function _progFlush(){
 /* 분석 중에는 매 프레임 호출되므로, 화면 갱신 주기에 한 번만 반영한다 */
 function prog(p,msg,eta,now){
   _progPend={p,msg,eta};
+  /* 숨겨 띄운 일꾼 창은 화면을 그리지 않아 requestAnimationFrame 이 돌지 않을 수 있다 — 시계로 반영한다 (MCP 에 알리는 진행 글이 여기서 나온다) */
+  if(BG){ if(now){ clearTimeout(_progRaf); _progFlush(); return; } if(!_progRaf) _progRaf=setTimeout(_progFlush,150); return; }
   if(now){ if(_progRaf) cancelAnimationFrame(_progRaf); _progFlush(); return; }
   if(!_progRaf) _progRaf=requestAnimationFrame(_progFlush);
 }
@@ -4472,6 +4479,10 @@ async function addLink(url, referer, pageTitle, fallbackUrl){
   /* ★ 일반 방식이 막혔다면, 사용자를 붙잡고 설명하는 대신 곧바로 우회한다.
      브라우저를 열어 재생하게 하고, 잡힌 주소로 조용히 이어서 진행한다.
      (이미 우회로 들어온 주소면 다시 시도하지 않는다) */
+  if(BG && (!r||!r.ok) && !referer && window.CG.sniffOpen && !window.__noSniff){
+    /* 재생 창은 사람이 봐야 한다 — 뒤에서 도는 일꾼 창은 여기서 멈추고 보이는 화면에 넘긴다 (mcpRun) */
+    S.queue=S.queue.filter(x=>x!==placeholder); renderQueue(); window.__bgNeedUI=true; return;
+  }
   if((!r||!r.ok) && !referer && window.CG.sniffOpen && !window.__noSniff){
     placeholder.name= 재생창차례() ? "앞 영상의 재생 창이 끝나면 이어서 엽니다..." : "재생 창에서 영상을 찾는 중...";
     renderQueue();
@@ -4963,7 +4974,9 @@ if(IS_EL){
        startRun 이 그 줄을 '아직 확인 중' 으로 보고 그냥 끝나 버리지 않는다.
        이미 추출 중이면 startRun 의 반복이 새 줄을 알아서 이어 받는다. */
   if(window.CG.onMcpJob) window.CG.onMcpJob(j=>mcpRun(j).catch(e=>mcpPut(j,{state:"error",error:String(e&&e.message||e)})));
-  if(window.CG.onDeepLink) window.CG.onDeepLink(async job=>{
+  /* 일꾼 창이 뒤에서 끝낸 일 — 한 줄 알리고, 기록을 새로 읽는다 */
+  if(!BG && window.CG.onMcpNote) window.CG.onMcpNote(o=>{ if(o&&o.text) toast(o.text); if(o&&o.hist) renderHist(); });
+  if(!BG && window.CG.onDeepLink) window.CG.onDeepLink(async job=>{
     const urls=(job && job.urls)||[];
     if(!urls.length) return;
     toast(urls.length>1 ? `링크로 영상 ${urls.length}개를 받았습니다` : "링크로 영상 주소를 받았습니다");
@@ -4972,10 +4985,15 @@ if(IS_EL){
   });
 }
 
-/* ======================= MCP 작업 (12/22) =======================
+/* ======================= MCP 작업 (12/22 · 12/24) =======================
    각자의 Claude · Codex 가 reftown MCP 로 「이 링크 받아서 추출하고 작업실에 담아 구조 분석까지」를 맡긴다.
-   사람이 대기열에 넣고 [추출 시작] 을 누르는 것과 똑같이 돌고, 단계마다 MCP 작업\<id>.json 에 적는다. */
-const mcpPut=(j,o)=>{ j.st=Object.assign(j.st||{id:j.id,kind:j.kind,url:j.url||undefined,k:j.k||undefined,asked:{extract:j.extract!==false,to_workroom:j.room!==false,analyze:!!j.analyze}},o,{updated:new Date().toISOString()});
+   ★ 12/24 — 받기 · 추출은 보이는 화면이 아니라 뒤에서 도는 일꾼 창(BG)이 한다.
+       예전에는 보이는 화면의 대기열에 넣고 [추출 시작] 을 대신 눌러서, 사용자가 보던 화면이 그 일에 묶였다(화면을 조작하는 것처럼 보였다).
+       일꾼 창도 같은 대기열 · 같은 추출 코드를 쓰므로 결과(폴더 · 이름 · 기록)는 손으로 한 것과 똑같다.
+     · 일꾼 창: 주소 확인 → 받기 → 컷 추출 → 기록 저장. 끝나면 보이는 화면에 한 줄 알리고 기록을 새로 읽게 한다.
+     · 보이는 화면: 작업실 담기 · 구조 분석(작업실 데이터는 보이는 화면이 쥐고 있다), 그리고 재생 창을 사람이 봐야 하는 사이트(TVCF 등).
+   단계마다 MCP 작업\<id>.json 에 적는다. */
+const mcpPut=(j,o)=>{ j.st=Object.assign(j.st||{id:j.id,kind:j.kind,url:j.url||undefined,file:j.path||undefined,k:j.k||undefined,asked:{extract:j.extract!==false,to_workroom:j.room!==false,analyze:!!j.analyze}},o,{updated:new Date().toISOString()});
   try{ window.CG.mcpJobWrite(j.id,j.st); }catch(e){} };
 const mcpSleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* 일(p)이 끝나거나, 바라는 상태(ok)가 되거나, 일이 확인 창을 띄운 채 멈추면 돌아온다 */
@@ -4983,12 +5001,63 @@ let mcpDlgAt="";            // 일을 맡기 전부터 떠 있던 창은 이 일
 const dlgSig=()=>$("dlg").classList.contains("on")?($("dlgTitle").textContent||"")+"|"+($("dlgBody").innerText||"").slice(0,200):"";
 const newDlg=()=>{ const g=dlgSig(); return g&&g!==mcpDlgAt; };
 async function mcpUntil(p,ok,tick){ let done=false; mcpDlgAt=dlgSig(); Promise.resolve(p).catch(()=>{}).then(()=>{ done=true; });
-  for(let i=0;;i++){ if(ok()) return true; if(done){ await mcpSleep(300); return !!ok(); }
-    if(newDlg()&&i>2&&!ok()){ await mcpSleep(1500); if(ok()) return true; if(newDlg()) return false; }
-    if(tick&&i%4===0) tick(); await mcpSleep(600); } }
+  for(let i=0;;i++){ if(ok()) return true; if(done){ await mcpSleep(120); return !!ok(); }
+    if(newDlg()&&i>6&&!ok()){ await mcpSleep(1500); if(ok()) return true; if(newDlg()) return false; }
+    if(tick&&i%8===0) tick(); await mcpSleep(250); } }
 const mcpDlg=()=>newDlg()?(($("dlgTitle").textContent||"")+" — "+($("dlgBody").innerText||"")).replace(/\s+/g," ").trim().slice(0,400):"";
+const mcpStatus=d=>String((statusEl||{}).textContent||d).trim().slice(0,160);
+/* 주소 확인은 한 번에 하나씩 — 주소가 중간에 다른 주소로 갈아타도(핀 → 유튜브) '새로 생긴 줄' 이 누구 것인지 헷갈리지 않게 */
+let mcpLink=Promise.resolve();
+/* 링크 · 파일 → 대기열 → 추출(또는 받기만). {video,name} 을 돌려준다. 재생 창이 필요하면 {pass:"ui"} */
+async function mcpFetch(j){
+  if(BG){ $("dlg").classList.remove("on"); try{ await renderHist(); }catch(e){} }      // 보이는 화면이 그사이 만든 기록까지 알고 시작한다(이름 겹침 방지)
+  if(BG && j.url && isTVCF(j.url)) return {pass:"ui"};
+  mcpPut(j,{state:"checking",message:j.path?"파일 확인 중":"주소 확인 중"});
+  let item=null, free; const turn=mcpLink; mcpLink=new Promise(r=>free=r); await turn;
+  try{
+    const before=new Set(S.queue);
+    const mine=()=>S.queue.find(x=>!before.has(x) && !x.checking) || (j.url ? S.queue.find(x=>x.url===j.url && !x.checking) : null);
+    if(j.path){
+      /* 내 컴퓨터의 영상 파일 — [폴더에서 고르기] 로 넣은 것과 같은 길 */
+      const dup=S.queue.find(x=>x.path && String(x.path).toLowerCase()===String(j.path).toLowerCase());
+      if(dup) item=dup; else await mcpUntil(addFiles([{file:{name:String(j.path).split(/[\\/]/).pop(),size:0,type:""},path:j.path}]),()=>(item=mine()));
+      if(!item) throw new Error(mcpDlg()||"영상 파일을 열지 못했어요: "+j.path);
+    }else{
+      window.__bgNeedUI=false;
+      /* ★ addLink 는 실패하면 확인 창을 띄우고 사람이 닫을 때까지 끝나지 않는다 — 기다리지 않고 대기열과 창을 지켜본다 */
+      await mcpUntil(addLink(j.url),()=>(item=mine()) || (BG&&window.__bgNeedUI),
+        ()=>{ const ph=S.queue.find(x=>!before.has(x)); if(ph) mcpPut(j,{state:"checking",message:String(ph.name||"주소 확인 중").slice(0,120)}); });
+      if(!item && BG && window.__bgNeedUI){ window.__bgNeedUI=false; return {pass:"ui"}; }
+      if(!item) throw new Error(mcpDlg()||"영상 주소를 읽지 못했어요 — 영상이 있는 페이지 주소인지 확인해 주세요");
+      if(+j.height>0 && item.heights && item.heights.length) item.height=pickHeight(item.heights,+j.height);
+    }
+  }finally{ free(); }
+  let name=item.name, video=null;
+  mcpPut(j,{state:"queued",name,message:"대기열에 넣었어요"});
+  if(j.extract!==false){
+    const done=new Promise(res=>{ const h=e=>{ if(e.detail.item!==item) return; window.removeEventListener("rt-run",h); res(e.detail); }; window.addEventListener("rt-run",h); });
+    if(!S.running) startRun();
+    const tk=setInterval(()=>{ if(item.status==="doing") mcpPut(j,{state:"working",message:mcpStatus("받고 추출하는 중")}); },1500);
+    const r=await done; clearInterval(tk);
+    if(BG) $("dlg").classList.remove("on");
+    if(!r.ok) throw new Error(r.error||"추출하지 못했어요");
+    const jb=r.job||{}; video=jb.srcPath||item.path; name=jb.name||name;
+    const cuts=jb.sheetPath?String(jb.sheetPath).replace(/[\\/][^\\/]*$/,""):jb.outDir;
+    mcpPut(j,{state:"extracted",name,video,cuts_folder:cuts,contact_sheet:jb.sheetPath||null,shots:(jb.shots||[]).length,message:`컷 ${(jb.shots||[]).length}장을 뽑았어요`});
+  }else if(item.path){
+    video=item.path; S.queue=S.queue.filter(x=>x!==item); renderQueue();              // 이미 내 컴퓨터에 있는 파일 — 받을 것이 없다
+  }else{
+    while(S.running||_dlBusy) await mcpSleep(500);
+    mcpPut(j,{state:"working",message:"영상 받는 중"});
+    await mcpUntil(영상만받기(item),()=>item.받아둠&&item.path&&!_dlBusy,()=>mcpPut(j,{state:"working",message:mcpStatus("영상 받는 중")}));
+    if(!item.받아둠||!item.path) throw new Error(mcpDlg()||"영상을 받지 못했어요");
+    video=item.path; name=item.name; S.queue=S.queue.filter(x=>x!==item); renderQueue();
+    mcpPut(j,{state:"downloaded",name,video,message:"영상을 받았어요"});
+  }
+  return {video,name};
+}
+const mcpSlim=j=>({id:j.id,kind:j.kind,url:j.url,path:j.path,extract:j.extract,room:j.room,analyze:j.analyze,height:j.height,at:j.at,st:j.st});
 async function mcpRun(j){
-  let video=null, name="";
   if(j.kind==="analyze"){
     if(!window.REFLIB) throw new Error("이 판에는 작업실이 없어요");
     await window.REFLIB.ensure();
@@ -4996,32 +5065,19 @@ async function mcpRun(j){
     if(!r) throw new Error("작업실에서 그 REF 를 찾지 못했어요: "+j.k);
     return mcpAnalyze(j,r);
   }
-  toast("Claude · Codex 가 영상을 맡겼어요 — 받아서 "+(j.extract!==false?"추출할게요":"작업실에 담을게요"));
-  mcpPut(j,{state:"checking",message:"주소 확인 중"});
-  /* ★ addLink 는 실패하면 확인 창을 띄우고 사람이 닫을 때까지 끝나지 않는다 — 기다리지 않고 대기열과 창을 지켜본다 */
-  let item=null;
-  await mcpUntil(addLink(j.url),()=>(item=S.queue.find(x=>x.url===j.url && !x.checking)),
-    ()=>{ const ph=S.queue.find(x=>x.url===j.url); if(ph) mcpPut(j,{state:"checking",message:String(ph.name||"주소 확인 중").slice(0,120)}); });
-  if(!item) throw new Error(mcpDlg()||"영상 주소를 읽지 못했어요 — 영상이 있는 페이지 주소인지 확인해 주세요");
-  name=item.name; mcpPut(j,{state:"queued",name,message:"대기열에 넣었어요"});
-  if(j.extract!==false){
-    const done=new Promise(res=>{ const h=e=>{ if(e.detail.item!==item) return; window.removeEventListener("rt-run",h); res(e.detail); }; window.addEventListener("rt-run",h); });
-    if(!S.running) startRun();
-    const tk=setInterval(()=>{ if(item.status==="doing") mcpPut(j,{state:"working",message:String((statusEl||{}).textContent||"받고 추출하는 중").trim().slice(0,160)}); },2500);
-    const r=await done; clearInterval(tk);
-    if(!r.ok) throw new Error(r.error||"추출하지 못했어요");
-    const jb=r.job||{}; video=jb.srcPath||item.path; name=jb.name||name;
-    const cuts=jb.sheetPath?String(jb.sheetPath).replace(/[\\/][^\\/]*$/,""):jb.outDir;
-    mcpPut(j,{state:"extracted",name,video,cuts_folder:cuts,contact_sheet:jb.sheetPath||null,shots:(jb.shots||[]).length,message:`컷 ${(jb.shots||[]).length}장을 뽑았어요`});
-  }else{
-    while(S.running||_dlBusy) await mcpSleep(1500);
-    mcpPut(j,{state:"working",message:"영상 받는 중"});
-    await mcpUntil(영상만받기(item),()=>item.받아둠&&item.path&&!_dlBusy,()=>mcpPut(j,{state:"working",message:String((statusEl||{}).textContent||"영상 받는 중").trim().slice(0,160)}));
-    if(!item.받아둠||!item.path) throw new Error(mcpDlg()||"영상을 받지 못했어요");
-    video=item.path; name=item.name; S.queue=S.queue.filter(x=>x!==item); renderQueue();
-    mcpPut(j,{state:"downloaded",name,video,message:"영상을 받았어요"});
+  let video=j.video||null, name=j.name||"";
+  if(j.stage!=="room"){
+    if(BG) window.CG.mcpNote({text:"Claude · Codex 가 맡긴 영상을 뒤에서 받고 있어요 — 하던 일은 그대로 하셔도 됩니다"});
+    else toast(j.stage==="ui" ? "Claude · Codex 가 맡긴 영상 — 이 사이트는 재생 창이 필요해서 여기서 받을게요" : "Claude · Codex 가 영상을 맡겼어요 — 받아서 "+(j.extract!==false?"추출할게요":"작업실에 담을게요"));
+    const r=await mcpFetch(j);
+    if(r.pass){ mcpPut(j,{state:"checking",message:"이 사이트는 재생 창에서 영상을 재생해야 받아져요 — Reftown 화면에서 이어 갑니다"});
+      return window.CG.mcpPass(Object.assign(mcpSlim(j),{stage:"ui"})); }
+    video=r.video; name=r.name;
+    if(BG && j.extract!==false) window.CG.mcpNote({text:`「${String(name).replace(/\.[^.]+$/,"")}」 추출이 끝났어요 — 기록에 있어요`,hist:true});
   }
   if(j.room===false&&!j.analyze) return mcpPut(j,{state:"done",message:"끝났어요"});
+  /* 작업실 데이터는 보이는 화면이 쥐고 있다 — 일꾼 창은 여기서 넘긴다 */
+  if(BG) return window.CG.mcpPass(Object.assign(mcpSlim(j),{stage:"room",video,name}));
   if(!window.REFLIB) throw new Error("이 판에는 작업실이 없어요");
   if(!video) throw new Error("받은 영상 파일을 찾지 못해 작업실에 담지 못했어요");
   await window.REFLIB.ensure();
@@ -5648,7 +5704,7 @@ async function runOneEl(item,tag,t0){
   try{ await jobPut(job); }
   catch(e){ console.warn(e); toast("기록 저장 실패: "+(e.message||"저장소 오류")); }
 
-  const viewing = S.keepView || (res.classList.contains("on") && S.jobId && S.jobId!==job.id);
+  const viewing = BG || S.keepView || (res.classList.contains("on") && S.jobId && S.jobId!==job.id);
   if(viewing){
     toast(`${item.name} 추출 완료 — 기록에서 볼 수 있습니다`);
   }else{
@@ -6571,6 +6627,31 @@ $("cmpVid").onclick=()=>{
   const p=S.playSrc || (S.out&&S.out.srcPath) || null;
   const j=HIST.find(x=>x.id===S.jobId);
   sendToCompare([{path:p, name:(j&&j.name)||undefined}]);
+};
+/* 작업실로 (12/24) — 지금 보고 있는 추출 영상을 작업실에 담고, 다음에 할 일을 고르게 한다 */
+$("roomVid").onclick=async()=>{
+  const R=window.REFLIB, p=S.playSrc || (S.out&&S.out.srcPath) || null;
+  if(!R) return toast("이 판에는 작업실이 없습니다");
+  if(!p) return toast("먼저 영상을 추출하거나 기록에서 결과를 열어 주세요");
+  const j=HIST.find(x=>x.id===S.jobId), name=String((j&&j.name)||p.replace(/^.*[\\/]/,"")).replace(/\.[^.]+$/,"");
+  await R.ensure();
+  if(!R.own) return toast("작업실이 예전 라이브러리로 잡혀 있어요 — 작업실을 열고 이름을 눌러 내 작업실로 바꿔 주세요");
+  const find=()=>(R.data.ref||[]).find(x=>String(x.src).toLowerCase()===String(p).toLowerCase());
+  const had=!!find(); if(!had) await R.addVideos([{path:p,name}]);
+  const ref=find(); if(!ref) return;                                   // 못 담았으면 addVideos 가 까닭을 알렸다
+  const done=(R.data.ad&&R.data.ad.ads||[]).some(a=>a.k===ref.id);
+  const pick=await appChoice(had?"이미 작업실에 있는 영상입니다":"작업실에 담았습니다", `「${String(ref.name).replace(/&/g,"&amp;").replace(/</g,"&lt;")}」 — 이어서 무엇을 할까요?`, [
+    done?{k:"ad",icon:"🔎",t:"구조 분석 보기",d:"이미 분석해 둔 영상입니다. 작업실에서 분석을 엽니다."}
+        :{k:"an",icon:"🔎",t:"구조 분석하기",d:"내 AI(Claude · ChatGPT 구독)가 장면 단위로 뜯어 줍니다. 보통 3~6분 걸려요."},
+    {k:"plan",icon:"🎬",t:"트리트에서 REF 로 쓰기",d:"트리트를 열고 [내 REF]에서 이 영상의 장면을 컷 위에 올립니다."},
+    {k:"room",icon:"🗂",t:"작업실에서 보기",d:"작업실 「전체 REF」를 엽니다."},
+    {k:"stay",t:"여기 그대로 있기",d:"담기만 하고 추출 화면에 남습니다."}]);
+  if(!pick||pick==="stay") return;
+  await R.open();
+  if(pick==="plan"){ R.go("plan",0); toast("트리트에서 위쪽 [내 REF]를 누르면 방금 담은 영상이 있어요"); }
+  else if(pick==="an"){ R.go("ad",1); R.analyze(ref); }
+  else if(pick==="ad"){ R.go("ad",1); }
+  else R.go("ref",0);
 };
 $("favVid").onclick=async()=>{
   if(!S.jobId) return toast("먼저 결과를 열어주세요");
@@ -10859,7 +10940,7 @@ on$("gScrub","onchange",()=>{ 끄는중=false; });
 (()=>{
   let v=null;
   try{ v=localStorage.getItem(GUIDE_KEY); }catch(e){}
-  if(v==="off" || v===APP_VERSION) return;
+  if(v==="off" || v===APP_VERSION || BG) return;
   let 기다린횟수=0;
   const 기다렸다열기=()=>{
     if($("guide").classList.contains("on")) return;
@@ -11018,8 +11099,8 @@ function updProgClose(){
 }
 if(IS_EL){
   on$("updBtn","onclick",()=>checkUpdateEl(false));
-  setTimeout(()=>checkUpdateEl(true), 2500);   // 켤 때 조용히 한 번 확인
-  setInterval(()=>checkUpdateEl(true), 60*60*1000);   // 켜 둔 채로 지내는 사람도 — 한 시간마다
+  if(!BG){ setTimeout(()=>checkUpdateEl(true), 2500);   // 켤 때 조용히 한 번 확인
+  setInterval(()=>checkUpdateEl(true), 60*60*1000); }  // 켜 둔 채로 지내는 사람도 — 한 시간마다
 }
 if(!IS_EL) on$("updBtn","onclick",async()=>{
   const local=location.protocol==="file:";
@@ -11386,7 +11467,7 @@ function 사이드보이기(on, 기억){
   mq.addEventListener("change",맞추기); 맞추기();
 }
 
-setTimeout(askOutDirOnce, 700);   // 화면이 다 그려진 뒤에 띄운다
+if(!BG) setTimeout(askOutDirOnce, 700);   // 화면이 다 그려진 뒤에 띄운다
 
 </script>
 <!-- 비교 재생 (내 영상 A·B 버전 나란히 보기) — 화면·모양·동작이 모두 이 파일 하나에 있다 -->

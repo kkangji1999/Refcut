@@ -34,10 +34,10 @@ app.whenReady().then(async () => {
     const items = () => js(`JSON.parse(JSON.stringify(PLANBOARD.items.map(x=>({id:x.id,t:x.t,x:x.x,y:x.y,w:x.w,h:x.h,no:x.no,name:x.name,head:x.head,scene:x.scene,text:x.text,img:(x.img||"").slice(0,30),ref:x.ref?{k:x.ref.k,t:x.ref.t,s:x.ref.s,e:x.ref.e}:null,copy:x.copy,role:x.role,dur:x.dur}))))`);
 
     await js(`REFLIB.open()`); await sleep(900); await js(`REFLIB.go("plan",0); 1`); await sleep(500);
-    ok(await js(`document.querySelectorAll("#reflib .pb-way").length===4 && !!document.querySelector('#reflib [data-way="mcp"]') && !document.querySelector('#reflib [data-way="ai"]')`) && !errs.length, "기획 탭 첫 화면 — 시작하는 법 네 가지" + (errs[0] ? " 오류: " + errs[0].slice(0, 200) : ""));
+    ok(await js(`(()=>{ const s=document.querySelector("#reflib .pb-start"), h=s.querySelector('.pb-hero[data-way="sample"]'), st=s.querySelector(".pb-steps"); return !!h && h.getBoundingClientRect().top<st.getBoundingClientRect().top && h.getBoundingClientRect().height>200 && st.querySelectorAll("li").length===3 && s.querySelectorAll(".pb-alt [data-way]").length===2 && /그리지 않습니다/.test(s.querySelector(".pb-does .no h4").textContent) && /그려 주는 앱이 아닙니다/.test(s.querySelector(".pb-not").textContent) && s.querySelector(".pb-not").getBoundingClientRect().top<h.getBoundingClientRect().top && !document.querySelector("#reflib .pb-way") })()`) && !errs.length, "트리트 첫 화면 — 맨 위에 큰 예시 카드, 그 아래 「연결 → 말하기 → 다듬기」, 「콘티 그림을 그리지 않습니다」 안내" + (errs[0] ? " 오류: " + errs[0].slice(0, 200) : ""));
     await shot("1_시작");
     /* ① 예시 */
-    await js(`document.querySelector('#reflib [data-way="sample"]').click(); 1`); await sleep(1200);
+    await js(require("./_트리트시험판.js")); await sleep(1200);          // 시험은 작은 판(8컷)으로 — 앱의 예시는 맨 끝에서 따로 본다
     let it = await items();
     ok(it.filter(x => x.t === "cut").length === 8 && it.filter(x => x.t === "cut").every(x => /^data:image\/svg/.test(x.img)) && it.some(x => x.t === "note") && it.some(x => x.t === "sec"), "[예시 보기] — 컷 8장(그림 있음) · 메모 · 구역이 놓인다");
     const file = () => { const d = path.join(SAVE, "작업실", "_기획"), l = JSON.parse(fs.readFileSync(path.join(d, "기획 목록.json"), "utf8")); return { l, p: JSON.parse(fs.readFileSync(path.join(d, l[0].id + ".json"), "utf8")) }; };
@@ -186,6 +186,15 @@ app.whenReady().then(async () => {
         await hov();
         ok(await js(`(()=>{ const b=document.querySelector("#reflib .pb-rfbar"); return !!b && !b.hidden && b.querySelectorAll("[data-rf]").length===3 })()`), "컷 위 REF 에 올리면 [구간 조절 · 원본 열기 · 떼기] 단추가 뜬다");
         await shot("12_REF단추");
+        /* 12/24 — 단추 줄은 커진 REF 영상(과 그 위 이름표)을 가리지 않는다. 단추 줄로 건너가도 영상은 커진 채 계속 돈다 */
+        { const geo = async () => js(`(()=>{ const b=document.querySelector("#reflib .pb-rfbar").getBoundingClientRect(), f=document.querySelector('#reflib .pb-it[data-id="${c2.id}"] .rf'), r=f.getBoundingClientRect(), c=f.closest(".pb-it").getBoundingClientRect(), v=f.querySelector("video");
+            return {bar:[b.left,b.top,b.right,b.bottom].map(Math.round), rf:[r.left,r.top,r.right,r.bottom].map(Math.round), full:Math.abs(r.width-c.width)<2, play:!!v&&!v.paused, shown:!document.querySelector("#reflib .pb-rfbar").hidden} })()`);
+          const g = await geo(), hit = !(g.bar[2] <= g.rf[0] || g.bar[0] >= g.rf[2] || g.bar[3] <= g.rf[1] || g.bar[1] >= g.rf[3]);
+          ok(g.full && !hit, "단추 줄이 커진 REF 영상을 가리지 않는다 " + JSON.stringify(g));
+          wc.sendInputEvent({ type: "mouseMove", x: Math.round((g.bar[0] + g.bar[2]) / 2), y: Math.round((g.rf[1] + g.bar[3]) / 2) }); await sleep(120);       // 영상과 단추 줄 사이 틈
+          wc.sendInputEvent({ type: "mouseMove", x: Math.round((g.bar[0] + g.bar[2]) / 2), y: Math.round((g.bar[1] + g.bar[3]) / 2) }); await sleep(900);
+          const g2 = await geo(); ok(g2.shown && g2.full, "단추 줄에 올려 둔 동안에도 REF 는 커진 채로 있다 " + JSON.stringify(g2));
+          await shot("12_REF단추위"); }
         await js(`document.querySelector('#reflib .pb-rfbar [data-rf="seg"]').click(); 1`); await sleep(1500);
         ok(await js(`!!document.querySelector("#reflib .pb-seg video") && !!document.querySelector("#reflib .pb-seg .tl .rg")`), "[구간 조절] — 영상 전체 위에서 시작 · 끝을 고르는 창이 열린다");
         await js(`(async()=>{ const v=document.querySelector("#reflib .pb-seg video"); v.pause(); v.currentTime=1; await new Promise(r=>setTimeout(r,300)); document.querySelector('#reflib .pb-seg [data-g="s"]').click(); v.pause(); v.currentTime=2.5; await new Promise(r=>setTimeout(r,300)); document.querySelector('#reflib .pb-seg [data-g="e"]').click(); return 1 })()`); await sleep(900);
@@ -255,6 +264,59 @@ app.whenReady().then(async () => {
       await js(`(()=>{ const b=document.querySelector('#dlg .choiceBtn[data-k="y"]'); if(b) b.click(); return !!b })()`); await sleep(800);
       const L = JSON.parse(fs.readFileSync(path.join(SAVE, "작업실", "_기획", "기획 목록.json"), "utf8"));
       ok(await js(`document.querySelectorAll("#reflib [data-tropen]").length`) === n - 1 && !L.some(x => x.id === id) && fs.existsSync(path.join(SAVE, "작업실", "_기획", "_지운 트리트", id + ".json")), "목록의 ✕ 로 트리트를 지운다 — 파일은 「_지운 트리트」에 남는다"); }
+    /* 12/24 — [예시 먼저 보기]: 실제 필름(becoming 클로징 필름 E안) 콘티 38컷 + 고른 톤 이미지 */
+    { await js(`document.querySelector("#reflib [data-pbnew]").click(); 1`); await sleep(400);
+      await js(`document.querySelector('#reflib [data-way="sample"]').click(); 1`);
+      for (let i = 0; i < 240 && !(await js(`!!document.querySelector("#reflib .pb-view")`)); i++) await sleep(250); await sleep(900);
+      const a = await items(), cu = a.filter(x => x.t === "cut"), pg = a.filter(x => x.t === "page").sort((p, q) => p.y - q.y), im = a.filter(x => x.t === "img");
+      ok(cu.length === 38 && cu.filter(x => /^data:image\/jpeg/.test(x.img)).length === 34 && cu.filter(x => !x.img).every(x => x.scene) && a.filter(x => x.t === "sec").length === 6 && await js(`document.querySelector("#reflib .pb .nm").value`) === "예시 — becoming 클로징 필름 E안", `[예시 먼저 보기] — becoming E안 콘티 38컷(그림 ${cu.filter(x => x.img).length}장, 그림 없는 컷은 장면 글) · 막 6줄`);
+      ok(JSON.stringify(pg.map(p => p.text)) === JSON.stringify(["CONCEPT", "TONE", "TONE", "TONE", "TONE", "TONE", "TREATMENT", "TREATMENT", "TREATMENT"]), "쪽 — CONCEPT · TONE 다섯 쪽 · TREATMENT 세 쪽: " + pg.map(p => p.text).join(" / "));
+      const on = (p) => im.filter(x => x.y >= p.y && x.y < p.y + p.h), area = (l) => l.reduce((n, x) => n + x.w * x.h, 0);
+      /* 빈틈없는 모자이크 — 쪽 폭 가득, 쪽 바닥까지, 그림 넓이의 합 = 그 네모의 넓이(겹침도 틈도 없다) */
+      const mos = pg.slice(1, 5).map(p => { const l = on(p), top = Math.min(...l.map(x => x.y)); return { n: l.length, full: Math.min(...l.map(x => x.x)) === 0 && Math.max(...l.map(x => x.x + x.w)) === 1600 && Math.max(...l.map(x => x.y + x.h)) === p.y + p.h, tight: area(l) === 1600 * (p.y + p.h - top), head: top - p.y }; });
+      ok(mos.map(m => m.n).join() === "3,4,4,5" && mos.every(m => m.full && m.tight && m.head > 190), "TONE 네 쪽 — 고른 16장이 예전 기획처럼 빈틈없는 모자이크(쪽 폭 가득 · 바닥까지)로 놓인다 " + JSON.stringify(mos.map(m => m.n + ":" + m.tight)));
+      const kv = on(pg[5]);
+      ok(kv.length === 4 && area(kv) === 1600 * 360 && Math.min(...kv.map(x => x.x)) === 0 && Math.max(...kv.map(x => x.x + x.w)) === 1600 && a.some(x => x.t === "text" && /그들의 망상은 과연,\n현실이 될까요\./.test(x.text) && x.y > kv[0].y && x.y < kv[0].y + 360 && x.x < 640), "다음 쪽에 키 비주얼 띠 네 장이 쪽 폭 가득 놓이고, 첫 그림 위에 「그들의 망상은 과연, 현실이 될까요.」");
+      /* 컷 위 REF — 광고 8편이 작업실에 담기고(영상 · 분석), 올리면 구간이 재생되고 누르면 분석이 열린다 */
+      const rf = cu.filter(x => x.ref), lib = await js(`({ref:REFLIB.data.ref.filter(r=>/^ex/.test(r.id)).length, ad:REFLIB.data.ad.ads.filter(a=>/^ex/.test(a.k)).length})`);
+      const vids = fs.existsSync(path.join(SAVE, "작업실", "_예시 REF")) ? fs.readdirSync(path.join(SAVE, "작업실", "_예시 REF")).filter(f => /\.mp4$/.test(f)).length : 0;
+      const full = await js(`(()=>{ const D=REFLIB.data, a=D.ad.ads.filter(a=>/^ex/.test(a.k)), r=D.ref.filter(r=>/^ex/.test(r.id)); return {f:a.filter(x=>x.f&&x.f.length).length, F:D.ad.F.length, pts:r.filter(x=>x.pts&&x.pts.length).length, h:Math.max(...r.map(x=>x.h)), core:a.filter(x=>x.core&&x.core.length).length} })()`);
+      ok(full.f === 8 && full.F >= 8 && full.pts === 8 && full.h >= 1080 && full.core === 8, "담긴 광고에 구조 분석이 통째로(생각의 틀 풀이 · 장면 포인트 포함) 들어 있고, 영상은 1080p 다 " + JSON.stringify(full));
+      ok(rf.length === 19 && rf.every(x => /^ex/.test(x.ref.k) && x.ref.e > x.ref.s) && lib.ref === 8 && lib.ad === 8 && vids === 8, `컷 19개 위에 REF 가 올라가 있고, 그 광고 8편(영상 · 구조 분석)이 내 작업실에 담긴다 ${JSON.stringify(lib)} 파일 ${vids}`);
+      await js(`PLANBOARD.fitTo(${JSON.stringify(pg[6].id)}); 1`); await sleep(600);
+      const rp = await js(`(()=>{ const r=document.querySelector('#reflib .pb-cut[data-id="${rf[0].id}"] .rf').getBoundingClientRect(); return {x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)} })()`);
+      await js(`document.querySelector('#reflib .pb-cut[data-id="${rf[0].id}"] .rf').dispatchEvent(new PointerEvent("pointerover",{bubbles:true,clientX:${rp.x},clientY:${rp.y}})); 1`); await sleep(1800);
+      const hv = await js(`(()=>{ const v=document.querySelector('#reflib .pb-cut[data-id="${rf[0].id}"] .rf video'); return v ? {t:v.currentTime, err:v.error&&v.error.code, rs:v.readyState} : null })()`);
+      ok(hv && !hv.err && hv.rs >= 2 && hv.t >= rf[0].ref.s - .2, "컷 위 REF 에 마우스를 올리면 담아 둔 광고 영상의 그 구간이 재생된다 " + JSON.stringify(hv)); await shot("25_예시_REF재생");
+      await js(`document.querySelector('#reflib .pb-rfbar [data-rf="open"]').click(); 1`); await sleep(1500);
+      const det = await js(`(()=>{ const R=document.getElementById("reflib"), d=R.querySelector(".rl-det"); return {det:R.classList.contains("det"), nm:(R.querySelector(".rl-dname")||{}).textContent, v:!!d.querySelector("video"), txt:d.innerText.replace(/\\s+/g," ").slice(0,500)} })()`);
+      ok(det.det && det.v && /GO FOR MORE|etisalat/i.test(det.nm + det.txt) && /훅|구조|장면|메시지/.test(det.txt), "컷 위 REF 를 누르면 오른쪽에 그 광고의 원본과 구조 분석이 열린다 " + JSON.stringify(det).slice(0, 300)); await sleep(800); await shot("25_예시_REF분석");
+      /* 12/24 "구조분석 예시처럼 자세히" — 핵심 · 구조 · 카피 · 음량 · DI 줄이 다 보이고, 핵심 연출 카드가 있고, 네 탭이 오류 없이 열린다 */
+      const tl = await js(`[...document.querySelectorAll("#reflib .rl-det .rl-tr .lab")].map(x=>x.textContent).join()`);
+      const cores = await js(`document.querySelectorAll("#reflib .rl-det .rl-core").length`), tabs = [];
+      for (const k of ["scene", "sound", "copy", "sum"]) { await js(`document.querySelector('#reflib .rl-det [data-dtab="${k}"]').click(); 1`); await sleep(500); tabs.push(await js(`document.querySelector("#reflib .rl-det .rl-lower").innerText.length`)); if (k === "copy") await shot("25_예시_REF카피"); }
+      ok(tl.replace(/,+$/, "") === "핵심,구조,카피,음량,DI" && cores === 4 && tabs.every(n => n > 300) && !errs.length, `분석 화면이 「구조분석 예시」처럼 자세하다 — 줄: ${tl} · 핵심 연출 ${cores}개 · 탭 글자 수 ${tabs.join("/")}` + (errs[0] ? " 오류: " + errs[0].slice(0, 200) : ""));
+      /* 12/24 오른쪽 창이 열려 있어도 왼쪽 목록을 단추로 펴고 접을 수 있다 */
+      { const side = () => js(`document.querySelector("#reflib .rl-side").offsetWidth>0`), tog = async () => { await js(`document.querySelector('#reflib [data-act="side"]').click(); 1`); await sleep(250); };
+        const s0 = await side(); await tog(); const s1 = await side(), d1 = await js(`document.getElementById("reflib").classList.contains("det")`); await tog(); const s2 = await side(); await tog();
+        await js(`document.querySelector('#reflib .rl-det [data-act="x"]').click(); 1`); await sleep(300); const s3 = await side();
+        ok(!s0 && s1 && d1 && !s2 && s3, "오른쪽 보기 창이 열리면 왼쪽 목록이 접히지만, 단추로 다시 펴고 접을 수 있다 (오른쪽 창은 그대로) " + JSON.stringify([s0, s1, d1, s2, s3])); }
+      /* 「에이전트용 정의」를 펼치면 잘리지 않고 다 보인다 */
+      { await js(`document.querySelector('#reflib .pb-rfbar [data-rf="open"]').click(); 1`); await sleep(1200);
+        const ag = await js(`(()=>{ const d=document.querySelector("#reflib .rl-det .rl-core details.rl-more"); if(!d) return null; d.open=true; const c=d.querySelector("code"); return {h:d.offsetHeight, ch:c.offsetHeight, inside:c.getBoundingClientRect().bottom<=d.getBoundingClientRect().bottom+1} })()`);
+        ok(ag && ag.ch > 40 && ag.h > ag.ch && ag.inside, "「에이전트용 정의」를 펼치면 글이 잘리지 않는다 " + JSON.stringify(ag)); await shot("26_에이전트용정의");
+        await js(`document.querySelector('#reflib .rl-det [data-act="x"]').click(); 1`); await sleep(300); }
+      /* 트리트 탭에서는 Ctrl + ＋ / － 가 앱 글자 크기를 바꾸지 않고 보드만 확대 · 축소한다 */
+      { const z = () => js(`+/scale\\(([\\d.]+)\\)/.exec(document.querySelector("#reflib .pb-stage").style.transform)[1]`), key = async (k) => { wc.sendInputEvent({ type: "keyDown", keyCode: k, modifiers: ["control"] }); wc.sendInputEvent({ type: "keyUp", keyCode: k, modifiers: ["control"] }); await sleep(350); };
+        const a0 = wc.getZoomLevel(), z0 = await z(); await key("="); const z1 = await z(); await key("-"); await key("-"); const z2 = await z(), a1 = wc.getZoomLevel();
+        await js(`REFLIB.go("ref",0); 1`); await sleep(400); await key("="); const a2 = wc.getZoomLevel(); await key("-"); const a3 = wc.getZoomLevel(); await js(`REFLIB.go("plan",0); 1`); await sleep(500);
+        ok(a0 === a1 && z1 > z0 && z2 < z0 && a2 > a0 && a3 === a0, `트리트 탭 — Ctrl+＋/－ 는 보드만(${z0}→${z1}→${z2}) · 앱 크기는 그대로(${a0}→${a1}). 다른 탭에서는 전처럼 앱 크기가 바뀐다(${a2}→${a3})`); }
+      { const again = await js(`(async()=>{ const m=await REFLIB.data.ref.length; return m })()`); ok(again === lib.ref + (await js(`REFLIB.data.ref.filter(r=>!/^ex/.test(r.id)).length`)), "예시 REF 는 한 번만 담긴다"); }
+      const noOverlap = cu.every(c => { const p = pg.find(p => c.y > p.y && c.y < p.y + p.h); return p && p.text === "TREATMENT"; });
+      ok(noOverlap && !/모닝/.test(JSON.stringify(a.map(x => [x.name, x.text]))), "컷은 모두 TREATMENT 쪽 위에 있고, 예전 커피 예시는 없다");
+      await js(`document.querySelector('#reflib [data-pb="fit"]').click(); 1`); await sleep(2500); await shot("20_예시_전체");
+      const view = async (i, nm) => { await js(`PLANBOARD.fitTo(${JSON.stringify(pg[i].id)}); 1`); await sleep(1500); await shot(nm); };
+      await view(0, "21_예시_CONCEPT"); await view(1, "22_예시_TONE1"); await view(2, "22_예시_TONE2"); await view(4, "22_예시_TONE4"); await view(5, "23_예시_TONE키"); await view(6, "24_예시_TREATMENT"); }
     ok(!errs.length, "오류 없음" + (errs[0] ? ": " + errs[0].slice(0, 300) : ""));
   } catch (e) { console.log("예외:", e && e.stack || e); fail++; }
   console.log(fail ? `\n실패 ${fail}` : "\n모두 통과");

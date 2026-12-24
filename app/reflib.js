@@ -588,7 +588,7 @@ const css=`
 #reflib .rl-dig span{font-size:10.5px;color:#92918f}#reflib .rl-dig b{font-size:12.5px;color:#f1f0ee}
 #reflib .rl-dline{margin:8px 0 0;font-size:11.5px;line-height:1.8;color:#cfcecc}
 #reflib .rl-dline span{margin-right:10px;white-space:nowrap}#reflib .rl-dline em{font-style:normal;color:#92918f}
-#reflib details.rl-more{margin-top:8px}#reflib details.rl-more summary{cursor:pointer;font-size:12px;color:#8fb3d9}
+#reflib details.rl-more{margin-top:8px;height:auto}#reflib details.rl-more summary{cursor:pointer;font-size:12px;color:#8fb3d9}
 @container (max-width:620px){#reflib .rl-trio{grid-template-columns:1fr}#reflib .rl-row{grid-template-columns:36px 4px 88px 1fr}#reflib .rl-dig{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* v8 카피 */
 #reflib .rl-tr.cpy .lane{background:#181715}
@@ -838,7 +838,7 @@ const css2=`
 #reflib .rl-sidebtn:hover{color:var(--fg);border-color:#5a5955}
 #reflib .rl-sidebtn svg{width:16px;height:16px}
 #reflib.noside .rl-side{display:none}
-#reflib.det.inplan .rl-side{display:none}
+/* 12/24 트리트에서 오른쪽 보기 창이 열리면 왼쪽 목록은 자리를 내주려 접힐 뿐(autoside) — 숨겨 못 박지 않는다. 단추로 언제든 다시 편다 */
 #reflib .rl-btn.play.on{background:#2b2a26;border-color:var(--accent);color:var(--accent)}
 #reflib .rl-split{width:12px;margin:0 -3px;z-index:5}
 #reflib .rl-split:after{left:5px}
@@ -1060,7 +1060,7 @@ function apply(keepDet){
   if(sec==="ad"&&!hasStats()) seg=1;
   apply0(keepDet);
   if(sec==="ad"&&OWN&&A.ads.length&&!main.querySelector(".rl-abar")) main.insertAdjacentHTML("afterbegin",`<div class="rl-abar"><span>AI가 장면 단위로 뜯어 본 영상입니다. 카드를 누르면 구조가 열려요.</span></div>`);
-  guideIn(); allScan(); drawTop(); root.classList.toggle("inplan",sec==="plan");
+  guideIn(); allScan(); drawTop(); root.classList.toggle("inplan",sec==="plan"); zoomLock();
 }
 function apply0(keepDet){
   stopHover();
@@ -1165,7 +1165,7 @@ const FI={
  F12:'<path d="M2 14h22"/><path d="M21 11l3 3-3 3"/><circle cx="6" cy="14" r="1.8"/><circle cx="11" cy="14" r="1.8"/><circle cx="16" cy="14" r="1.8"/>',
 };
 const ficon=(id,s=22)=>`<svg class="rl-fi" viewBox="0 0 28 28" width="${s}" height="${s}" aria-hidden="true">${FI[id]||""}</svg>`;
-function closeDet(){ DR=null; cancelAnimationFrame(phRaf); if(dvid){ try{dvid.pause()}catch(e){} } dvid=null; det.innerHTML=""; root.classList.remove("det"); cur=-1;
+function closeDet(){ DR=null; cancelAnimationFrame(phRaf); if(dvid){ try{dvid.pause()}catch(e){} } dvid=null; det.innerHTML=""; root.classList.remove("det"); cur=-1; if(root.classList.contains("autoside")) root.classList.remove("noside","autoside");
   main.querySelectorAll(".rl-card.cur,.rl-map tr.cur").forEach(x=>x.classList.remove("cur")); }
 function li(arr){ return arr&&arr.length?`<ul class="rl-ul">${arr.map(x=>`<li>${E(x)}</li>`).join("")}</ul>`:""; }
 /* 보기 창에 띄운 것 — 전체 REF 에서 구조 분석이 끝난 영상을 누르면 분석 내용을 그대로 띄운다 (12/22) */
@@ -1176,6 +1176,7 @@ function openDet(i){
   const ce=main.querySelector(`.rl-card[data-i="${i}"]`); if(ce){ ce.classList.add("cur"); ce.scrollIntoView({block:"nearest"}); }
   const tr=main.querySelector(`.rl-map tr[data-k="${r.k}"]`); if(tr) tr.classList.add("cur");
   const v=view(r), isAd=v.kind==="ad"; root.classList.add("det"); kcSel=0; entSel=0;
+  if(sec==="plan"&&!root.classList.contains("noside")) root.classList.add("noside","autoside");      // 좁아지니 왼쪽 목록을 잠깐 접는다 — 닫으면 되돌린다
   const inB=basket.some(b=>b.src===v.src);
   if(dvid){ try{dvid.pause(); dvid.removeAttribute("src"); dvid.load();}catch(e){} dvid=null; } stopHover(); det.innerHTML=`<div class="rl-dbar"><div class="rl-dname" title="${E(isAd?adName(r):v.title)}">${E(isAd?adName(r):v.title)}</div>
       ${OWN&&!isAd?`<button class="rl-btn main" data-act="${AK[r.id]?"toad":"analyze"}" title="${AK[r.id]?"이 영상의 구조 분석을 엽니다":"AI가 이 영상을 장면 단위로 뜯어 구조를 정리합니다"}">${AK[r.id]?"구조 보기":"구조 분석"}</button>`:""}
@@ -1570,6 +1571,7 @@ function ptView(){
 }
 /* ---------- 비교 재생 · 추출로 넘기기 ---------- */
 function drawTop(){
+  { const ab=$r('.rl-top [data-act="add"]'); if(ab) ab.style.display=sec==="ref"?"":"none"; }      // [＋ 영상 넣기] 는 영상을 모으는 「전체 REF」 탭에서만 (12/24)
   $r('[data-act="snd"]').textContent=sound?"🔊 소리":"🔇 소리";
   $r('[data-act="snd"]').title=sound?"소리 켜짐 — 누르면 끕니다":"소리 꺼짐 — 누르면 켭니다";
   const ab=$r('[data-act="ai"]'); ab.innerHTML=`<i class="dot"></i>${aiOn()?"AI · "+aiName(AIST.prefer):"AI 연결"}`; ab.classList.toggle("ok",aiOn());
@@ -1899,7 +1901,8 @@ async function treatPoll(){
   let t=[]; try{ t=await CG.fileTimes([L,O||L,Q]); }catch(e){ return; }
   if(t[2]!==TW.q){ const first=TW.q===-1; TW.q=t[2]; const r=await rJSON(Q);
     if(t[2]&&r&&r.id&&!first&&Date.now()-(+r.at||0)<120000){ TLL=(await rJSON(tPath(TLIST())))||TLL; await openTreat(r.id); TMODE=true; TW.o=-1; sec="plan"; seg=0; drawSide(); apply(); drawTabs(); return; } }
-  if(t[0]!==TW.l){ const first=TW.l===-1; TW.l=t[0]; if(!first){ const n=(await rJSON(L))||TLL; const ch=JSON.stringify(n)!==JSON.stringify(TLL); TLL=n; if(ch){ drawTabs(); if(sec==="plan") drawSide(); } } }
+  if(t[0]!==TW.l){ const first=TW.l===-1; TW.l=t[0]; if(!first){ const n=(await rJSON(L))||TLL; const ch=JSON.stringify(n)!==JSON.stringify(TLL); TLL=n; if(ch){ if(TLD&&!TLL.some(p=>p.id===TLD.id)){ TLD=null; await loadTreats(); if(sec==="plan") apply(); }      // 보던 트리트를 MCP 가 지웠다 — 남은 것으로 넘어간다
+      drawTabs(); if(sec==="plan") drawSide(); } } }
   if(O&&t[1]!==TW.o){ const first=TW.o===-1; TW.o=t[1]; if(first) return; const p=await rJSON(O); if(!p||!TLD||p.id!==TLD.id||p.updated===TLD.updated) return;
     if(sec==="plan"&&window.PLANBOARD&&PLANBOARD.id===p.id){ PLANBOARD.external(p); TLD.updated=p.updated; delete TLD.touched; say(`${p.by==="mcp"?"Claude · Codex 가":"밖에서"} 트리트를 고쳤어요 — 되돌리려면 Ctrl+Z`); }
     else TLD=p; }
@@ -2249,7 +2252,28 @@ function pbApi(){ return {
   create:async p=>{ TLD=p; TMODE=true; await saveTreat(); LS.set("reflib_treat",p.id); drawTabs(); drawSide(); apply(); live(); },
   drop:()=>TLD&&dropTreat(TLD.id),
   openAd:(k,t)=>openRefAt(k,t),
+  sampleRefs:(refs,base,F,rev)=>sampleRefs(refs,base,F,rev),
 }; }
+/* 예시 트리트의 REF (12/24) — 예시 컷 위에 올라가는 광고 영상(작게 줄인 것)과 그 구조 분석을 내 작업실에 담는다.
+   그래야 컷 위에서 구간이 재생되고, 누르면 오른쪽에 원본과 분석이 열린다. 한 번 담은 것은 다시 담지 않는다.
+   예전 라이브러리를 쓰는 중이면 그 안에 같은 광고가 이미 있으니 그것을 가리킨다. 돌려주는 것: {원래 k: 작업실의 k} */
+async function sampleRefs(refs,base,F,rev){ const map={}; rev=+rev||1; if(!refs||!refs.length||!(await load())) return map;      // rev — 예시 자료의 판. 전에 담은 것이 옛 판(낮은 화질 등)이면 새로 바꿔 담는다
+  if(!OWN){ refs.forEach(r=>{ if(AK[r.k]) map[r.k]=r.k; }); return map; }
+  let n=0;
+  for(const f of F||[]) if(f&&f.id&&!FN[f.id]){ A.F.push(f); FN[f.id]=f; FIDS=A.F.map(x=>x.id); n++; }        // 분석이 가리키는 「생각의 틀」 풀이도 같이
+  for(const r of refs){ const id="ex"+r.k; map[r.k]=id; const old=D.ref.find(x=>x.id===id); if(old&&(+old.exv||1)>=rev) continue;
+    try{ say(`예시 REF 를 작업실에 담는 중 — ${r.name}`);
+      const file=r.name.replace(/[\\/:*?"<>|]/g," ").replace(/\s+/g," ").trim()+".mp4", path=ROOT+SEP()+"_예시 REF"+SEP()+file;
+      const w=await CG.writeFile(path,new Uint8Array(await CG.readFile(base+"ref/"+r.k+".mp4"))); if(w&&w.ok===false) throw new Error(w.error||"저장 실패");
+      let info=null; try{ info=await CG.probe(path) }catch(e){}
+      const c=r.card||{}, ad=Object.assign({},r.ad,{k:id,g:"mine",src:path,alt:"",file,f:(r.ad.f||[]).filter(x=>FN[x[0]])}), ref=Object.assign({id, src:path, alt:"", name:r.name, file, folder:"", pts:[], sum:"", kind:"광고", tone:0, key:"", light:[], pal:[]}, c, {tags:["예시",...(c.tags||[])],
+        dur:+(+(info&&info.duration||ad.len||0)).toFixed(2), w:info&&info.width||0, h:info&&info.height||0, fps:info&&info.fps||0, poster:"", pq:2, added:new Date().toISOString()});
+      let p0=""; try{ p0=await grabPoster(path,ref.dur) }catch(e){} ref.poster=p0||(ad.beats[0]||{}).th||"";
+      if(old){ D.ref.splice(D.ref.indexOf(old),1); const i=A.ads.findIndex(a=>a.k===id); if(i>=0) A.ads.splice(i,1); }
+      ref.exv=rev; D.ref.push(ref); await keepPoster(ref,ref.poster); A.ads.push(ad); AK[id]=ad; n++;
+    }catch(e){ delete map[r.k]; say("예시 REF 를 담지 못했습니다 — "+(e.message||e)); } }
+  if(n){ LIBC=null; await saveData(); drawTabs(); live(); }
+  return map; }
 /* 트리트 지우기 — 목록에서 빼고 파일은 _지운 트리트 로 옮겨 둔다(실수로 지워도 되찾을 수 있게) */
 async function dropTreat(id){ const e=TLL.find(p=>p.id===id); if(!e) return;
   const r=await appChoice("이 트리트를 지울까요?",`「${E(e.name)}」 트리트가 목록에서 빠집니다. 파일은 트리트 폴더의 「_지운 트리트」에 남겨 둡니다.`,[{k:"y",icon:"🗑",t:"지우기",d:"목록에서 뺍니다"},{k:"n",icon:"↩",t:"그대로 두기",d:""}]); if(r!=="y") return;
@@ -2337,7 +2361,7 @@ root.addEventListener("click",async e=>{
   if(a==="close") close();
   else if(a==="x") closeDet();
   else if(a==="allplay"){ LS.set("reflib_allplay_"+sec,allOn()?"0":"1"); allScan(); drawTop(); }
-  else if(a==="side"){ root.classList.toggle("noside"); LS.set("reflib_noside",root.classList.contains("noside")?"1":"0"); }
+  else if(a==="side"){ root.classList.remove("autoside"); root.classList.toggle("noside"); LS.set("reflib_noside",root.classList.contains("noside")?"1":"0"); }
   else if(a==="snd"){ sound=!sound; LS.set("reflib_snd",sound?"1":"0"); drawTop(); root.querySelectorAll("video").forEach(x=>x.muted=!sound); }
   else if(a==="basket") toCompare(basket.slice());
   else if(a==="folder") switchRoom();
@@ -2716,7 +2740,10 @@ async function open(){
       if(ch){ drawSide(); apply(); } } }
   drawTop(); showWhere(); refreshAI(); allScan(); setTimeout(upPosters,2500);
 }
-function close(){ stopHover(); if(dvid){ try{dvid.pause()}catch(e){} } root.querySelectorAll("video").forEach(v=>{ try{v.pause()}catch(e){} }); root.classList.remove("on"); allScan(); }
+/* 12/24 트리트 탭에서는 Ctrl + ＋ / － · Ctrl + 휠이 앱 전체 글자 크기를 바꾸지 않는다 — 보드만 확대 · 축소한다 (보드 밖에서는 아무 일도 없다) */
+function zoomLock(){ try{ CG.zoomLock&&CG.zoomLock(root.classList.contains("on")&&sec==="plan") }catch(e){} }
+try{ CG.onZoomKey&&CG.onZoomKey(d=>{ if(root.classList.contains("on")&&sec==="plan"&&window.PLANBOARD&&PLANBOARD.zoomKey) PLANBOARD.zoomKey(d); }) }catch(e){}
+function close(){ stopHover(); if(dvid){ try{dvid.pause()}catch(e){} } root.querySelectorAll("video").forEach(v=>{ try{v.pause()}catch(e){} }); root.classList.remove("on"); allScan(); zoomLock(); }
 
 window.REFLIB={ open, close, detect, addVideos, analyze, openAI, refreshAI, ensure:()=>load(), get busy(){ return !!anJob }, get lastAnError(){ return lastAnErr }, get own(){ return OWN }, get data(){ return D }, get list(){ return list }, openDet, go:(s,g)=>{ sec=s; seg=g||0; sel={}; drawTabs(); drawSide(); apply(); } };
 detect();
