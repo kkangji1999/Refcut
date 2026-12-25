@@ -1473,7 +1473,9 @@ ipcMain.handle("installUpdate", () => {
   /* ★ 여기가 제일 중요한 자리다 — 지금부터 설치 프로그램이 옛 폴더를 지운다.
      띄워둔 ffmpeg 가 하나라도 살아 있으면 그 폴더를 못 지우고 설치가 깨진다. */
   자식모두정리();
-  setImmediate(() => autoUpdater.quitAndInstall(false, true));
+  /* Codex · Claude 가 띄워 둔 Reftown MCP(Reftown.exe 로 돈다)도 꺼지게 표식을 남긴다 — 안 그러면 설치가 「Reftown 을 끌 수 없습니다」에서 멈춘다 (mcp/server.js 가 0.5초마다 본다) */
+  try { fs.writeFileSync(path.join(app.getPath("userData"), "mcp-stop"), String(Date.now())); } catch (e) {}
+  setTimeout(() => autoUpdater.quitAndInstall(false, true), 900);
   return { ok: true };
 });
 ipcMain.handle("openExternal", (_e, u) => { shell.openExternal(u); return { ok: true }; });
