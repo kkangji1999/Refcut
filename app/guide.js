@@ -137,6 +137,10 @@ function appHTML(empty) {
   </div>
   <div class="m-flyer" id="g-flyer"></div></div>`;
 }
+/* 첫 화면 — 마스코트가 먼저 나와 인사한다 (12/27 "시그니처 캐릭터가 먼저 나와서 간단히 알려 주겠다는 안내") */
+SETS.hello = () => `<div class="h-wrap">${window.MASCOT ? MASCOT.html("h-mc") : ""}<b>Reftown 사용법</b><small>영상에서 컷이 바뀔 때마다 한 장씩 뽑아, 레퍼런스로 모아 두는 도구</small>
+  <div class="h-list"><span><i>1</i>화면 구성</span><span><i>2</i>영상 넣기</span><span><i>3</i>컷 쓰기</span><span><i>4</i>영상 보기</span><span><i>5</i>모으기 · 작업실</span></div>
+  <em>중간중간 <u>직접 눌러 보는 구간</u>이 있어요 · 아래 재생 줄을 긁으면 넘겨 볼 수 있습니다</em></div>`;
 SETS.app0 = () => appHTML(true);
 SETS.app = () => appHTML(false);
 /* 즐겨찾기 보관함 */
@@ -175,26 +179,39 @@ const TRY = [["cut", ["컷 누르기"], "컷을 누르면 영상이 그 장면�
 let box, stage, fitEl, cam, cur, keyEl, capEl, built = false;
 function chrome() {
   if (built) return; built = true;
-  root.innerHTML = `<div class="g2-box"><div class="g2-top">${window.MASCOT ? MASCOT.html("g2-mc") : ""}<b class="g2-ttl">사용법</b><div class="g2-tabs" id="gTabs"></div><button class="mini" id="gSkip" title="사용법 닫기 (Esc)">닫기 ✕</button></div>
-    <div class="g2-stage"><div class="g2-fit" id="gStage"><div class="g2-cam"></div><div class="g2-keyov"></div></div></div>
-    <div class="g2-bar" id="gBar"><button class="g2-pp" id="gAuto" title="재생 / 멈춤 (Space)"></button><span class="g2-dots" id="gDots" title="눌러서 그 장면으로"></span><span class="g2-no" id="gNo"></span></div>
+  /* 짜임 (12/27 네 번째 — "무엇을 어떤 순서로 배우는지 머리에 안 들어온다 · 배치를 다시") —
+     왼쪽: 차례(마당 다섯 개와 그 안의 장면 이름 — 지금 어디인지, 무엇이 남았는지 늘 보인다)
+     오른쪽: 지금 장면 이름 → 무대 → 마스코트의 한마디 → 재생 줄(이전 · 재생 · 줄 · 다음) */
+  root.innerHTML = `<div class="g2-box"><div class="g2-side">
+      <div class="g2-brand">${window.MASCOT ? MASCOT.html("g2-mc") : ""}<span><b>Reftown 사용법</b><small id="gAll"></small></span></div>
+      <div class="g2-tabs" id="gTabs"></div>
+      <label class="g2-again"><input type="checkbox" id="gAgain"> 다시 보지 않기</label></div>
+    <div class="g2-main">
+    <div class="g2-head"><span class="g2-where" id="gWhere"></span><span class="sp"></span>
+      <div class="g2-try" id="gTry" title="설명을 본 뒤 직접 해 본 것들 — 눌러서 그 장면으로">${TRY.map(([id, keys, what]) => `<span class="g2-q" id="q-${id}" title="${what}">${keys.map((k) => `<kbd data-k="${k}">${k}</kbd>`).join("")}<i>✓</i></span>`).join("")}<em id="gTryN">0 / ${TRY.length}</em></div>
+      <button class="mini" id="gSkip" title="사용법 닫기 (Esc)">닫기 ✕</button></div>
+    <div class="g2-stage"><div class="g2-fit" id="gStage"><div class="g2-cam"></div><div class="g2-keyov"></div></div><div class="g2-pause" id="gPause"><i></i>멈춤 — 화면을 누르면 이어 봅니다</div></div>
     <div class="g2-cap" id="gCap"></div>
-    <div class="g2-try" id="gTry" title="설명을 본 뒤 직접 해 본 것들 — 눌러서 그 장면으로"><b>직접 해 본 것</b>${TRY.map(([id, keys, what]) => `<span class="g2-q" id="q-${id}" title="${what}">${keys.map((k) => `<kbd data-k="${k}">${k}</kbd>`).join("")}<i>✓</i></span>`).join("")}<em id="gTryN">0 / ${TRY.length}</em></div>
-    <div class="g2-foot"><label class="g2-again"><input type="checkbox" id="gAgain"> 다시 보지 않기</label><span class="sp"></span>
-      <button class="mini" id="gPrev" title="앞 장면 (PageUp)">이전</button><button class="mini main" id="gNext" title="다음 장면 (PageDown)">다음</button></div></div>`;
+    <div class="g2-bar" id="gBar"><button class="mini" id="gPrev" title="앞 장면 (PageUp)">이전</button><button class="g2-pp" id="gAuto" title="재생 / 멈춤 (Space)"></button><span class="g2-dots" id="gDots"></span><span class="g2-no" id="gNo"></span><button class="mini main" id="gNext" title="다음 장면 (PageDown)">다음</button><b class="g2-tip" id="gTip"></b></div>
+    </div></div>`;
   box = root.querySelector(".g2-box"); stage = root.querySelector(".g2-stage"); fitEl = root.querySelector(".g2-fit"); cam = root.querySelector(".g2-cam"); keyEl = root.querySelector(".g2-keyov"); capEl = root.querySelector(".g2-cap");
-  root.querySelector("#gTabs").innerHTML = CH.map((c, i) => `<button class="g2-tab" data-i="${i}"><i>${i + 1}</i>${c.tab}</button>`).join("");
-  root.querySelector("#gTabs").onclick = (e) => { const b = e.target.closest(".g2-tab"); if (b) go(+b.dataset.i, 0); };
-  let scrubT = 0; const dots = root.querySelector("#gDots");
+  const dots = root.querySelector("#gDots");
+  root.querySelector("#gTabs").onclick = (e) => { const a = e.target.closest("a[data-j]"); if (a) return go(ci, +a.dataset.j); const b = e.target.closest(".g2-tab"); if (b) go(+b.dataset.i, 0); };
+  /* 무대를 누르면 멈추고, 다시 누르면 이어 본다 (영상처럼) — 내 차례일 때는 무대가 직접 반응하므로 빼고 */
+  stage.addEventListener("click", () => { if (PR.want || root.classList.contains("scrub") || Date.now() - scrubT < 400) return; toggle(); });
+  /* 재생 줄 위에 마우스를 올리면 그 칸이 어떤 장면인지 이름이 뜬다 */
+  const tip = root.querySelector("#gTip"), tipAt = (x) => { const ss = [...dots.querySelectorAll("s")]; let j = ss.length - 1; for (let n = 0; n < ss.length; n++) if (x < ss[n].getBoundingClientRect().right + 2) { j = n; break; }
+    const st = CH[ci].steps[j], br = root.querySelector("#gBar").getBoundingClientRect(); tip.textContent = j + 1 + ". " + st.t + (st.try ? " · 직접 해 보기" : ""); tip.style.left = x - br.left + "px"; tip.classList.add("on"); };
+  dots.addEventListener("pointermove", (e) => tipAt(e.clientX)); dots.addEventListener("pointerleave", () => { if (!root.classList.contains("scrub")) tip.classList.remove("on"); });
   dots.onclick = (e) => { if (Date.now() - scrubT < 500) return; const b = e.target.closest("s"); if (b) go(ci, +b.dataset.j); };
   /* 재생 줄을 누른 채 긁는다 — 손잡이가 손을 그대로 따라오고, 무대는 그 자리의 모습을 바로 보여 준다. 떼면 거기서부터 흐른다 */
   dots.addEventListener("pointerdown", (e) => { if (e.button) return; e.preventDefault(); root.classList.add("scrub"); let raf = 0, x = e.clientX, was = "";
     const pick = () => { const ss = [...dots.querySelectorAll("s")]; let j = ss.length - 1; for (let n = 0; n < ss.length; n++) { if (x < ss[n].getBoundingClientRect().right + 2) { j = n; break; } }
       const r = ss[j].getBoundingClientRect(), w = r.width - (ss[j].classList.contains("hastry") ? 17 : 0); return [j, Math.max(0, Math.min(1, (x - r.left) / w))]; };
     const run = () => { raf = 0; const [j, p] = pick(), key = j + ":" + p.toFixed(4); if (key === was) return; was = key; go(ci, j, p); };
-    const mv = (ev) => { x = ev.clientX; if (!raf) raf = requestAnimationFrame(run); };
+    const mv = (ev) => { x = ev.clientX; tipAt(x); if (!raf) raf = requestAnimationFrame(run); };
     const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); if (raf) { cancelAnimationFrame(raf); run(); }
-      scrubT = Date.now(); setTimeout(() => { root.classList.remove("scrub"); if (tk && tk.resume) tk.resume(); }, 0); };
+      scrubT = Date.now(); tip.classList.remove("on"); setTimeout(() => { root.classList.remove("scrub"); if (tk && tk.resume) tk.resume(); }, 0); };
     window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); run(); });
   root.querySelector("#gSkip").onclick = () => closeGuide();
   root.querySelector("#gNext").onclick = () => step(1);
@@ -219,15 +236,16 @@ function chrome() {
     window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); });
   window.addEventListener("resize", fit);
 }
-function fit() { if (!built) return; const s = Math.max(0.42, Math.min(1.5, (innerWidth - 76) / W, (innerHeight - 322) / H));
-  stage.style.width = Math.round(W * s) + "px"; stage.style.height = Math.round(H * s) + "px"; fitEl.style.transform = `scale(${s})`; box.style.width = Math.round(W * s) + 36 + "px"; }
+function fit() { if (!built) return; const narrow = innerWidth < 1060, sw = narrow ? 148 : 214; root.classList.toggle("narrow", narrow);
+  const s = Math.max(0.42, Math.min(1.5, (innerWidth - 78 - sw - 16) / W, (innerHeight - 256) / H));
+  stage.style.width = Math.round(W * s) + "px"; stage.style.height = Math.round(H * s) + "px"; fitEl.style.transform = `scale(${s})`; box.style.width = Math.round(W * s) + sw + 16 + 36 + "px"; }
 
 /* ---------- 장면이 쓰는 손짓들 ---------- */
 /* 재생 시계 — [❚❚] 로 멈춘 동안은 흐르지 않는다. 장면의 움직임 · 재생 줄이 모두 이 시계를 본다 */
 let heldAt = null, heldSum = 0;
 const clock = () => (heldAt == null ? performance.now() : heldAt) - heldSum;
 const DUR = {};                                   // 장면마다 실제로 걸린 시간 (한 번 본 장면은 재생 줄이 정확히 찬다)
-let barRaf = 0, ci = 0, si = 0, auto = true, tk = null, nowSet = null, P = null, zNow = 1, cx = W / 2, cy = H / 2, miss = [], errs = [];
+let scrubT = 0, barRaf = 0, ci = 0, si = 0, auto = true, tk = null, nowSet = null, P = null, zNow = 1, cx = W / 2, cy = H / 2, miss = [], errs = [];
 const seen = new Set();
 const q = (s) => { if (typeof s !== "string") return s; const e = cam.querySelector(s); if (!e && miss.indexOf(s) < 0) miss.push(s); return e; };
 function rect(el) { let x = 0, y = 0, n = el; while (n && n !== cam) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; }
@@ -236,7 +254,7 @@ function ctx(my) {
   /* ★ 재생 줄 긁기 (12/27 "마우스로 눌러서 긁어도 실시간으로 따라오게") — 장면은 '몇 초 지났나'로 되감을 수 있는 영상이 아니라 차례로 흐르는 손짓들이다.
      그래서 긁은 자리(lim, 장면이 시작하고 몇 ms)까지 손짓을 기다림 없이 돌리고, 그 자리에 닿으면 멈춰 선다(resume 을 부르면 거기서부터 제 속도로 흐른다). */
   const c = { fast: false, vt: 0, lim: null,
-    hold() { c.vt = c.lim; return new Promise((res, rej) => { my.resume = () => { my.resume = null; c.lim = null; c.fast = false; fitEl.classList.remove("fast"); res(); }; my.clean.push(() => rej(X)); }); },
+    hold() { c.vt = c.lim; return new Promise((res, rej) => { my.resume = () => { my.resume = null; c.capT = clock() - (c.vt - (c.capT || 0)); c.lim = null; c.fast = false; fitEl.classList.remove("fast"); if (my.onResume) my.onResume(); res(); }; my.clean.push(() => rej(X)); }); },
     wait(ms) { if (my.dead || !root.classList.contains("on")) return Promise.reject(X);
       if (c.fast) { if (c.lim != null && c.vt + ms > c.lim) return c.hold(); c.vt += ms; return Promise.resolve(); }
       return new Promise((res, rej) => { const end = clock() + ms;
@@ -250,6 +268,12 @@ function ctx(my) {
       for (;;) { const p = Math.min(1, (clock() - t0) / ms); fn(ease ? ease(p) : p); if (p >= 1) break; await c.wait(14); } },
     /* 손가락을 재생바 머리에 붙인다 (끌 때 — 손가락과 머리가 한 몸으로 움직인다) */
     stick() { const e = q('[data-p="head"]'); if (!e) return; const b = rect(e); cx = b.x + b.w * 0.5; cy = b.y + b.h * 0.5; cur.style.transitionDuration = "0ms"; placeCur(); },
+    /* 한마디의 박자 — beat(n): n 번째 문장을 밝힌다 · read(): 그 문장을 읽을 틈이 찰 때까지 기다린다 · show(): 다음 문장 · tell(): 다음 문장 + 읽을 틈 */
+    st: null, bi: 0, capT: 0, mute: false,
+    beat(n) { c.bi = n; c.capT = c.fast ? c.vt : clock(); if (!c.mute) capShow(c.st, n); },
+    async read(more) { const left = readMs(c.st.say[c.bi]) + (more || 0) - ((c.fast ? c.vt : clock()) - c.capT); if (left > 0) await c.wait(left); },
+    async show() { await c.read(); if (c.bi < c.st.say.length - 1) c.beat(c.bi + 1); },
+    async tell(more) { await c.show(); await c.read(more); },
     later(ms, fn) { if (c.fast) return fn(); const t = setTimeout(() => { if (!my.dead) fn(); }, ms); my.clean.push(() => clearTimeout(t)); },
     q,
     on(s, cls, v) { const e = q(s); if (e) e.classList.toggle(cls, v !== false); },
@@ -260,9 +284,16 @@ function ctx(my) {
       if (e) { const b = rect(e), p = o.pad == null ? 16 : o.pad; z = Math.min(W / (b.w + p * 2), H / (b.h + p * 2), o.max || 1.85);
         tx = Math.min(0, Math.max(W - W * z, (W - b.w * z) / 2 - b.x * z)); ty = Math.min(0, Math.max(H - H * z, (H - b.h * z) / 2 - b.y * z)); }
       const moved = Math.abs(z - zNow) > 0.01 || cam.dataset.t !== tx + "," + ty; cam.dataset.t = tx + "," + ty;
-      cam.style.transform = `translate(${tx}px,${ty}px) scale(${z})`; cam.classList.toggle("zoomed", z > 1.05); zNow = z; placeCur(); if (moved) await c.wait(900); },
+      cam.querySelectorAll(".zf").forEach((x) => x.classList.remove("zf")); if (e) e.classList.add("zf");
+      cam.style.transform = `translate(${tx}px,${ty}px) scale(${z})`; cam.classList.toggle("zoomed", z > 1.05); zNow = z; placeCur(); if (moved) await c.wait(680); },
+    /* 짚기 — 지금 말하는 바로 그 자리에 고리를 띄운다 (12/27 "정확히 어디인지 알려 줘야"). dim 이면 나머지를 어둡게, label 이면 이름표도 */
+    spot(sel, o) { const e = q(sel), sp = cam.querySelector(".g2-spot"); if (!e || !sp) return; o = o || {}; const b = rect(e), p = o.pad == null ? 4 : o.pad, n = (c.spotN = (c.spotN || 0) + 1);
+      sp.style.cssText = `left:${b.x - p}px;top:${b.y - p}px;width:${b.w + p * 2}px;height:${b.h + p * 2}px`; sp.className = "g2-spot" + (o.dim ? " dim" : "");
+      sp.innerHTML = o.label ? `<span><b>${o.label}</b>${o.sub ? `<small>${o.sub}</small>` : ""}</span>` : ""; void sp.offsetWidth; sp.classList.add("on");
+      if (!o.keep) c.later(o.ms || 1500, () => { if (c.spotN === n && !c.fast) sp.classList.remove("on"); }); },
+    unspot() { const sp = cam.querySelector(".g2-spot"); if (sp) sp.classList.remove("on"); },
     /* 손가락 */
-    async to(sel, ms, dx, dy) { const e = q(sel); if (!e) return; const b = rect(e); cx = b.x + b.w * (dx == null ? 0.5 : dx); cy = b.y + b.h * (dy == null ? 0.6 : dy);
+    async to(sel, ms, dx, dy) { const e = q(sel); if (!e) return; const b = rect(e); if (b.w < 420) c.spot(sel); cx = b.x + b.w * (dx == null ? 0.5 : dx); cy = b.y + b.h * (dy == null ? 0.6 : dy);
       cur.classList.add("on"); cur.style.transitionDuration = (ms == null ? 620 : ms) + "ms"; placeCur(); await c.wait((ms == null ? 620 : ms) + 60); },
     async click(sel, o) { o = o || {}; await c.to(sel, o.ms, o.dx, o.dy); const e = q(sel); cur.classList.add("press"); if (e) e.classList.add("hit"); await c.wait(190); cur.classList.remove("press"); if (e) e.classList.remove("hit"); await c.wait(140); },
     hide() { cur.classList.remove("on"); },
@@ -279,7 +310,7 @@ function ctx(my) {
   return c;
 }
 function build(name) {
-  nowSet = name; fitEl.classList.add("swap"); cam.innerHTML = SETS[name]() + `<div class="g2-cur"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L9.6 19z" fill="#f4f2ee" stroke="#0d0c0b" stroke-width="1.4" stroke-linejoin="round"/></svg><i></i></div>`;
+  nowSet = name; fitEl.classList.add("swap"); cam.innerHTML = SETS[name]() + `<div class="g2-spot" data-ov></div><div class="g2-cur"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L9.6 19z" fill="#f4f2ee" stroke="#0d0c0b" stroke-width="1.4" stroke-linejoin="round"/></svg><i></i></div>`;
   cur = cam.querySelector(".g2-cur"); cam.style.transform = ""; cam.classList.remove("zoomed"); cam.dataset.t = ""; zNow = 1; cx = W * 0.55; cy = H * 0.55; placeCur(); keyEl.classList.remove("on");
   const pe = cam.querySelector("#g-player"); P = pe ? mkPlayer(pe).set(0).io() : null; prStop(); PR.full = false; prPaint();
   requestAnimationFrame(() => requestAnimationFrame(() => fitEl.classList.remove("swap")));
@@ -295,122 +326,135 @@ const roomTab = (c, t) => { cam.querySelectorAll(".r-tab[data-t]").forEach((b) =
 const cmpSet = (c, x) => { const f = Math.round(x), a = c.q("#c-fa"), b = c.q("#c-fb"); if (a && a.dataset.f !== String(f)) { a.dataset.f = f; a.innerHTML = film(f); if (b) b.innerHTML = film(f, 7); c.tx("#c-time", tstr(f)); } const h = c.q("#c-head"); if (h) h.style.left = (x / (TOTAL - 1)) * 100 + "%"; };
 const cmpMode = (c, m) => { const s = c.q("#c-stage"); if (s) s.className = "c-stage " + m; ["side", "mix", "diff"].forEach((k) => c.on("#c-" + k, "on", k === m)); };
 
+/* 한마디와 화면의 박자 (12/27 다섯 번째 — "설명이랑 화면이랑 타이밍이 맞아야 읽을 시간이 생긴다") —
+   say 는 문장 여러 개다. 장면이 시작하면 첫 문장만 밝고, 손짓이 그 대목에 닿을 때 다음 문장이 밝아진다.
+   c.read() = 지금 문장을 읽을 틈만큼 화면을 가만히 둔다 · c.show() = 다음 문장을 밝힌다 · c.tell() = 밝히고 읽을 틈까지 */
 const CH = [
 /* ---------------- ① 넣기 ---------------- */
-{ tab: "영상 넣기", set: "app0", steps: [
-  { say: "<b>Reftown</b> 은 영상에서 <b>컷이 바뀔 때마다 한 장씩</b> 뽑아, 레퍼런스로 모아 두는 도구입니다. 왼쪽에서 영상을 넣는 것부터 시작해요.",
-    run: async (c) => { c.hide(); await c.zoom(null); await c.wait(500); c.lit("#g-side", 2200); await c.wait(1600); } },
-  { say: "가지고 있는 영상은 왼쪽 위 칸에 <b>끌어다 놓으면</b> 됩니다. 여러 개를 한꺼번에 놓아도 괜찮아요.",
-    run: async (c) => { await c.zoom("#g-in", { max: 1.9, pad: 18 });
+{ tab: "시작 · 영상 넣기", desc: "화면 구성 · 영상을 넣고 추출하기", set: "app0", steps: [
+  { set: "hello", kind: "hi", t: "인사", say: ["안녕하세요! <b>Reftown 사용법</b>을 <b>간단하게</b> 알려 드릴게요.", "먼저 화면이 어떻게 생겼는지부터 볼까요?"],
+    run: async (c) => { c.hide(); await c.read(300); await c.tell(300); } },
+  { set: "app", t: "화면 구성", say: ["화면은 <b>네 구역</b>입니다.", "왼쪽에서 영상을 <b>넣고</b>,", "가운데에서 <b>보고</b>,", "오른쪽에서 <b>컷을 쓰고</b>,", "위쪽에서 <b>모아 둔 것</b>을 엽니다."],
+    run: async (c) => { c.hide(); await c.zoom(null); P.set(sharp(0)); cutNow(c, 0); await c.read(200);
+      for (const [sel, label, sub] of [["#g-side", "① 넣는 곳", "영상 넣기 · 추출 시작 · 추출 기록"], ["#g-player", "② 원본 영상", "재생 · 구간 잡기 · 내보내기"], ["#g-cuts", "③ 뽑힌 컷", "컷마다 한 장 · 복사 · 저장 · ♡"], [".m-head", "④ 보관함 · 도구", "즐겨찾기 · 비교 재생 · 작업실 · 단축키"]]) {
+        await c.show(); c.spot(sel, { dim: true, keep: true, label, sub, pad: 3 }); await c.read(1300); }
+      c.unspot(); await c.wait(250); } },
+  { t: "파일 끌어다 놓기", say: ["먼저 <b>영상 넣기</b>입니다.", "가지고 있는 영상은 왼쪽 위 칸에 <b>끌어다 놓으면</b> 됩니다.", "여러 개를 한꺼번에 놓아도 괜찮아요."],
+    run: async (c) => { c.hide(); await c.zoom("#g-in", { max: 1.9, pad: 18 }); await c.read(); await c.show(); c.spot("#g-drop", { ms: 2600 }); await c.read();
       const fl = c.q("#g-flyer"), dr = rect(c.q("#g-drop")); fl.textContent = "🎬 레퍼런스_01.mp4"; fl.style.transitionDuration = "0ms"; fl.style.transform = `translate(${dr.x + 250}px,${dr.y + 90}px)`; fl.classList.add("on");
       cx = dr.x + 290; cy = dr.y + 106; cur.classList.add("on"); cur.style.transitionDuration = "0ms"; placeCur(); await c.wait(500);
       cur.classList.add("press"); fl.style.transitionDuration = "900ms"; fl.style.transform = `translate(${dr.x + 26}px,${dr.y + 8}px)`; await c.to("#g-drop", 900, 0.45, 0.7);
       c.on("#g-drop", "lit"); await c.wait(350); cur.classList.remove("press"); fl.classList.remove("on"); c.on("#g-drop", "lit", false);
-      c.q("#g-queue").innerHTML = qItem("레퍼런스_01.mp4", "24초 · 12MB", false); await c.zoom("#g-in", { max: 1.9, pad: 18 }); await c.wait(500); } },
-  { say: "웹에 있는 영상은 <b>주소를 붙여넣고 [추가]</b>. 유튜브 · 비메오 · 인스타 · TVCF 영상을 알아서 받아 옵니다.",
-    run: async (c) => { await c.zoom("#g-in", { max: 1.9, pad: 18 }); await c.click("#g-url", { dx: 0.4 }); c.tx("#g-urlt", ""); await c.type("#g-urlt", "youtu.be/AbCd"); await c.click("#g-add");
-      c.q("#g-queue").insertAdjacentHTML("beforeend", qItem("youtu.be/AbCd", "1080p · 대기 중", true)); c.tx("#g-urlt", "주소 붙여넣기"); c.on("#g-urlt", "v", false); await c.zoom("#g-in", { max: 1.9, pad: 18 }); await c.wait(500); } },
-  { say: "컷은 필요 없고 <b>파일만</b> 받고 싶을 때는 대기 목록의 <b>[⬇ 영상다운]</b> · <b>[♪ 음원만]</b> 을 누르면 됩니다.",
-    run: async (c) => { await c.zoom("#g-in", { max: 1.9, pad: 18 }); await c.to("#g-qdl"); c.lit(["#g-qdl", "#g-qau2"], 2600); await c.wait(1500); } },
-  { say: "<b>[추출 시작]</b> 한 번이면 받아 오기부터 컷 나누기까지 알아서 합니다. 끝나면 <b>컷마다 한 장씩</b> 오른쪽에 쌓여요.",
-    run: async (c) => { await c.click("#g-run"); c.on("#g-run", "busy"); c.on("#g-prog", "run"); c.tx("#g-stat", "받는 중…"); await c.wait(900); c.hide(); await c.zoom(null);
-      c.tx("#g-stat", "컷 뽑는 중…"); c.on("#g-app", "empty", false); P.set(0); [0, 1, 2, 3, 4, 5].forEach((k) => c.on("#g-c" + k, "gone"));
-      for (let k = 0; k < 6; k++) { await c.wait(330); c.on("#g-c" + k, "gone", false); P.set(sharp(k)); }
+      c.q("#g-queue").innerHTML = qItem("레퍼런스_01.mp4", "24초 · 12MB", false); await c.zoom("#g-in", { max: 1.9, pad: 18 }); await c.wait(400); await c.tell(200); } },
+  { t: "주소로 넣기", say: ["웹에 있는 영상은 <b>주소를 붙여넣고 [추가]</b>.", "유튜브 · 비메오 · 인스타 · TVCF 영상을 알아서 받아 옵니다."],
+    run: async (c) => { await c.zoom("#g-in", { max: 1.9, pad: 18 }); c.spot("#g-url", { ms: 2200 }); await c.read(); await c.click("#g-url", { dx: 0.4 }); c.tx("#g-urlt", ""); await c.type("#g-urlt", "youtu.be/AbCd"); await c.wait(350); await c.click("#g-add");
+      c.q("#g-queue").insertAdjacentHTML("beforeend", qItem("youtu.be/AbCd", "1080p · 대기 중", true)); c.tx("#g-urlt", "주소 붙여넣기"); c.on("#g-urlt", "v", false); await c.zoom("#g-in", { max: 1.9, pad: 18 }); await c.wait(300); await c.tell(200); } },
+  { t: "파일만 받기", say: ["컷은 필요 없고 <b>파일만</b> 받고 싶을 때는", "대기 목록의 <b>[⬇ 영상다운]</b> · <b>[♪ 음원만]</b> 을 누르면 됩니다."],
+    run: async (c) => { await c.zoom("#g-in", { max: 1.9, pad: 18 }); await c.read(); await c.show(); await c.to("#g-qdl"); c.lit(["#g-qdl", "#g-qau2"], 3200); await c.read(500); } },
+  { t: "추출 시작", say: ["<b>[추출 시작]</b> 한 번이면 받아 오기부터 컷 나누기까지 알아서 합니다.", "끝나면 <b>컷마다 한 장씩</b> 오른쪽에 쌓여요."],
+    run: async (c) => { c.spot("#g-run", { ms: 2400 }); await c.read(); await c.click("#g-run"); c.on("#g-run", "busy"); c.on("#g-prog", "run"); c.tx("#g-stat", "받는 중…"); await c.wait(900); c.hide(); await c.zoom(null);
+      c.tx("#g-stat", "컷 뽑는 중…"); c.on("#g-app", "empty", false); P.set(0); [0, 1, 2, 3, 4, 5].forEach((k) => c.on("#g-c" + k, "gone")); await c.show();
+      for (let k = 0; k < 6; k++) { await c.wait(360); c.on("#g-c" + k, "gone", false); P.set(sharp(k)); }
       c.q("#g-queue").innerHTML = ""; c.on("#g-run", "busy", false); c.on("#g-prog", "run", false); c.on("#g-prog", "done"); c.tx("#g-stat", "모두 완료 · 6장"); prPaint();
-      c.q("#g-hist").insertAdjacentHTML("afterbegin", `<div class="m-hr new" id="g-h0row"><em>4</em><img src="${thumb(sharp(0))}" alt=""><span><b>레퍼런스_01.mp4</b><small>6장</small></span></div>`); await c.wait(600); } },
-  { say: "끝난 영상은 <b>추출 기록</b>에 남습니다. 누르면 다시 열리고, <b>오른쪽 클릭</b>으로 즐겨찾기 · 위치 열기 · 비교 · 삭제를 합니다.",
-    run: async (c) => { await c.zoom("#g-histw", { max: 1.9, pad: 26 }); await c.to("#g-h0row", 700, 0.6); c.lit("#g-h0row", 2600); await c.wait(1500); } },
+      c.q("#g-hist").insertAdjacentHTML("afterbegin", `<div class="m-hr new" id="g-h0row"><em>4</em><img src="${thumb(sharp(0))}" alt=""><span><b>레퍼런스_01.mp4</b><small>6장</small></span></div>`); await c.read(400); } },
+  { t: "추출 기록", say: ["끝난 영상은 <b>추출 기록</b>에 남습니다.", "누르면 다시 열리고, <b>오른쪽 클릭</b>으로 즐겨찾기 · 위치 열기 · 비교 · 삭제를 합니다."],
+    run: async (c) => { await c.zoom("#g-histw", { max: 1.9, pad: 26 }); await c.to("#g-h0row", 700, 0.6); c.lit("#g-h0row", 4200); await c.read(200); await c.tell(300); } },
 ] },
 /* ---------------- ② 컷 쓰기 ---------------- */
-{ tab: "컷 쓰기", set: "app", steps: [
-  { say: "오른쪽이 <b>뽑힌 컷</b>입니다. 컷을 누르면 <b>영상도 그 장면으로</b> 이동해서 앞뒤 흐름을 바로 볼 수 있어요.",
-    run: async (c) => { c.hide(); await c.zoom("#g-body", { pad: 6, max: 1.32 }); await c.click("#g-c2"); cutNow(c, 2); await c.seek(sharp(2), 900); await c.click("#g-c4"); cutNow(c, 4); await c.seek(sharp(4), 700); },
+{ tab: "컷 쓰기", desc: "뽑힌 컷을 복사 · 저장 · ♡", set: "app", steps: [
+  { t: "컷 누르기", say: ["오른쪽이 <b>뽑힌 컷</b>입니다.", "컷을 누르면 <b>영상도 그 장면으로</b> 이동해서 앞뒤 흐름을 바로 볼 수 있어요."],
+    run: async (c) => { c.hide(); await c.zoom("#g-body", { pad: 6, max: 1.32 }); c.spot("#g-cuts", { ms: 1900 }); await c.read(200); await c.tell(); await c.click("#g-c2"); cutNow(c, 2); await c.seek(sharp(2), 1000); await c.click("#g-c4"); cutNow(c, 4); await c.seek(sharp(4), 800); },
     try: { ids: ["cut"], need: ["cut"], ask: "오른쪽 컷 가운데 <b>아무거나 하나 눌러</b> 보세요. 영상이 그 장면으로 따라갑니다.", ok: "컷을 고르면 영상도 같이 움직여요." } },
-  { say: "<b>분석 프레임</b>은 그 컷에서 가장 또렷한 한 장, <b>스타트 프레임</b>은 컷이 시작되는 첫 장입니다. 위에서 바꿔 볼 수 있어요.",
-    run: async (c) => { await c.zoom("#g-cuts", { max: 1.5, pad: 10 }); await c.click("#g-tabS"); c.on("#g-tabA", "on", false); c.on("#g-tabS", "on"); cutPics(c, first); await c.wait(1700);
-      await c.click("#g-tabA"); c.on("#g-tabS", "on", false); c.on("#g-tabA", "on"); cutPics(c, sharp); await c.wait(500); } },
-  { say: "컷을 누르고 <b>Ctrl+C</b> — 또는 컷 위에서 <b>오른쪽 클릭</b>. 파일로 저장하지 않아도 <b>피그마 · 슬랙 · 문서에 바로 붙습니다</b>.",
-    run: async (c) => { await c.zoom("#g-body", { pad: 6, max: 1.32 }); cutNow(c, -1); await c.click("#g-c1"); cutSel(c, [1]); await c.key("Ctrl + C"); c.toast("복사했습니다 · Ctrl+V 로 붙여넣기", 1300); await c.wait(1100);
-      c.on("#g-doc", "on"); c.on("#g-pasted", "on", false); await c.to("#g-doc", 700, 0.5, 0.6); await c.key("Ctrl + V"); c.on("#g-pasted", "on"); await c.wait(900); } },
-  { say: "<b>Ctrl</b> 이나 <b>Shift</b> 를 누른 채 누르면 여러 장이 골라집니다. 위에 뜨는 줄에서 한 번에 <b>즐겨찾기 · 저장 · 복사</b>.",
-    run: async (c) => { await c.zoom("#g-cuts", { max: 1.5, pad: 10 }); cutSel(c, []); await c.click("#g-c0"); cutSel(c, [0]); await c.key("Shift", 1500); await c.click("#g-c3"); cutSel(c, [0, 1, 2, 3]); await c.wait(500); c.lit("#g-selbar", 2200); await c.wait(900); } },
-  { say: "저장되는 파일 이름은 아래 <b>저장 네이밍</b>대로 붙습니다. 칸에 적은 말이 <b>_</b> 로 이어지고 번호는 저절로 매겨져요.",
-    run: async (c) => { await c.zoom("#g-name", { max: 1.7, pad: 30 }); await c.click("#g-seg2"); c.tx("#g-seg2t", ""); await c.type("#g-seg2t", "러프", 160); c.tx("#g-fname", "레퍼런스_CUT_러프_01.png"); c.lit("#g-fname", 2200); await c.wait(900); } },
-  { say: "마음에 드는 컷은 <b>♡</b> 를 누르세요. 위쪽 <b>즐겨찾기 보관함</b>에 담기고, 기록을 지워도 남아 있습니다.",
-    run: async (c) => { cutSel(c, []); await c.zoom(null); for (const [k, n] of [[1, 21], [4, 22]]) { await c.click("#g-h" + k); c.tx("#g-h" + k, "♥"); c.on("#g-h" + k, "on"); c.tx("#g-favn", n); c.on("#g-fav", "lit"); await c.wait(450); c.on("#g-fav", "lit", false); } await c.wait(300); } },
+  { t: "분석 · 스타트 프레임", say: ["<b>분석 프레임</b>은 그 컷에서 가장 또렷한 한 장,", "<b>스타트 프레임</b>은 컷이 시작되는 첫 장입니다.", "위에서 바꿔 볼 수 있어요."],
+    run: async (c) => { await c.zoom("#g-cuts", { max: 1.5, pad: 10 }); await c.to("#g-tabA"); await c.read(300); await c.show(); await c.click("#g-tabS"); c.on("#g-tabA", "on", false); c.on("#g-tabS", "on"); cutPics(c, first); await c.read(600);
+      await c.show(); await c.click("#g-tabA"); c.on("#g-tabS", "on", false); c.on("#g-tabA", "on"); cutPics(c, sharp); await c.read(300); } },
+  { t: "복사해서 붙이기", say: ["컷을 누르고 <b>Ctrl+C</b> — 또는 컷 위에서 <b>오른쪽 클릭</b>.", "파일로 저장하지 않아도 <b>피그마 · 슬랙 · 문서에 바로 붙습니다</b>."],
+    run: async (c) => { await c.zoom("#g-body", { pad: 6, max: 1.32 }); cutNow(c, -1); await c.read(); await c.click("#g-c1"); cutSel(c, [1]); await c.wait(250); await c.key("Ctrl + C"); c.toast("복사했습니다 · Ctrl+V 로 붙여넣기", 1300); await c.wait(1100);
+      await c.show(); c.on("#g-doc", "on"); c.on("#g-pasted", "on", false); await c.to("#g-doc", 700, 0.5, 0.6); await c.read(); await c.key("Ctrl + V"); c.on("#g-pasted", "on"); await c.wait(1000); } },
+  { t: "여러 장 고르기", say: ["<b>Ctrl</b> 이나 <b>Shift</b> 를 누른 채 누르면 여러 장이 골라집니다.", "위에 뜨는 줄에서 한 번에 <b>즐겨찾기 · 저장 · 복사</b>."],
+    run: async (c) => { await c.zoom("#g-cuts", { max: 1.5, pad: 10 }); cutSel(c, []); await c.read(); await c.click("#g-c0"); cutSel(c, [0]); await c.key("Shift", 1500); await c.click("#g-c3"); cutSel(c, [0, 1, 2, 3]); await c.wait(600); await c.show(); c.spot("#g-selbar", { ms: 2400 }); c.lit("#g-selbar", 2600); await c.read(500); } },
+  { t: "저장 이름", say: ["저장되는 파일 이름은 아래 <b>저장 네이밍</b>대로 붙습니다.", "칸에 적은 말이 <b>_</b> 로 이어지고 번호는 저절로 매겨져요."],
+    run: async (c) => { await c.zoom("#g-name", { max: 1.7, pad: 30 }); await c.read(); await c.show(); await c.click("#g-seg2"); c.tx("#g-seg2t", ""); await c.type("#g-seg2t", "러프", 160); c.tx("#g-fname", "레퍼런스_CUT_러프_01.png"); c.lit("#g-fname", 2600); await c.read(500); } },
+  { t: "즐겨찾기 ♡", say: ["마음에 드는 컷은 <b>♡</b> 를 누르세요.", "위쪽 <b>즐겨찾기 보관함</b>에 담기고, 기록을 지워도 남아 있습니다."],
+    run: async (c) => { cutSel(c, []); await c.zoom(null); await c.read();
+      await c.click("#g-h1"); c.tx("#g-h1", "♥"); c.on("#g-h1", "on"); await c.wait(300); await c.show(); c.tx("#g-favn", 21); c.spot("#g-fav", { ms: 2600 }); c.on("#g-fav", "lit"); await c.wait(1100); c.on("#g-fav", "lit", false);
+      await c.click("#g-h4"); c.tx("#g-h4", "♥"); c.on("#g-h4", "on"); c.tx("#g-favn", 22); c.on("#g-fav", "lit"); await c.wait(500); c.on("#g-fav", "lit", false); await c.read(300); } },
 ] },
 /* ---------------- ③ 영상 보기 ---------------- */
-{ tab: "영상 보기", set: "app", steps: [
-  { say: "재생바의 <b>초록 눈금</b>이 컷이 바뀌는 자리입니다. <b>Space</b> 로 재생하고, 다시 누르면 멈춥니다.",
-    run: async (c) => { c.hide(); await c.zoom("#g-player", { max: 1.5, pad: 8 }); P.set(20); await c.key("Space"); c.tx("#g-play", "❚❚"); await c.play(20, 110); await c.key("Space"); c.tx("#g-play", "▶"); await c.wait(300); },
+{ tab: "영상 보기", desc: "재생 단축키 · 구간 내보내기", set: "app", steps: [
+  { t: "재생 · 멈춤", say: ["재생바의 <b>초록 눈금</b>이 컷이 바뀌는 자리입니다.", "<b>Space</b> 로 재생하고, 다시 누르면 멈춥니다."],
+    run: async (c) => { c.hide(); await c.zoom("#g-player", { max: 1.5, pad: 8 }); P.set(20); c.spot('#g-player [data-p="track"]', { ms: 2200, pad: 6 }); await c.read(200); await c.tell(); await c.key("Space"); c.tx("#g-play", "❚❚"); await c.play(20, 110); await c.key("Space"); c.tx("#g-play", "▶"); await c.wait(400); },
     try: { ids: ["space"], need: ["Space", "Space"], ask: "<kbd>Space</kbd> 를 눌러 재생하고, <b>한 번 더</b> 눌러 멈춰 보세요.", ok: "재생과 멈춤은 언제나 Space 입니다." } },
-  { say: "<b>← →</b> 화살표는 <b>1초씩</b> 건너뜁니다. 장면을 빠르게 훑어볼 때 쓰세요.",
-    run: async (c) => { for (let i = 0; i < 3; i++) { await c.key("→", 500); await c.seek(P.f + FPS, 420); } await c.key("←", 500); await c.seek(P.f - FPS, 500); },
+  { t: "1초씩 이동", say: ["<b>← →</b> 화살표는 <b>1초씩</b> 건너뜁니다.", "장면을 빠르게 훑어볼 때 쓰세요."],
+    run: async (c) => { await c.read(); for (let i = 0; i < 3; i++) { await c.key("→", 500); await c.seek(P.f + FPS, 480); } await c.show(); await c.key("←", 500); await c.seek(P.f - FPS, 500); await c.read(); },
     try: { ids: ["arrow"], need: ["→", "←"], ask: "<kbd>→</kbd> 와 <kbd>←</kbd> 를 <b>한 번씩</b> 눌러 보세요. 1초씩 움직입니다.", ok: "꾹 누르고 있으면 계속 넘어갑니다." } },
-  { say: "<b>D · F</b> 는 <b>딱 한 프레임씩</b> 움직입니다. 원하는 그 순간을 정확히 잡을 때 써요.",
-    run: async (c) => { for (let i = 0; i < 4; i++) { await c.key("F", 380); c.on("#g-pf", "hit"); await c.seek(P.f + 1, 300); c.on("#g-pf", "hit", false); } for (let i = 0; i < 2; i++) { await c.key("D", 380); c.on("#g-pd", "hit"); await c.seek(P.f - 1, 300); c.on("#g-pd", "hit", false); } },
+  { t: "한 프레임씩 이동", say: ["<b>D · F</b> 는 <b>딱 한 프레임씩</b> 움직입니다.", "원하는 그 순간을 정확히 잡을 때 써요."],
+    run: async (c) => { await c.read(); for (let i = 0; i < 4; i++) { await c.key("F", 380); c.on("#g-pf", "hit"); await c.seek(P.f + 1, 320); c.on("#g-pf", "hit", false); } await c.show(); for (let i = 0; i < 2; i++) { await c.key("D", 380); c.on("#g-pd", "hit"); await c.seek(P.f - 1, 320); c.on("#g-pd", "hit", false); } await c.read(); },
     try: { ids: ["df"], need: ["F", "D"], ask: "<kbd>F</kbd> 와 <kbd>D</kbd> 를 <b>한 번씩</b> 눌러 보세요. 그림이 딱 한 장씩 넘어갑니다.", ok: "원하는 순간을 한 장 단위로 잡을 수 있어요." } },
-  { say: "<b>Shift</b> 를 누른 채 재생바를 끌면 <b>컷 눈금에 자석처럼</b> 붙습니다. 컷 단위로 넘겨 볼 때 좋아요.",
-    run: async (c) => { await c.key("Shift", 5200); await c.to('[data-p="head"]', 500, 0.5, 0.5); cur.classList.add("press"); c.on('#g-player [data-p="track"]', "drag");
+  { t: "컷 눈금에 붙이기", say: ["<b>Shift</b> 를 누른 채 재생바를 끌면 <b>컷 눈금에 자석처럼</b> 붙습니다.", "컷 단위로 넘겨 볼 때 좋아요."],
+    run: async (c) => { await c.read(); await c.key("Shift", 5200); await c.to('[data-p="head"]', 500, 0.5, 0.5); cur.classList.add("press"); c.on('#g-player [data-p="track"]', "drag");
       const io = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2), back = (p) => 1 + 2.4 * Math.pow(p - 1, 3) + 1.4 * Math.pow(p - 1, 2);
       for (const k of [2, 3, 4]) { const a = P.f, near = k * CUT - 30, mk = c.q("#g-player .m-mk:nth-of-type(" + (k + 3) + ")");
+        if (k === 3) await c.show();
         await c.tween(640, (p) => { P.set(a + (near - a) * p); c.stick(); }, io);                 // 손으로 끌고 가다가
         if (mk) { mk.classList.remove("snap"); void mk.offsetWidth; mk.classList.add("snap"); }
         await c.tween(210, (p) => { P.set(near + 30 * p); c.stick(); }, back);                    // 눈금 가까이에서 착 붙는다
-        await c.wait(520); }
+        await c.wait(560); }
       cur.classList.remove("press"); c.on('#g-player [data-p="track"]', "drag", false); },
     try: { ids: ["shift"], need: ["snap"], ask: "<kbd>Shift</kbd> 를 누른 채 <b>재생바를 마우스로 끌어</b> 초록 눈금 근처로 가져가 보세요.", ok: "눈금에 착 붙었죠. 컷이 바뀌는 첫 장입니다." } },
-  { say: "<b>I</b> 와 <b>O</b> 로 필요한 <b>구간</b>만 잡습니다. 잡힌 곳은 재생바 위에 파란 띠로 보여요.",
-    run: async (c) => { c.hide(); P.inF = P.outF = null; P.io(); await c.seek(5 * FPS, 500); await c.key("I"); c.on("#g-in", "hit"); P.inF = P.f; P.io(); await c.wait(300); c.on("#g-in", "hit", false);
-      await c.play(5 * FPS, 11 * FPS - 60); await c.seek(11 * FPS, 200); await c.key("O"); c.on("#g-out", "hit"); P.outF = P.f; P.io(); await c.wait(300); c.on("#g-out", "hit", false); c.lit("#g-io", 1800); },
+  { t: "구간 잡기", say: ["<b>I</b> 와 <b>O</b> 로 필요한 <b>구간</b>만 잡습니다.", "잡힌 곳은 재생바 위에 파란 띠로 보여요."],
+    run: async (c) => { c.hide(); P.inF = P.outF = null; P.io(); await c.seek(5 * FPS, 500); await c.read(); await c.key("I"); c.on("#g-in", "hit"); P.inF = P.f; P.io(); await c.wait(300); c.on("#g-in", "hit", false);
+      await c.play(5 * FPS, 11 * FPS - 60); await c.seek(11 * FPS, 200); await c.key("O"); c.on("#g-out", "hit"); P.outF = P.f; P.io(); await c.wait(300); c.on("#g-out", "hit", false); await c.show(); c.lit("#g-io", 2400); await c.read(300); },
     try: { ids: ["io"], need: ["I", "O"], ask: "<kbd>I</kbd> 를 누르고, <kbd>→</kbd> 로 조금 간 다음 <kbd>O</kbd> 를 눌러 보세요.", ok: "파란 띠가 방금 잡은 구간입니다." } },
-  { say: "잡은 구간은 <b>연속 프레임(PNG 묶음)</b> · <b>음원</b> · <b>영상</b>으로 내보냅니다. 해상도와 초당 장수는 원본 그대로예요.",
-    run: async (c) => { c.hide(); P.inF = 5 * FPS; P.outF = 11 * FPS; P.set(P.outF).io();
-      for (const [id, t] of [["#g-e1", "🖼 PNG 145장 — ZIP 한 묶음"], ["#g-e2", "🎵 그 구간의 소리만"], ["#g-e3", "🎬 6초짜리 영상 — 원본 화질"]]) { await c.click(id); c.on(id, "lit"); c.tx("#g-res", t); c.on("#g-res", "on"); await c.wait(1300); c.on(id, "lit", false); } c.later(900, () => c.on("#g-res", "on", false)); } },
-  { say: "<b>↑ ↓</b> 화살표는 <b>소리 크기</b>입니다. 한 번에 5%씩 바뀌어요.",
-    run: async (c) => { c.hide(); await c.key("↓", 600); c.toast("🔊 볼륨 95%", 900); await c.wait(900); await c.key("↓", 600); c.toast("🔊 볼륨 90%", 900); await c.wait(900); await c.key("↑", 600); c.toast("🔊 볼륨 95%", 1100); await c.wait(700); },
+  { t: "구간 내보내기", say: ["잡은 구간은 <b>연속 프레임(PNG 묶음)</b> · <b>음원</b> · <b>영상</b>으로 내보냅니다.", "해상도와 초당 장수는 원본 그대로예요."],
+    run: async (c) => { c.hide(); P.inF = 5 * FPS; P.outF = 11 * FPS; P.set(P.outF).io(); await c.read();
+      for (const [id, t] of [["#g-e1", "🖼 PNG 145장 — ZIP 한 묶음"], ["#g-e2", "🎵 그 구간의 소리만"], ["#g-e3", "🎬 6초짜리 영상 — 원본 화질"]]) { await c.click(id); c.on(id, "lit"); c.tx("#g-res", t); c.on("#g-res", "on"); await c.wait(1400); c.on(id, "lit", false); } await c.tell(200); c.later(900, () => c.on("#g-res", "on", false)); } },
+  { t: "소리 크기", say: ["<b>↑ ↓</b> 화살표는 <b>소리 크기</b>입니다.", "한 번에 5%씩 바뀌어요."],
+    run: async (c) => { c.hide(); await c.read(); await c.key("↓", 600); c.toast("🔊 볼륨 95%", 900); await c.wait(900); await c.show(); await c.key("↓", 600); c.toast("🔊 볼륨 90%", 900); await c.wait(900); await c.key("↑", 600); c.toast("🔊 볼륨 95%", 1100); await c.wait(700); },
     try: { ids: ["vol"], need: ["↑", "↓"], ask: "<kbd>↑</kbd> 와 <kbd>↓</kbd> 를 <b>한 번씩</b> 눌러 보세요.", ok: "소리는 5%씩 커지고 작아집니다." } },
-  { say: "<b>Tab</b> 은 영상 정보 · 코덱, <b>Enter</b> 는 전체화면입니다. 글쇠가 헷갈리면 <b>눈금 옆 단추</b>를 눌러도 똑같아요.",
-    run: async (c) => { await c.click("#g-kinfo"); await c.key("Tab", 700); c.on("#g-info", "on"); await c.wait(1700); c.on("#g-info", "on", false);
-      await c.click("#g-kfull"); await c.key("Enter", 700); c.on("#g-player", "full"); await c.wait(1700); await c.key("Esc", 600); c.on("#g-player", "full", false); await c.wait(400); },
+  { t: "정보 · 전체화면", say: ["<b>Tab</b> 은 영상 정보 · 코덱,", "<b>Enter</b> 는 전체화면입니다.", "글쇠가 헷갈리면 <b>눈금 옆 단추</b>를 눌러도 똑같아요."],
+    run: async (c) => { await c.read(); await c.click("#g-kinfo"); await c.key("Tab", 700); c.on("#g-info", "on"); await c.wait(1700); c.on("#g-info", "on", false);
+      await c.show(); await c.click("#g-kfull"); await c.key("Enter", 700); c.on("#g-player", "full"); await c.read(900); await c.key("Esc", 600); c.on("#g-player", "full", false); await c.wait(400);
+      await c.show(); c.hide(); c.spot("#g-kinfo", { ms: 2400, pad: 5 }); c.lit(["#g-kinfo", "#g-kfull"], 2400); await c.read(200); },
     try: { ids: ["tab", "enter"], need: ["Tab", "Enter", "Esc"], ask: "<kbd>Tab</kbd> 을 눌러 보고, <kbd>Enter</kbd> 로 크게 본 다음 <kbd>Esc</kbd> 로 나와 보세요.", ok: "눈금 옆 단추를 눌러도 똑같습니다." } },
-  { say: "<b>[📷 저장]</b> 은 지금 화면 한 장을 PNG 로(<b>Ctrl+S</b>), <b>[📋 복사]</b> 는 클립보드로(<b>Ctrl+C</b>) 보냅니다.",
-    run: async (c) => { await c.click("#g-grab"); c.toast("현재 화면을 저장했습니다 · " + tstr(P.f), 1300); await c.wait(1400); await c.click("#g-copy"); c.toast("복사했습니다 · Ctrl+V 로 붙여넣기", 1300); await c.wait(900); },
+  { t: "화면 저장 · 복사", say: ["<b>[📷 저장]</b> 은 지금 화면 한 장을 PNG 로(<b>Ctrl+S</b>),", "<b>[📋 복사]</b> 는 클립보드로(<b>Ctrl+C</b>) 보냅니다."],
+    run: async (c) => { await c.to("#g-grab"); await c.read(); await c.click("#g-grab"); c.toast("현재 화면을 저장했습니다 · " + tstr(P.f), 1300); await c.wait(1400); await c.show(); await c.to("#g-copy"); await c.read(); await c.click("#g-copy"); c.toast("복사했습니다 · Ctrl+V 로 붙여넣기", 1300); await c.wait(900); },
     try: { ids: ["copy"], need: ["Ctrl+C"], ask: "<kbd>Ctrl</kbd> + <kbd>C</kbd> 를 눌러 지금 화면을 복사해 보세요.", ok: "이제 피그마 · 슬랙 · 문서에 Ctrl+V 로 붙습니다." } },
 ] },
 /* ---------------- ④ 모으기 · 비교 ---------------- */
-{ tab: "모으기 · 비교", set: "fav", steps: [
-  { say: "위쪽 <b>[♡ 즐겨찾기]</b> 를 누르면 담아 둔 컷이 모인 <b>즐겨찾기 보관함</b>이 열립니다. 컷을 <b>폴더에 끌어다 놓아</b> 정리하세요.",
-    run: async (c) => { c.hide(); await c.zoom(null); await c.wait(400); await c.to("#f-c0", 600, 0.5, 0.5); cur.classList.add("press"); const e = c.q("#f-c0"), a = rect(e), b = rect(c.q("#f-fold"));
+{ tab: "모으기 · 비교", desc: "즐겨찾기 보관함 · 비교 재생", set: "fav", steps: [
+  { t: "즐겨찾기 보관함", say: ["위쪽 <b>[♡ 즐겨찾기]</b> 를 누르면 담아 둔 컷이 모인 <b>즐겨찾기 보관함</b>이 열립니다.", "컷을 <b>폴더에 끌어다 놓아</b> 정리하세요."],
+    run: async (c) => { c.hide(); await c.zoom(null); await c.read(200); await c.show(); c.spot("#f-fold", { ms: 2400 }); await c.read(); await c.to("#f-c0", 600, 0.5, 0.5); cur.classList.add("press"); const e = c.q("#f-c0"), a = rect(e), b = rect(c.q("#f-fold"));
       e.classList.add("drag"); e.style.transform = `translate(${b.x + b.w - 52 - a.x - a.w / 2}px,${b.y - a.y - a.h / 2 + 12}px) scale(.28)`; await c.to("#f-fold", 900, 0.66, 0.5); c.on("#f-fold", "lit"); await c.wait(300);
-      cur.classList.remove("press"); e.style.opacity = 0; c.tx("#f-foldn", "9"); await c.wait(500); c.on("#f-fold", "lit", false); } },
-  { say: "컷을 <b>한 번 누르면 골라지고, 두 번 누르면 크게</b> 봅니다. 고른 컷은 <b>Ctrl+C · Ctrl+V</b> 로 다른 폴더에 복사할 수도 있어요.",
-    run: async (c) => { await c.click("#f-c2"); c.on("#f-c2", "sel"); await c.wait(900); await c.click("#f-c2", { ms: 100 }); await c.click("#f-c2", { ms: 60 }); c.on("#f-big", "on"); await c.wait(1500); } },
-  { set: "cmp", say: "<b>[◫ 비교 재생]</b> 은 영상 두 개(최대 4개)를 나란히 놓고 <b>같은 시점으로 함께</b> 재생합니다. 내 영상의 A · B 버전을 견줄 때 쓰세요.",
-    run: async (c) => { c.hide(); cmpSet(c, 30); await c.wait(500); await c.key("Space"); c.tx("#c-play", "❚❚"); if (c.fast) cmpSet(c, 150); else { const t0 = clock(); for (;;) { const f = 30 + ((clock() - t0) / 1000) * FPS; if (f >= 150) break; cmpSet(c, f); await c.wait(14); } cmpSet(c, 150); } c.tx("#c-play", "▶"); } },
-  { set: "cmp", say: "<b>[◩ 겹쳐 보기]</b> 는 두 영상을 포개서, <b>[◪ 차이]</b> 는 달라진 곳만 남겨서 보여 줍니다. 글쇠는 <b>V</b> 입니다.",
-    run: async (c) => { cmpSet(c, 150); await c.click("#c-mix"); cmpMode(c, "mix"); await c.wait(1700); await c.click("#c-diff"); cmpMode(c, "diff"); await c.wait(1700); await c.click("#c-side"); cmpMode(c, "side"); await c.wait(300); } },
-  { set: "app", say: "영상이 프리미어 · PPT 에서 안 열리면 <b>[⇄ 코덱]</b>, 용량 제한이 있으면 <b>[⇣ 용량]</b>. 원본은 두고 새 파일을 만들어 줍니다.",
-    run: async (c) => { c.hide(); await c.zoom("#g-player", { max: 1.5, pad: 8 }); await c.click("#g-codec"); c.lit("#g-codec", 1500); c.toast("⇄ MP4 · MOV 로 바꿔 저장", 1500); await c.wait(1600); await c.click("#g-shrink"); c.lit("#g-shrink", 1500); c.toast("⇣ 정한 용량(예: 200MB) 아래로", 1500); await c.wait(1200); } },
+      cur.classList.remove("press"); e.style.opacity = 0; c.tx("#f-foldn", "9"); await c.wait(600); c.on("#f-fold", "lit", false); } },
+  { t: "크게 보기", say: ["컷을 <b>한 번 누르면 골라지고,</b>", "<b>두 번 누르면 크게</b> 봅니다.", "고른 컷은 <b>Ctrl+C · Ctrl+V</b> 로 다른 폴더에 복사할 수도 있어요."],
+    run: async (c) => { await c.read(); await c.click("#f-c2"); c.on("#f-c2", "sel"); await c.wait(900); await c.show(); await c.read(); await c.click("#f-c2", { ms: 100 }); await c.click("#f-c2", { ms: 60 }); c.on("#f-big", "on"); await c.wait(1500); await c.tell(300); } },
+  { set: "cmp", t: "비교 재생", say: ["<b>[◫ 비교 재생]</b> 은 영상 두 개(최대 4개)를 나란히 놓고 <b>같은 시점으로 함께</b> 재생합니다.", "내 영상의 A · B 버전을 견줄 때 쓰세요."],
+    run: async (c) => { c.hide(); cmpSet(c, 30); await c.read(200); await c.key("Space"); c.tx("#c-play", "❚❚"); await c.show(); if (c.fast) { cmpSet(c, 150); await c.wait((120 / FPS) * 1000); } else { const t0 = clock(); for (;;) { const f = 30 + ((clock() - t0) / 1000) * FPS; if (f >= 150) break; cmpSet(c, f); await c.wait(14); } cmpSet(c, 150); } c.tx("#c-play", "▶"); } },
+  { set: "cmp", t: "겹쳐 보기 · 차이", say: ["<b>[◩ 겹쳐 보기]</b> 는 두 영상을 포개서,", "<b>[◪ 차이]</b> 는 달라진 곳만 남겨서 보여 줍니다.", "글쇠는 <b>V</b> 입니다."],
+    run: async (c) => { cmpSet(c, 150); await c.to("#c-mix"); await c.read(); await c.click("#c-mix"); cmpMode(c, "mix"); await c.wait(1500); await c.show(); await c.to("#c-diff"); await c.read(); await c.click("#c-diff"); cmpMode(c, "diff"); await c.wait(1500); await c.show(); await c.click("#c-side"); cmpMode(c, "side"); await c.read(300); } },
+  { set: "app", t: "코덱 · 용량", say: ["영상이 프리미어 · PPT 에서 안 열리면 <b>[⇄ 코덱]</b>,", "용량 제한이 있으면 <b>[⇣ 용량]</b>.", "원본은 두고 새 파일을 만들어 줍니다."],
+    run: async (c) => { c.hide(); await c.zoom("#g-player", { max: 1.5, pad: 8 }); await c.to("#g-codec"); await c.read(); await c.click("#g-codec"); c.lit("#g-codec", 1500); c.toast("⇄ MP4 · MOV 로 바꿔 저장", 1500); await c.wait(1500);
+      await c.show(); await c.to("#g-shrink"); await c.read(); await c.click("#g-shrink"); c.lit("#g-shrink", 1500); c.toast("⇣ 정한 용량(예: 200MB) 아래로", 1500); await c.wait(1400); await c.tell(300); } },
 ] },
 /* ---------------- ⑤ 작업실 ---------------- */
-{ tab: "작업실", set: "app", steps: [
-  { say: "보고 있는 영상에서 <b>[🗂 작업실로]</b> 를 누르면, 묻지 않고 작업실의 <b>「REF 보관함」</b>에 바로 담깁니다.",
-    run: async (c) => { c.hide(); await c.zoom("#g-player", { max: 1.5, pad: 8 }); await c.click("#g-broom"); c.lit("#g-broom", 1200); c.toast("작업실 「REF 보관함」에 담았습니다", 2400); await c.wait(900); await c.zoom(null);
+{ tab: "작업실", desc: "REF 보관함 · 구조 분석 · 트리트", set: "app", steps: [
+  { t: "작업실로 보내기", say: ["보고 있는 영상에서 <b>[🗂 작업실로]</b> 를 누르면,", "묻지 않고 작업실의 <b>「REF 보관함」</b>에 바로 담깁니다."],
+    run: async (c) => { c.hide(); await c.zoom("#g-player", { max: 1.5, pad: 8 }); await c.to("#g-broom"); await c.read(); await c.click("#g-broom"); c.lit("#g-broom", 1200); c.toast("작업실 「REF 보관함」에 담았습니다", 2400); await c.show(); await c.wait(1000); await c.zoom(null);
       const fl = c.q("#g-flyer"), a = rect(c.q("#g-broom")), b = rect(c.q("#g-room")); fl.textContent = "🎬 레퍼런스_01"; fl.style.transitionDuration = "0ms"; fl.style.transform = `translate(${a.x}px,${a.y}px)`; fl.classList.add("on"); await c.wait(60);
-      fl.style.transitionDuration = "800ms"; fl.style.transform = `translate(${b.x}px,${b.y + 2}px) scale(.8)`; await c.wait(820); fl.classList.remove("on"); c.lit("#g-room", 1400); await c.wait(700); } },
-  { set: "room", say: "위쪽 <b>[🗂 작업실]</b> 을 열면 모아 둔 영상이 <b>REF 보관함</b>에 있습니다. <b>[＋ 영상 넣기]</b> 로 파일을 바로 넣어도 돼요.",
-    run: async (c) => { c.hide(); roomTab(c, "ref"); await c.wait(500); await c.to("#r-c0", 700, 0.5, 0.5); c.lit("#r-c0", 1600); await c.wait(1400); await c.to("#r-add"); c.lit("#r-add", 1600); await c.wait(900); } },
-  { set: "room", say: "영상을 눌러 <b>[🔎 구조 분석]</b> — 내 <b>Claude · ChatGPT 구독</b>으로 AI 가 훅 · 전개 · 카피 · 소리의 흐름을 장면 단위로 풀어 줍니다. 보통 3~6분 걸려요.",
-    run: async (c) => { roomTab(c, "ref"); await c.click("#r-c0", { dx: 0.5, dy: 0.5 }); c.on("#r-det", "on"); await c.wait(500); await c.click("#r-an"); c.on("#r-anp", "run"); c.tx("#r-ans", "AI 가 장면을 읽는 중…"); await c.wait(1700);
-      c.on("#r-det", "on", false); c.on("#r-anp", "run", false); roomTab(c, "ad"); c.tx("#r-adn", "4"); c.hide(); c.on("#r-lanes", "in", false); await c.wait(250); c.on("#r-lanes", "in"); await c.wait(1900); } },
-  { set: "room", say: "<b>트리트</b>는 콘티 보드입니다. 컷마다 내 REF 장면을 올려 기획안을 짭니다. 처음이라면 <b>[예시 열기]</b> 부터 눌러 보세요.",
+      fl.style.transitionDuration = "800ms"; fl.style.transform = `translate(${b.x}px,${b.y + 2}px) scale(.8)`; await c.wait(820); fl.classList.remove("on"); c.spot("#g-room", { ms: 2000 }); c.lit("#g-room", 1800); await c.read(500); } },
+  { set: "room", t: "REF 보관함", say: ["위쪽 <b>[🗂 작업실]</b> 을 열면 모아 둔 영상이 <b>REF 보관함</b>에 있습니다.", "<b>[＋ 영상 넣기]</b> 로 파일을 바로 넣어도 돼요."],
+    run: async (c) => { c.hide(); roomTab(c, "ref"); await c.wait(500); await c.to("#r-c0", 700, 0.5, 0.5); c.lit("#r-c0", 2600); await c.read(300); await c.show(); await c.to("#r-add"); c.lit("#r-add", 2400); await c.read(400); } },
+  { set: "room", t: "구조 분석", say: ["영상을 눌러 <b>[🔎 구조 분석]</b>.", "내 <b>Claude · ChatGPT 구독</b>으로 AI 가 읽습니다. 보통 3~6분 걸려요.", "훅 · 전개 · 카피 · 소리의 흐름을 <b>장면 단위로</b> 풀어 줍니다."],
+    run: async (c) => { roomTab(c, "ref"); await c.read(); await c.click("#r-c0", { dx: 0.5, dy: 0.5 }); c.on("#r-det", "on"); await c.wait(500); await c.click("#r-an"); c.on("#r-anp", "run"); c.tx("#r-ans", "AI 가 장면을 읽는 중…"); await c.show(); await c.read(300);
+      c.on("#r-det", "on", false); c.on("#r-anp", "run", false); roomTab(c, "ad"); c.tx("#r-adn", "4"); c.hide(); c.on("#r-lanes", "in", false); await c.wait(250); await c.show(); c.on("#r-lanes", "in"); await c.read(900); } },
+  { set: "room", t: "트리트", say: ["<b>트리트</b>는 콘티 보드입니다.", "컷마다 내 REF 장면을 올려 기획안을 짭니다.", "처음이라면 <b>[예시 열기]</b> 부터 눌러 보세요."],
     run: async (c) => { roomTab(c, "plan"); [0, 1, 2, 3].forEach((i) => { c.on("#t-c" + i, "in", false); c.on("#t-r" + i, "in", false); }); await c.wait(400);
-      for (let i = 0; i < 4; i++) { c.on("#t-c" + i, "in"); await c.wait(260); } await c.to("#t-myref"); c.lit("#t-myref", 1200); await c.wait(500);
-      for (let i = 0; i < 4; i++) { c.on("#t-r" + i, "in"); await c.wait(300); } await c.to("#t-sample"); c.lit("#t-sample", 1800); await c.wait(700); } },
-  { set: "room", say: "<b>Claude · Codex 에 Reftown 을 연결</b>해 두면 말로 시킬 수 있습니다. 연결 명령은 트리트 탭 첫 화면에 있고, 처음 한 번만 붙여 넣으면 돼요.",
-    run: async (c) => { roomTab(c, "plan"); [0, 1, 2, 3].forEach((i) => { c.on("#t-c" + i, "in"); c.on("#t-r" + i, "in"); }); c.hide(); c.on("#t-ai", "on", false); c.tx("#t-me", ""); c.on("#t-chat", "on"); await c.wait(500);
-      await c.type("#t-me", "이 광고 받아서 구조 분석하고, 그 구조로 새 트리트 만들어 줘", 46); await c.wait(700); c.on("#t-ai", "on"); [0, 1, 2, 3].forEach((i) => c.lit("#t-c" + i, 1500)); await c.wait(1200); } },
+      for (let i = 0; i < 4; i++) { c.on("#t-c" + i, "in"); await c.wait(260); } await c.read(); await c.show(); await c.to("#t-myref"); c.lit("#t-myref", 1600); await c.wait(500);
+      for (let i = 0; i < 4; i++) { c.on("#t-r" + i, "in"); await c.wait(320); } await c.read(300); await c.show(); await c.to("#t-sample"); c.lit("#t-sample", 2600); await c.read(400); } },
+  { set: "room", t: "AI 에 말로 시키기", say: ["<b>Claude · Codex 에 Reftown 을 연결</b>해 두면 말로 시킬 수 있습니다.", "연결 명령은 트리트 탭 첫 화면에 있고, 처음 한 번만 붙여 넣으면 돼요."],
+    run: async (c) => { roomTab(c, "plan"); [0, 1, 2, 3].forEach((i) => { c.on("#t-c" + i, "in"); c.on("#t-r" + i, "in"); }); c.hide(); c.on("#t-ai", "on", false); c.tx("#t-me", ""); c.on("#t-chat", "on"); await c.read(200);
+      await c.type("#t-me", "이 광고 받아서 구조 분석하고, 그 구조로 새 트리트 만들어 줘", 46); await c.wait(700); c.on("#t-ai", "on"); [0, 1, 2, 3].forEach((i) => c.lit("#t-c" + i, 1500)); await c.wait(1300); await c.tell(300); } },
 ] },
 ];
 
@@ -455,6 +499,10 @@ function prAct(k) { if (!prOn()) return false; const f0 = P.f, cap = () => { con
   else return false; return true; }
 const normKey = (e) => { const k = e.key, ctrl = e.ctrlKey || e.metaKey; if (ctrl && k.toLowerCase() === "c") return "Ctrl+C"; if (k === " " || e.code === "Space") return "Space";
   return ({ ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓" })[k] || (k.length === 1 ? k.toUpperCase() : k); };
+/* 시연이 흐르는 중에 그 글쇠를 따라 눌렀다 (12/27 "그냥 따라 했는데 다음으로 넘어가 버린다") —
+   다음 장면으로 넘기지 않고, 시연을 끝난 자리로 보낸 뒤 곧바로 내 차례를 열어 그 글쇠를 받아 준다 */
+function early(n) { root.classList.add("scrub"); go(ci, si, 1); const my = tk; my.skipRead = true;
+  setTimeout(() => { root.classList.remove("scrub"); if (tk !== my) return; if (my.resume) my.resume(); setTimeout(() => { if (tk === my && prOn()) prAct(n); }, 40); }, 0); }
 /* [▶ / ❚❚] — 내가 해 볼 차례에는 [↺ 다시 보기] 가 된다 (시연을 처음부터 다시 튼다) */
 function toggle() { if (PR.want) go(ci, si); else setAuto(!auto); }
 
@@ -463,7 +511,12 @@ function kill() { PR.want = null; root.classList.remove("try"); cancelAnimationF
 const setOf = (i, j) => CH[i].steps[j].set || CH[i].set;
 function paint() {
   const end = ci === CH.length - 1 && si === CH[ci].steps.length - 1, wait = !!PR.want && !PR.want.over; seen.add(ci);
-  root.querySelectorAll(".g2-tab").forEach((b, i) => { b.classList.toggle("on", i === ci); b.classList.toggle("seen", i !== ci && seen.has(i)); });
+  let before = 0, all = 0; CH.forEach((c, i) => { if (i < ci) before += c.steps.length; all += c.steps.length; });
+  root.querySelector("#gTabs").innerHTML = CH.map((c, i) => `<button class="g2-tab${i === ci ? " on" : seen.has(i) ? " seen" : ""}" data-i="${i}"><i>${i + 1}</i><span><b>${c.tab}</b><small>${c.desc}</small></span></button>` +
+    (i === ci ? `<div class="g2-steps">${c.steps.map((st, j) => `<a data-j="${j}" class="${j === si ? "on" : j < si ? "past" : ""}">${st.t}${st.try ? `<u class="${PR.cleared.has(i + "-" + j) ? "okd" : ""}" title="설명을 보고 직접 해 보는 장면"></u>` : ""}</a>`).join("")}</div>` : "")).join("");
+  root.querySelector("#gAll").textContent = "전체 " + (before + si + 1) + " / " + all + " 장면";
+  root.querySelector("#gWhere").innerHTML = "<i>" + (ci + 1) + "</i>" + CH[ci].tab + "<u>›</u><b>" + CH[ci].steps[si].t + "</b>";
+  { const on = root.querySelector("#gTabs a.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
   /* 재생 줄 — 직접 해 보는 장면은 칸 끝에 손 자리(○)가 달린다. 시연이 차오른 뒤 그 자리가 깜박이고, 해내면 ✓ 로 바뀐다 */
   root.querySelector("#gDots").innerHTML = CH[ci].steps.map((st, j) => `<s data-j="${j}" class="${j === si ? "on" : j < si ? "past" : ""}${st.try ? " hastry" : ""}${PR.cleared.has(ci + "-" + j) ? " okd" : ""}${j === si && wait ? " wait" : ""}" title="${st.try ? "설명을 보고 직접 해 보는 장면" : ""}"><i${j === si && PR.want ? ' style="width:100%"' : ""}></i>${st.try ? "<u></u>" : ""}</s>`).join("") + '<b class="g2-knob" id="gKnob"></b>'; knob();
   root.querySelector("#gNo").textContent = si + 1 + " / " + CH[ci].steps.length;
@@ -471,10 +524,12 @@ function paint() {
   root.querySelector("#gNext").textContent = wait ? "건너뛰기" : end ? "시작하기" : "다음"; prPaint();
   paintAuto();
 }
-function paintAuto() { const b = root.querySelector("#gAuto"); if (!b) return; if (PR.want) { b.innerHTML = "<i class='re'>↺</i>"; b.classList.remove("held"); b.title = "설명 다시 보기"; return; }
-  b.innerHTML = auto ? "<i class='pa'></i>" : "<i class='pl'></i>"; b.classList.toggle("held", !auto); b.title = auto ? "멈춤 (Space)" : "재생 (Space)"; }
+function paintAuto() { const b = root.querySelector("#gAuto"); if (!b) return; if (PR.want) { b.innerHTML = "<i class='re'>↺</i>"; b.classList.remove("held"); b.title = "설명 다시 보기"; root.classList.remove("held"); return; }
+  b.innerHTML = auto ? "<i class='pa'></i>" : "<i class='pl'></i>"; b.classList.toggle("held", !auto); b.title = auto ? "멈춤 (Space)" : "재생 (Space)"; root.classList.toggle("held", !auto && root.classList.contains("on")); }
 /* 재생 줄 — 지금 장면의 칸이 차오른다. 얼마나 걸릴지는 한 번 본 장면이면 정확히, 처음이면 어림으로 */
-const estOf = (i, j) => DUR[i + "-" + j] || 3200 + CH[i].steps[j].say.replace(/<[^>]+>/g, "").length * 62 + 3600;
+const plain = (h) => String(h || "").replace(/<[^>]+>/g, ""), readMs = (h) => 480 + plain(h).length * 60;
+const EST = {};                                   // 장면을 기다림 없이 미리 돌려 잰 길이 (처음 보는 장면도 재생 줄이 제 속도로 찬다)
+const estOf = (i, j) => DUR[i + "-" + j] || EST[i + "-" + j] || CH[i].steps[j].say.reduce((n, h) => n + readMs(h), 0) + 3600;
 /* 재생 줄의 손잡이 — 지금 자리에 선다 */
 function knob() { const k = root.querySelector("#gKnob"), sEl = root.querySelector("#gDots s.on"); if (!k || !sEl) return; k.style.left = sEl.offsetLeft + sEl.firstElementChild.offsetWidth + "px"; }
 function barRun(i, j, t0) { cancelAnimationFrame(barRaf); const est = estOf(i, j);
@@ -482,26 +537,34 @@ function barRun(i, j, t0) { cancelAnimationFrame(barRaf); const est = estOf(i, j
     const p = Math.min(1, (clock() - t0) / est); el.style.width = (DUR[i + "-" + j] ? p : Math.min(0.97, p)) * 100 + "%"; knob(); barRaf = requestAnimationFrame(tick); };
   tick(); }
 /* 한 문장 — kind 가 "ask" · "good" 이면 마스코트가 말풍선으로 말을 건다 */
-function say(h, kind) { capEl.classList.remove("in", "ask", "good"); void capEl.offsetWidth;
-  capEl.innerHTML = kind ? (window.MASCOT ? MASCOT.html("g2-cm") : "") + '<span class="g2-say">' + (kind === "ask" ? "<em>직접 해 보세요</em>" : "") + h + "</span>" : "<span>" + h + "</span>"; capEl.classList.add("in"); if (kind) capEl.classList.add(kind); }
+function say(h, kind) { capAt = ""; capEl.classList.remove("in", "ask", "good"); void capEl.offsetWidth;
+  capEl.innerHTML = (window.MASCOT ? MASCOT.html("g2-cm") : "") + '<span class="g2-say">' + (kind === "ask" ? "<em>직접 해 보세요</em>" : "") + h + "</span>"; capEl.classList.add("in"); if (kind) capEl.classList.add(kind); }
 /* p 를 주면(0~1) 그 장면의 그 자리까지만 돌리고 멈춰 선다 — 재생 줄을 긁을 때 */
 let capAt = "";
+/* 장면의 문장들을 말풍선에 다 적어 두고(자리가 들썩이지 않게), 지금 화면이 보여 주는 문장만 밝힌다 */
+function capShow(st, n) { const key = ci + "-" + si;
+  if (capAt !== key || !capEl.querySelector(".bt")) { say(st.say.map((h) => '<span class="bt">' + h + "</span>").join(" "), st.kind); capAt = key; }
+  capEl.querySelectorAll(".bt").forEach((e, i) => { e.classList.toggle("on", i === n); e.classList.toggle("past", i < n); }); }
 async function go(i, j, p) {
   const scrub = p != null; let first = scrub;
   kill(); const my = (tk = { dead: false, clean: [] }); setAuto(true); ci = i; si = j; paint();
   let k = j; while (k > 0 && setOf(i, k - 1) === setOf(i, j)) k--;
   build(setOf(i, j)); const c = ctx(my);
   try {
-    if (k < j) { c.fast = true; fitEl.classList.add("fast"); for (let s = k; s < j; s++) { await CH[i].steps[s].run(c); resetOv(); } if (!scrub) { c.fast = false; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); fitEl.classList.remove("fast"); } }
-    if (scrub) { c.fast = true; fitEl.classList.add("fast"); c.vt = 0; c.lim = Math.max(0, Math.min(1, p)) * estOf(i, j); }
+    if (!EST[i + "-" + j]) { const m = ctx(my); m.fast = true; m.mute = true; fitEl.classList.add("fast");
+      for (let n = k; n < CH[i].steps.length && setOf(i, n) === setOf(i, j); n++) { const st = CH[i].steps[n], v0 = m.vt; m.st = st; m.beat(0); await st.run(m); while (m.bi < st.say.length - 1) await m.tell(); await m.read(); EST[i + "-" + n] = m.vt - v0 + (st.try ? 450 : 800); resetOv(); }
+      build(setOf(i, j)); if (!scrub && k === j) fitEl.classList.remove("fast"); }
+    if (k < j) { c.fast = true; fitEl.classList.add("fast"); c.mute = true; for (let s = k; s < j; s++) { c.st = CH[i].steps[s]; c.beat(0); await CH[i].steps[s].run(c); resetOv(); } c.mute = false; if (!scrub) { c.fast = false; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); fitEl.classList.remove("fast"); } }
+    if (scrub) { c.fast = true; fitEl.classList.add("fast"); c.vt = 0; c.lim = p >= 1 ? 1e8 : Math.max(0, p) * estOf(i, j); }
     for (;;) {
-      const st = CH[ci].steps[si]; let t0 = clock(); paint(); resetOv(); if (!first || capAt !== ci + "-" + si) say(st.say); capAt = ci + "-" + si;
+      const st = CH[ci].steps[si]; let t0 = clock(); paint(); resetOv(); c.st = st; c.beat(0);
+      my.onResume = () => { if (first) { t0 = clock() - c.vt; barRun(ci, si, t0); } };      // 긁다가 손을 떼면 그 자리에서부터 재생 줄도 이어 찬다
       if (first) { const el = root.querySelector("#gDots s.on i"); if (el) el.style.width = p * 100 + "%"; knob(); } else barRun(ci, si, t0);
       await st.run(c);
+      while (c.bi < st.say.length - 1) await c.tell();           // 손짓이 못 짚은 문장이 남았으면 마저 밝힌다
       if (c.lim != null) await c.wait(1e9);                       // 손짓이 다 끝난 뒤의 자리 — 마지막 모습에서 멈춰 선다
-      if (first) { t0 = clock() - c.vt; barRun(ci, si, t0); }     // 손을 떼면 그 자리에서부터 이어 흐른다
-      /* 글을 다 읽을 틈 — 글자 수만큼은 머문다. 직접 해 보는 장면은 시연이 끝나면 곧 말을 건다 */
-      const need = (st.try ? 1500 : 2400) + st.say.replace(/<[^>]+>/g, "").length * (st.try ? 48 : 62) - (clock() - t0); await c.wait(Math.max(st.try ? 500 : 1300, need));
+      /* 마지막 문장을 읽을 틈 — 직접 해 보는 장면은 시연이 끝나면 곧 말을 건다 */
+      if (!my.skipRead) { await c.read(); await c.wait(st.try ? 450 : 800); } my.skipRead = false;
       if (!first) DUR[ci + "-" + si] = clock() - t0; first = false;
       if (st.try) await tryPhase(c, st, my);
       let ni = ci, nj = si + 1; if (nj >= CH[ci].steps.length) { ni = ci + 1; nj = 0; if (ni >= CH.length) return; }
@@ -523,6 +586,7 @@ function key(e) {
   if (e.altKey || ((e.ctrlKey || e.metaKey) && k.toLowerCase() !== "c")) return; e.preventDefault();
   const n = normKey(e);
   if (prOn()) { if (!e.repeat || /^[←→DF↑↓]$/.test(n)) prAct(n); return; }
+  const st = CH[ci].steps[si]; if (st.try && st.try.need.some((x) => x !== "cut" && x !== "snap")) { if (!e.repeat && !PR.want && st.try.need.indexOf(n) >= 0) early(n); return; }      /* 글쇠를 가르치는 장면에서는 글쇠로 넘기지 않는다 */
   if (e.ctrlKey || e.metaKey) return;
   if (n === "Space") toggle(); else if (n === "→" || n === "Enter") step(1); else if (n === "←") step(-1);
 }
@@ -544,11 +608,11 @@ function audit() {
 async function dry() {
   chrome(); kill(); root.classList.add("on"); fit(); miss = []; errs = []; const out = [], over = [];
   for (let i = 0; i < CH.length; i++) for (let j = 0; j < CH[i].steps.length; j++) {
-    const my = (tk = { dead: false, clean: [] }), c = ctx(my); c.fast = true; fitEl.classList.add("fast");
+    const my = (tk = { dead: false, clean: [] }), c = ctx(my); c.fast = true; c.mute = true; c.st = CH[i].steps[j]; fitEl.classList.add("fast");
     if (j === 0 || setOf(i, j) !== setOf(i, j - 1)) build(setOf(i, j)); ci = i; si = j; resetOv();
     const m0 = miss.length; try { await CH[i].steps[j].run(c); } catch (e) { errs.push(i + 1 + "-" + (j + 1) + ": " + String((e && e.message) || e)); }
     cam.style.transform = ""; const ov = audit().map((t) => i + 1 + "-" + (j + 1) + " " + t); over.push(...ov);
-    out.push({ ch: i + 1, st: j + 1, set: setOf(i, j), len: CH[i].steps[j].say.replace(/<[^>]+>/g, "").length, miss: miss.slice(m0), over: ov }); kill();
+    out.push({ ch: i + 1, st: j + 1, set: setOf(i, j), len: plain(CH[i].steps[j].say.join(" ")).length, miss: miss.slice(m0), over: ov }); kill();
   }
   fitEl.classList.remove("fast"); return { steps: out, miss, errs, over: [...new Set(over.map((t) => t.replace(/^\d+-\d+ /, "")))], overAt: over, tabs: CH.map((c) => c.tab), counts: CH.map((c) => c.steps.length) };
 }
@@ -558,20 +622,75 @@ const css = `
 #guide{display:none;position:fixed;inset:0;z-index:700;background:rgba(9,8,7,.9);align-items:center;justify-content:center;padding:14px}
 #guide.on{display:flex}
 #guide .sp{flex:1}
-.g2-box{background:#171615;border:1px solid #2e2d2c;border-radius:16px;padding:14px 18px 12px;box-shadow:0 24px 70px rgba(0,0,0,.6);max-width:100%;box-sizing:border-box}
-.g2-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.g2-ttl{font-size:15px;letter-spacing:.02em;white-space:nowrap}
-.g2-tabs{display:flex;gap:4px;flex:1;min-width:0;overflow:hidden}
-.g2-tab{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid transparent;color:#8b8a89;font:inherit;font-size:12.5px;padding:5px 10px 5px 6px;border-radius:99px;cursor:pointer;white-space:nowrap;transition:background .25s,color .25s,border-color .25s}
-.g2-tab i{font-style:normal;font-size:10.5px;font-weight:700;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;border:1px solid #454443;color:#8b8a89;transition:inherit}
-.g2-tab:hover{color:#e5e4e3}
-.g2-tab.seen i{border-color:#6b6a69;color:#c9c8c7}
-.g2-tab.on{background:#d8d2c6;color:#1a1a1a;font-weight:700}
-.g2-tab.on i{border-color:#1a1a1a;color:#1a1a1a}
+.g2-box{display:flex;gap:16px;background:#171615;border:1px solid #2e2d2c;border-radius:16px;padding:14px 18px 14px;box-shadow:0 24px 70px rgba(0,0,0,.6);max-width:100%;box-sizing:border-box}
+/* 왼쪽 — 차례 */
+.g2-side{position:relative;width:214px;flex:none;border-right:1px solid #2a2928;padding-right:14px;box-sizing:border-box}
+#guide.narrow .g2-side{width:148px;padding-right:10px}#guide.narrow .g2-tabs{right:10px}
+.g2-side .g2-again{position:absolute;left:0;bottom:0;margin:0}
+.g2-tab{flex:none}
+.g2-brand{display:flex;align-items:center;gap:9px;margin:2px 0 12px}
+.g2-brand b{display:block;font-size:14.5px;letter-spacing:.02em;white-space:nowrap}
+.g2-brand small{display:block;font-size:10.5px;color:#8b8a89;font-variant-numeric:tabular-nums;margin-top:1px}
+.g2-mc{width:30px;height:30px;flex:none}
+.g2-tabs{position:absolute;left:0;right:14px;top:50px;bottom:30px;display:flex;flex-direction:column;gap:3px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.g2-tabs::-webkit-scrollbar{display:none}
+.g2-tab{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;border:1px solid transparent;color:#8b8a89;font:inherit;padding:7px 8px;border-radius:10px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.g2-tab i{font-style:normal;font-size:11px;font-weight:700;width:20px;height:20px;flex:none;border-radius:50%;display:grid;place-items:center;border:1px solid #454443;color:#8b8a89;transition:inherit}
+.g2-tab span{min-width:0}.g2-tab b{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g2-tab small{display:block;font-size:10px;color:#6f6e6d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+#guide.narrow .g2-tab small{display:none}
+.g2-tab:hover{color:#e5e4e3;background:#1e1d1c}
+.g2-tab.seen{color:#b9b8b7}.g2-tab.seen i{border-color:#3d6e5a;color:#6ee7b7}
+.g2-tab.on{background:#232220;border-color:#3a3937;color:#f2efe9}
+.g2-tab.on i{background:#d8d2c6;border-color:#d8d2c6;color:#1a1a1a}
+.g2-tab.on small{color:#a5a4a3}
+.g2-steps{display:flex;flex-direction:column;margin:2px 0 6px 17px;padding-left:12px;border-left:1px solid #33322f}
+.g2-steps a{position:relative;display:flex;align-items:center;gap:6px;font-size:11.5px;color:#7d7c7a;padding:3.5px 6px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s,background .2s}
+.g2-steps a:hover{color:#e5e4e3;background:#1e1d1c}
+.g2-steps a.past{color:#a5a4a3}
+.g2-steps a.on{color:#161514;background:#d8d2c6;font-weight:700}
+.g2-steps a:before{content:"";position:absolute;left:-15px;top:50%;width:5px;height:5px;margin-top:-3px;border-radius:50%;background:#33322f}
+.g2-steps a.past:before{background:#8f8b82}.g2-steps a.on:before{background:#d8d2c6}
+.g2-steps u{flex:none;width:9px;height:9px;box-sizing:border-box;border-radius:50%;border:1.5px solid currentColor;text-decoration:none;margin-left:auto;opacity:.75}
+.g2-steps u.okd{border-color:#3d6e5a;background:#6ee7b7;opacity:1}
+#guide.narrow .g2-steps{margin-left:6px;padding-left:8px}#guide.narrow .g2-steps a{font-size:10.5px;padding:3px 4px}#guide.narrow .g2-steps a:before{left:-11px}
+/* 오른쪽 */
+.g2-main{min-width:0;flex:1;display:flex;flex-direction:column}
+.g2-head{display:flex;align-items:center;gap:10px;height:30px;margin-bottom:8px}
+.g2-where{display:flex;align-items:center;gap:7px;font-size:13px;color:#a5a4a3;white-space:nowrap;min-width:0;overflow:hidden}
+.g2-where i{font-style:normal;font-size:11px;font-weight:800;width:20px;height:20px;flex:none;border-radius:50%;display:grid;place-items:center;background:#d8d2c6;color:#1a1a1a}
+.g2-where u{text-decoration:none;color:#5b5a58}.g2-where b{color:#f2efe9;font-size:14.5px;font-weight:700}
+#guide.try .g2-where{display:none}
+.g2-pause{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;align-items:center;gap:9px;padding:10px 18px;border-radius:99px;background:#d8d2c6;color:#161514;font-size:13px;font-weight:700;z-index:80;pointer-events:none;white-space:nowrap}
+.g2-pause i{width:9px;height:12px;border-left:3px solid #161514;border-right:3px solid #161514;box-sizing:border-box}
+#guide.held .g2-pause{display:flex}#guide.held .g2-fit{opacity:.55}
+.g2-stage{cursor:pointer}#guide.try .g2-stage{cursor:default}
+.g2-tip{position:absolute;bottom:100%;margin-bottom:4px;transform:translateX(-50%);padding:4px 9px;border-radius:7px;background:#f2efe9;color:#161514;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:5}
+.g2-tip.on{opacity:1}
 .g2-stage{position:relative;overflow:hidden;border-radius:12px;background:#0f0e0d;border:1px solid #2a2928;margin:0 auto}
 .g2-fit{position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;font-size:11px;color:#e5e4e3;line-height:1.35;user-select:none}
 .g2-fit.fast *,.g2-fit.fast{transition:none!important;animation:none!important}
-.g2-cam{position:absolute;inset:0;transform-origin:0 0;transition:transform .9s cubic-bezier(.45,.02,.2,1),opacity .3s ease}
+.g2-cam{position:absolute;inset:0;transform-origin:0 0;transition:transform .65s cubic-bezier(.45,.02,.2,1),opacity .3s ease}
+.g2-cam :is(.m-side,.m-pane,.m-head,.m-title,.m-hwrap,.m-in){transition:opacity .45s ease}
+.g2-cam.zoomed :is(.m-side,.m-pane,.m-head,.m-title,.m-hwrap,.m-in):not(.zf):not(:has(.zf)):not(.zf *){opacity:.2}
+.g2-spot{position:absolute;z-index:55;border-radius:9px;pointer-events:none;opacity:0;transition:opacity .25s;box-sizing:border-box;border:2px solid #d8d2c6}
+.g2-spot.on{opacity:1}
+.g2-spot.on:after{content:"";position:absolute;inset:-2px;border-radius:10px;border:2px solid #d8d2c6;animation:g2Ping 1.1s ease-out infinite}
+@keyframes g2Ping{0%{inset:-2px;opacity:.9}100%{inset:-13px;opacity:0}}
+.g2-spot.dim{box-shadow:0 0 0 3000px rgba(10,9,8,.7)}
+.g2-spot span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#d8d2c6;color:#161514;padding:8px 14px;border-radius:10px;text-align:center;white-space:nowrap;line-height:1.35}
+.g2-spot span b{display:block;font-size:14px;font-weight:800}.g2-spot span small{display:block;font-size:10.5px;font-weight:600;color:#3a3833}
+/* 첫 화면 */
+.h-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.h-mc{width:104px;height:104px;animation:g2Nod 1.6s ease-in-out infinite}
+.h-wrap>b{font-size:26px;font-weight:800;letter-spacing:.02em;color:#f2efe9;margin-top:6px}
+.h-wrap>small{font-size:13px;color:#a5a4a3}
+.h-list{display:flex;gap:8px;margin-top:14px}
+.h-list span{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9px;background:#1b1a19;border:1px solid #2f2e2c;font-size:12px;font-weight:600;color:#d6d5d4;opacity:0;animation:g2In .45s ease-out both}
+.h-list span:nth-child(1){animation-delay:.5s}.h-list span:nth-child(2){animation-delay:.7s}.h-list span:nth-child(3){animation-delay:.9s}.h-list span:nth-child(4){animation-delay:1.1s}.h-list span:nth-child(5){animation-delay:1.3s}
+.g2-fit.fast .h-list span{opacity:1}
+.h-list i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#d8d2c6;color:#161514;font-size:10px;font-weight:800}
+.h-wrap em{font-style:normal;font-size:11.5px;color:#8b8a89;margin-top:12px}.h-wrap em u{text-decoration:none;color:#d8d2c6;font-weight:700}
 .g2-fit.swap .g2-cam{opacity:0;transition:none}
 .g2-cur{position:absolute;left:0;top:0;width:22px;height:22px;margin:-2px 0 0 -4px;z-index:60;pointer-events:none;opacity:0;transform-origin:4px 2px;transition:transform .62s cubic-bezier(.4,0,.2,1),opacity .3s ease}
 .g2-cur.on{opacity:1}
@@ -585,13 +704,13 @@ const css = `
 .g2-keyov kbd{font:inherit;font-size:22px;font-weight:800;color:#161514;background:#f2efe9;border-radius:10px;padding:8px 20px;min-width:30px;text-align:center;border-bottom:5px solid #a9a49a;box-shadow:0 10px 24px rgba(0,0,0,.55);transition:transform .12s ease,border-bottom-width .12s ease}
 .g2-keyov.down kbd{transform:translateY(4px);border-bottom-width:1px}
 .g2-keyov i{font-style:normal;font-size:20px;color:#f2efe9;font-weight:700}
-.g2-cap{font-size:15.5px;line-height:1.65;color:#d6d5d4;text-align:center;min-height:54px;margin:12px 10px 0;display:flex;align-items:center;justify-content:center}
+.g2-cap{font-size:15px;line-height:1.6;color:#e5e4e3;min-height:66px;margin:10px 4px 0;display:flex;align-items:center;justify-content:center;gap:11px}
 .g2-cap b{color:#d8d2c6;font-weight:700}
-.g2-cap.in span{animation:g2In .45s ease-out both}
+.g2-cap.in>.g2-say{animation:g2In .45s ease-out both}
+.g2-say .bt{opacity:.26;transition:opacity .4s}.g2-say .bt.past{opacity:.6}.g2-say .bt.on{opacity:1}
 @keyframes g2In{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:none}}
-.g2-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
-.g2-mc{width:26px;height:26px}
-.g2-bar{display:flex;align-items:center;gap:10px;margin:10px 2px 0}
+.g2-bar{position:relative;display:flex;align-items:center;gap:10px;margin:8px 0 0}
+.g2-bar .mini{flex:none;padding:7px 13px}
 .g2-pp{width:30px;height:30px;flex:none;border-radius:50%;border:1px solid #4a4948;background:#262524;cursor:pointer;display:grid;place-items:center;padding:0;transition:background .2s,border-color .2s}
 .g2-pp:hover{border-color:#d8d2c6}
 .g2-pp.held{background:#d8d2c6;border-color:#d8d2c6}
@@ -599,18 +718,18 @@ const css = `
 .g2-pp i.pa{width:9px;height:11px;border-left:3px solid #e5e4e3;border-right:3px solid #e5e4e3;box-sizing:border-box}
 .g2-pp i.pl{width:0;height:0;border-left:10px solid #1a1a1a;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
 .g2-no{flex:none;min-width:44px;text-align:right;font-size:11.5px;color:#8b8a89;font-variant-numeric:tabular-nums;white-space:nowrap}
-.g2-again{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#6f6e6d;cursor:pointer}
+.g2-again{display:flex;align-items:center;gap:6px;font-size:11px;color:#6f6e6d;cursor:pointer;margin-top:10px;white-space:nowrap}
 .g2-again:hover{color:#a5a4a3}
 .g2-again input{accent-color:#d8d2c6;margin:0;cursor:pointer}
 .g2-dots{display:flex;gap:4px;flex:1;min-width:0;align-items:center;position:relative;cursor:pointer;touch-action:none;padding:5px 0;margin:-5px 0}
-.g2-knob{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#f2efe9;border:2px solid #161514;box-sizing:border-box;pointer-events:none;transition:transform .12s ease}
+.g2-knob{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#f2efe9;border:2px solid #161514;box-sizing:border-box;pointer-events:none;transition:transform .12s ease}
 .g2-dots:hover .g2-knob,#guide.scrub .g2-knob{transform:scale(1.3)}
 #guide.try .g2-knob{display:none}
 #guide.scrub .g2-fit.swap .g2-cam{opacity:1}
 #guide.scrub,#guide.scrub *{user-select:none}
 .g2-dots s{position:relative;flex:1;height:14px;cursor:pointer;display:block;text-decoration:none}
-.g2-dots s:before{content:"";position:absolute;left:0;right:0;top:5px;height:4px;border-radius:99px;background:#3a3938;transition:background .2s}
-.g2-dots s i{position:absolute;left:0;top:5px;height:4px;width:0;border-radius:99px;background:#d8d2c6}
+.g2-dots s:before{content:"";position:absolute;left:0;right:0;top:4px;height:6px;border-radius:99px;background:#3a3938;transition:background .2s}
+.g2-dots s i{position:absolute;left:0;top:4px;height:6px;width:0;border-radius:99px;background:#d8d2c6}
 .g2-dots s.past i{width:100%;background:#8f8b82}
 /* 직접 해 보는 장면 — 칸 끝의 손 자리 */
 .g2-dots s.hastry:before,.g2-dots s.hastry i{right:17px}.g2-dots s.hastry i{max-width:calc(100% - 17px)}
@@ -622,18 +741,18 @@ const css = `
 .g2-pp i.re{font-style:normal;font-size:15px;line-height:1;color:#d8d2c6}
 /* 내 차례 — 무대에 테두리가 켜지고, 마스코트가 말풍선으로 말을 건다 */
 #guide.try .g2-stage{outline:2px solid #d8d2c6;outline-offset:-2px}
-.g2-cap.ask,.g2-cap.good{gap:10px}
 .g2-cm{width:40px;height:40px;flex:none;animation:g2Nod 1.6s ease-in-out infinite}
 @keyframes g2Nod{50%{transform:translateY(-3px)}}
-.g2-say{position:relative;text-align:left;padding:8px 14px;border-radius:12px;background:#201f1d;border:1px solid #57544d;max-width:640px}
-.g2-say:before{content:"";position:absolute;left:-6px;top:50%;width:10px;height:10px;margin-top:-5px;background:#201f1d;border-left:1px solid #57544d;border-bottom:1px solid #57544d;transform:rotate(45deg)}
+.g2-say{position:relative;text-align:left;padding:9px 15px;border-radius:12px;background:#201f1d;border:1px solid #3d3c39;max-width:680px}
+.g2-say b{color:#d8d2c6;font-weight:700}
+.g2-cap.ask .g2-say{border-color:#d8d2c6}.g2-cap.ask .g2-say:before{border-color:#d8d2c6}
+.g2-say:before{content:"";position:absolute;left:-6px;top:50%;width:10px;height:10px;margin-top:-5px;background:#201f1d;border-left:1px solid #3d3c39;border-bottom:1px solid #3d3c39;transform:rotate(45deg)}
 .g2-say em{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;color:#d8d2c6;margin-bottom:1px}
 .g2-cap.good .g2-say{border-color:#3d6e5a;background:#18211d}.g2-cap.good .g2-say:before{background:#18211d;border-color:#3d6e5a}
 #guide .g2-say kbd{font-size:12px;font-weight:700;padding:1px 7px;border-radius:5px;background:#f2efe9;color:#161514;border-bottom:3px solid #a9a49a;margin:0 1px;transition:background .2s}
 #guide .g2-say kbd.ok{background:#8fd9b6;border-bottom-color:#4f9a7a}
 .g2-dots s:hover:before{background:#5b5a58}
-.g2-foot .main{background:#d8d2c6;color:#1a1a1a;font-weight:700;border-color:#d8d2c6;padding:7px 18px}
-.g2-foot .main.pulse{animation:g2Pulse 1.1s ease-in-out infinite}
+.g2-bar .main{background:#d8d2c6;color:#1a1a1a;font-weight:700;border-color:#d8d2c6;padding:7px 18px}
 @keyframes g2Pulse{50%{transform:scale(1.06)}}
 
 /* ---- 무대 안 부품 (본 화면) ---- */
@@ -863,9 +982,9 @@ const css = `
 .t-ai.on{opacity:1;transform:none}
 
 /* ---- 직접 눌러 보기 (아래 글쇠 줄) ---- */
-.g2-try{display:flex;align-items:center;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0 0;padding:8px 12px;border-radius:10px;background:#131211;border:1px solid #2b2a29;transition:opacity .3s,border-color .3s}
+.g2-try{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .g2-try>b{font-size:11.5px;color:#a5a4a3;font-weight:600;margin-right:4px;white-space:nowrap}
-.g2-try{visibility:hidden;opacity:0}.g2-try.show{visibility:visible;opacity:1}
+.g2-try{display:none}.g2-try.show{display:flex}
 .g2-q{cursor:pointer}.g2-q.now{border-color:#d8d2c6;background:#201f1d}
 .g2-try.all{border-color:#3d6e5a}
 .g2-q{display:inline-flex;align-items:center;gap:3px;padding:3px 6px 3px 4px;border-radius:7px;border:1px solid transparent;transition:background .3s,border-color .3s}
