@@ -27,6 +27,13 @@ const basket=[];                       // 비교 재생에 함께 올릴 영상 
 const SEP=()=>(JSONPATH&&JSONPATH.includes("\\"))?"\\":"/";
 const absPath=rel=>{ if(!rel) return ""; if(/^([A-Za-z]:[\\/]|\\\\)/.test(rel)) return rel; let r=rel; try{ r=decodeURIComponent(rel) }catch(e){}
   return ROOT+SEP()+r.replace(/\//g,SEP()); };
+/* ---------- 재생용 사본 (12/28 "작업실에 까만 화면으로 안 보이는 영상이 있다") ----------
+   분석 · 컷 추출은 ffmpeg 가 해서 ProRes · DNxHD 같은 편집용 mov 도 잘 된다. 그런데 화면에 트는 것은 크롬이라 그런 형식은 그리지 못한다
+   (소리만 읽혀서 오류도 없이 까맣게 나온다). 본 화면은 그때 mp4 사본을 만들어 끼웠는데 작업실에는 그 길이 없었다.
+   여기에 「원본 경로 → 사본 경로」를 적어 두고, 영상을 틀 때는 늘 playPath 를 거친다. 원본은 건드리지 않는다. */
+let PREV={}; try{ PREV=JSON.parse(LS.get("reflib_prev")||"{}")||{} }catch(e){ PREV={} }
+const savePrev=()=>{ try{ localStorage.setItem("reflib_prev",JSON.stringify(PREV)) }catch(e){} };
+const playPath=abs=>PREV[String(abs).toLowerCase()]||abs;
 const fileUrl=abs=>"file:///"+String(abs).replace(/\\/g,"/").replace(/^\/+/,"").split("/")
   .map((s,i)=>i===0?s:encodeURIComponent(s)).join("/");
 
@@ -201,7 +208,29 @@ const css=`
 #reflib .rl-aic .msg.ok{color:var(--ok)}
 #reflib .rl-aic .msg.bad{color:#e08a7a}
 #reflib .rl-lk{background:none;border:0;padding:0;color:var(--accent);font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-#reflib .rl-pref{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin:4px 0 0}
+/* 모션 ON / OFF (12/28 "모두 재생 버튼은 모션 on/off 로 껐다 켜는 버튼으로") — 누르는 단추가 아니라 스위치로 보이게 */
+#reflib .rl-btn.play{display:inline-flex;align-items:center;gap:7px}
+#reflib .rl-btn.play .sw{position:relative;width:26px;height:14px;flex:none;border-radius:99px;background:#3a3836;transition:background .18s}
+#reflib .rl-btn.play .sw:after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#8a867f;transition:transform .18s,background .18s}
+#reflib .rl-btn.play.on .sw{background:#d8d2c6}
+#reflib .rl-btn.play.on .sw:after{transform:translateX(12px);background:#161514}
+/* 분석에 쓸 AI 고르기 (12/28 "밑에 조그맣게 있어서 잘 안 보인다") — 창 맨 위에 크게, 지금 고른 쪽이 한눈에 */
+#reflib .rl-pick{border:1px solid #d8d2c6;border-radius:12px;padding:13px 14px 14px;margin:0 0 14px;background:var(--bg)}
+#reflib .rl-pick h5{margin:0 0 3px;font-size:14.5px;font-weight:700;color:var(--text)}
+#reflib .rl-pick h5 em{font-style:normal;color:#d8d2c6}
+#reflib .rl-pick>span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:10px}
+#reflib .rl-pick .opts{display:flex;gap:8px;flex-wrap:wrap}
+#reflib .rl-pk{flex:1 1 200px;display:flex!important;flex-direction:row!important;flex-wrap:nowrap;align-items:center!important;gap:11px;padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
+#reflib .rl-pk:hover{border-color:#6b6862}
+#reflib .rl-pk.on{border-color:#d8d2c6;background:rgba(216,210,198,.09)}
+#reflib .rl-pk .lg{width:30px;height:30px;flex:none;border-radius:8px;background:var(--brand,#55524d);display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
+#reflib .rl-pk .lg svg{width:18px;height:18px}
+#reflib .rl-pk .tx{flex:1;min-width:0}
+#reflib .rl-pk .tx b{display:block;font-size:14px}
+#reflib .rl-pk .tx i{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:1px}
+#reflib .rl-pk .rd{flex:none;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+#reflib .rl-pk.on .rd{background:#d8d2c6;border-color:#d8d2c6;color:#161514}
+#reflib .rl-aic .use{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;background:#d8d2c6;color:#161514;white-space:nowrap}
 #reflib .rl-mcp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;font-size:12.5px}
 #reflib .rl-mcp code{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #reflib .rl-pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
@@ -886,7 +915,7 @@ root.innerHTML=`<div class="rl-top"><button class="rl-sidebtn" data-act="side" t
 <span class="rl-sp"></span>
 <button class="rl-btn add" data-act="add" title="영상 파일을 작업실에 넣습니다 — 창에 끌어다 놓아도 됩니다">＋ 영상 넣기</button>
 <button class="rl-btn ai" data-act="ai" title="구조 분석에 쓸 내 AI(Claude · ChatGPT 구독 계정)를 연결합니다"></button>
-<button class="rl-btn play" data-act="allplay" title="보이는 카드를 전부 재생합니다 — 탭마다 따로 기억해요"></button>
+<button class="rl-btn play" data-act="allplay" title="모션 ON: 보이는 카드가 전부 영상으로 움직입니다 · OFF: 멈춘 그림으로 봅니다 (마우스를 올리면 그 카드만 재생) — 탭마다 따로 기억해요"></button>
 <button class="rl-btn" data-act="snd"></button>
 <button class="rl-btn blue" data-act="basket" title="담아 둔 영상을 비교 재생에 한꺼번에 올립니다"></button>
 <button class="rl-btn ic" data-act="close" title="작업실 닫기 (Esc)">✕</button></div>
@@ -1134,8 +1163,11 @@ function vidEl(v,t,ctrl){
   const el=document.createElement("video");
   el.playsInline=true; el.preload="auto"; if(ctrl) el.controls=true;
   el.muted=!sound; el.dataset.alt=v.alt?absPath(v.alt):"";
-  el.src=fileUrl(absPath(v.src))+(t?"#t="+t:"");
+  const a0=absPath(v.src), k0=a0.toLowerCase();
+  el.src=fileUrl(playPath(a0))+(t?"#t="+t:"");
+  el.addEventListener("loadedmetadata",()=>{ if(!el.videoWidth) el.dispatchEvent(new CustomEvent("rl-black")); });      // 열리긴 했는데 그림이 없다 (소리만 읽힌 것)
   el.addEventListener("error",()=>{
+    if(PREV[k0]&&!el.dataset.pvx){ el.dataset.pvx=1; delete PREV[k0]; savePrev(); el.src=fileUrl(a0)+(t?"#t="+t:""); return; }      // 사본이 지워졌다 — 원본으로 돌아가 다시 본다
     if(el.dataset.alt&&!el.dataset.tried){ el.dataset.tried=1; el.src=fileUrl(el.dataset.alt)+(t?"#t="+t:""); return; }
     el.dispatchEvent(new CustomEvent("rl-miss"));
   });
@@ -1202,11 +1234,35 @@ function openDet(i){
     <div class="rl-lower">${isAd?`<div class="rl-dtabs">${[["sum","요약"],["scene","장면 · DI"],["sound","소리 · 편집"],["copy","카피"]].map(([k,l])=>`<button class="rl-dtab ${k===dtab?"on":""}" data-dtab="${k}">${l}</button>`).join("")}</div>`:""}
     <div class="rl-db">${isAd?adPane(r,dtab):refBody(r,v)}</div></div>`;
   applyStage();
-  const box=det.querySelector(".rl-dv"); dvid=vidEl(v,v.t,true); dvid.autoplay=true; box.appendChild(dvid);
-  dvid.addEventListener("rl-miss",()=>{ box.innerHTML=`<div class="rl-dmiss">영상 파일을 찾지 못했어요.<br>옮기거나 이름을 바꾸셨다면 데이터를 다시 만들어야 이어져요.<br><small>${E(v.file||"")}</small></div>`; dvid=null; });
-  dvid.addEventListener("loadedmetadata",()=>fitLabels());
-  dvid.play().catch(x=>{ if(dvid&&x&&x.name==="NotAllowedError"){ dvid.muted=true; dvid.play().catch(()=>{}); } });
+  const box=det.querySelector(".rl-dv");
+  const mount=()=>{ const el=dvid=vidEl(v,v.t,true); el.autoplay=true; box.appendChild(el);
+    el.addEventListener("rl-miss",()=>makePrev(v,box,el,mount)); el.addEventListener("rl-black",()=>makePrev(v,box,el,mount));
+    el.addEventListener("loadedmetadata",()=>fitLabels());
+    el.play().catch(x=>{ if(dvid===el&&x&&x.name==="NotAllowedError"){ el.muted=true; el.play().catch(()=>{}); } }); };
+  mount();
   requestAnimationFrame(fitLabels); tick();
+}
+/* 크롬이 못 그리는 영상 — 재생용 mp4 사본을 한 번 만들어 그 자리에 끼운다. 파일이 정말 없을 때만 "찾지 못했어요" 라 한다 */
+const prevTried=new Set();
+async function makePrev(v,box,el,mount){
+  const src=absPath(v.src), key=src.toLowerCase();
+  const msg=h=>{ if(!box.isConnected) return; let m=box.querySelector(".rl-dmiss"); if(!m){ m=document.createElement("div"); m.className="rl-dmiss"; box.appendChild(m); } m.innerHTML=h; };
+  const no="이 영상은 여기서 재생되지 않아요.<br><small>구조 분석 · 컷 추출 · 내보내기는 그대로 됩니다</small>";
+  try{ el.pause() }catch(e){} if(dvid===el) dvid=null; el.remove();
+  let q=null; try{ q=await CG.probe(src) }catch(e){}
+  if(!q||!q.ok) return msg(`영상 파일을 찾지 못했어요.<br>옮기거나 이름을 바꾸셨다면 데이터를 다시 만들어야 이어져요.<br><small>${E(v.file||"")}</small>`);
+  if(prevTried.has(key)||!CG.makePreview) return msg(no);
+  prevTried.add(key);
+  let dir=""; try{ dir=((await ownPath())||"").replace(/[\\/][^\\/]*$/,"") }catch(e){}
+  if(!dir) return msg(no);
+  let h=0; for(let i=0;i<key.length;i++) h=(h*31+key.charCodeAt(i))>>>0;
+  const dest=dir+"\\_미리보기\\"+src.replace(/^.*[\\/]/,"").replace(/\.[^.]+$/,"").replace(/[^\w가-힣 .\-]/g,"_").slice(0,60)+"_"+h.toString(36)+".mp4";
+  const sub="<br><small>원본은 그대로 둡니다 · 한 번 만들면 다음부터는 바로 열려요</small>";
+  msg("이 형식은 바로 재생되지 않아 <b>재생용 사본</b>을 만드는 중입니다…"+sub);
+  let res=null; try{ res=await CG.makePreview(src,dest,"rp"+Date.now(),m=>{ if(typeof m.percent==="number") msg("재생용 사본을 만드는 중입니다 · <b>"+m.percent.toFixed(0)+"%</b>"+sub); }) }catch(e){}
+  if(!res||!res.ok) return msg(no);
+  PREV[key]=res.path; savePrev();
+  if(box.isConnected){ const m=box.querySelector(".rl-dmiss"); if(m) m.remove(); mount(); }
 }
 /* 분석 글 속 「1.1초」 「77.2초」를 누르면 그 시점으로 — AI 가 시점을 글로만 적어 둔 분석이 많다 (12/22) */
 const SECRE=/(\d{1,3}(?:\.\d)?)초(에는|에|부터|까지|쯤|께|,|\s|$)/g;
@@ -1297,7 +1353,7 @@ function tick(){
 /* 트랙 위에 마우스를 올리면: 흰 세로선 + 그 순간의 미리보기 화면·시각·장면·음악·음량·말소리·DI
    (재생 중인 영상은 건드리지 않고, 보이지 않는 두 번째 영상으로 미리보기만 찾아온다) */
 let pv=null, pvWant=null, pvSrc="";
-function pvFor(){ const r=cR(); if(!r) return null; const v=view(r); const src=fileUrl(absPath(v.src));
+function pvFor(){ const r=cR(); if(!r) return null; const v=view(r); const src=fileUrl(playPath(absPath(v.src)));
   if(!pv){ pv=document.createElement("video"); pv.muted=true; pv.preload="auto"; pv.playsInline=true;
     pv.addEventListener("seeked",()=>{ const c=det.querySelector(".rl-now canvas"); if(c){ try{ c.getContext("2d").drawImage(pv,0,0,c.width,c.height) }catch(e){} }
       if(pvWant!=null){ const w=pvWant; pvWant=null; try{ pv.currentTime=w }catch(e){} } });
@@ -1353,7 +1409,7 @@ function refBody(r,v){
    <canvas data-st="초"> 를 그려 두면 보이지 않는 영상으로 차례차례 찾아가 그린다. (저장된 작은 썸네일보다 선명하다) */
 let sv=null, svSrc="", svQ=[], svBusy=false, svTok=0;
 function stillsLoad(){
-  const r=cR(); if(!r) return; const v=view(r); const src=fileUrl(absPath(v.src));
+  const r=cR(); if(!r) return; const v=view(r); const src=fileUrl(playPath(absPath(v.src)));
   if(!sv){ sv=document.createElement("video"); sv.muted=true; sv.preload="auto"; sv.playsInline=true;
     sv.addEventListener("seeked",()=>{ const c=svQ.shift(); if(c&&c.isConnected){ try{ const w=sv.videoWidth||1280,h=sv.videoHeight||720; const cw=Math.min(1920,Math.max(320,Math.round(c.clientWidth*2.2)||640)), ch=Math.round(cw*9/16);
         c.width=cw; c.height=ch; const g=c.getContext("2d"); g.fillStyle="#000"; g.fillRect(0,0,cw,ch); const s=Math.min(cw/w,ch/h), dw=w*s, dh=h*s; g.drawImage(sv,(cw-dw)/2,(ch-dh)/2,dw,dh);
@@ -1596,7 +1652,7 @@ function drawTop(){
   const ab=$r('[data-act="ai"]'); ab.innerHTML=`<i class="dot"></i>${aiOn()?"AI · "+aiName(AIST.prefer):"AI 연결"}`; ab.classList.toggle("ok",aiOn());
   $r('[data-act="snd"]').classList.toggle("on",sound);
   const b=$r('[data-act="basket"]'); b.innerHTML=`◫<span class="lbl"> 비교 재생</span> ${basket.length}/4`; b.disabled=!basket.length;
-  const ap=$r('[data-act="allplay"]'); if(ap){ const can=!!main.querySelector(".rl-grid"); ap.style.display=can?"":"none"; ap.classList.toggle("on",allOn()); ap.innerHTML=allOn()?"❚❚<span class=\"lbl\"> 모두 재생 중</span>":"▶<span class=\"lbl\"> 모두 재생</span>"; }
+  const ap=$r('[data-act="allplay"]'); if(ap){ const can=!!main.querySelector(".rl-grid"); ap.style.display=can?"":"none"; ap.classList.toggle("on",allOn()); ap.innerHTML="<i class=\"sw\"></i><span class=\"lbl\">모션 "+(allOn()?"ON":"OFF")+"</span>"; ap.setAttribute("aria-pressed",allOn()?"true":"false"); }
 }
 /* ---------- 모두 재생 (12/22) — 보이는 카드는 전부 영상으로 되풀이. 트랜지션 · 원테이크는 처음부터 켜 둔다 ---------- */
 function allOn(){ const v=LS.get("reflib_allplay_"+sec); return v?v==="1":(sec==="tc"||sec==="ot"); }
@@ -2458,7 +2514,7 @@ function grabPoster(path, dur, at, W=960){
     v.onseeked=()=>{ clearTimeout(t);
       try{ const w=Math.min(W,v.videoWidth||W), h=Math.round(w*(v.videoHeight||9)/(v.videoWidth||16)); const c=document.createElement("canvas"); c.width=w; c.height=h;
         const g=c.getContext("2d"); g.imageSmoothingQuality="high"; g.drawImage(v,0,0,w,h); end(c.toDataURL("image/jpeg",0.86)); }catch(e){ end(""); } };
-    v.src=fileUrl(path);
+    v.src=fileUrl(playPath(path));
   });
 }
 /* 예전에 흐리게 떠 둔 카드 그림을 천천히 다시 뜬다 (한 편씩, 작업실이 열려 있을 때만) */
@@ -2592,7 +2648,7 @@ async function openAI(note,flash,mcpMsg,fresh){
     const step=(n,done,html)=>`<div class="step ${done?"done":""}"><em>${done?"✓":n}</em><div>${html}</div></div>`;
     const cmd=c=>`<div class="cmd"><code>${E(c)}</code><button class="rl-btn sm" data-cp="${E(c)}">복사</button></div>`;
     return `<div class="rl-aic sub ${st2?"ok":""}" data-who="${w}" style="--brand:${how.color}">
-      <div class="hd"><span class="lg">${LOGO[w]}</span><span class="nm"><b>${name}<i>${how.plan}</i></b><span class="by">${app} 로 연결합니다</span></span><span class="stt">${st2?"● 연결됨"+(s.plan?" · "+E(s.plan):""):st1?"● 로그인만 남았어요":"설치가 필요해요"}</span></div>
+      <div class="hd"><span class="lg">${LOGO[w]}</span><span class="nm"><b>${name}<i>${how.plan}</i></b><span class="by">${app} 로 연결합니다</span></span>${st2&&st.prefer===w?`<span class="use">✓ 구조 분석에 사용 중</span>`:""}<span class="stt">${st2?"● 연결됨"+(s.plan?" · "+E(s.plan):""):st1?"● 로그인만 남았어요":"설치가 필요해요"}</span></div>
       ${st2?`<div class="row sm"><span>따로 할 일이 없습니다. 분석하면 이 구독의 사용량에서 차감됩니다.</span></div>${w==="claude-sub"?modelRow():`<div class="row sm"><span>모델은 Codex 에 정해 둔 기본 모델을 그대로 씁니다.</span></div>`}${mcpRow(w==="claude-sub"?"claude":"codex",app)}`
         :step(1,st1,st1?`${app} 가 깔려 있어요.`:`${app} 를 설치합니다. <small>${how.where}</small>${how.install.map(cmd).join("")}${how.pre?`<small>${how.pre}</small>`:""}`)+
          step(2,false,s.note==="api"?`${app} 가 구독이 아닌 API 계정으로 로그인돼 있어요. 아래를 실행해 <b>${how.acct}</b> 계정으로 다시 로그인해 주세요.${cmd(how.login)}`
@@ -2611,6 +2667,8 @@ async function openAI(note,flash,mcpMsg,fresh){
   ovOpen("rl-ai",`<h3>내 AI 연결<button class="rl-btn ic" data-ovx title="닫기 (Esc)">✕</button></h3>
     ${note?`<p class="warn">${E(note)}</p>`:""}
     <p>구조 분석은 AI가 영상의 장면을 보고 합니다. <b>내가 이미 쓰는 구독 계정</b>을 그대로 연결하면 따로 결제되지 않고 그 구독의 사용량에서 차감됩니다. 둘 중 하나만 있어도 됩니다.</p>
+    ${nReady?`<div class="rl-pick"><h5>구조 분석에 쓸 AI — <em>${aiName(st.prefer)}</em></h5><span>${nReady>1?"연결된 AI 가 여러 개예요. 분석을 맡길 쪽을 눌러서 고르세요 — 언제든 바꿀 수 있어요.":"지금 연결된 AI 가 하나라 이걸로 분석합니다. 다른 구독도 연결하면 여기서 고를 수 있어요."}</span>
+      <div class="opts">${Object.keys(st.ready).filter(w=>st.ready[w]).map(w=>`<button class="rl-pk ${st.prefer===w?"on":""}" data-aiprefer="${w}" style="--brand:${({"claude-sub":"#d97757","codex-sub":"#10a37f"})[w]||"#55524d"}"><span class="lg">${LOGO[w]||"API"}</span><span class="tx"><b>${aiName(w)}</b><i>${aiIsSub(w)?"내 구독 사용량에서 차감":"쓴 만큼 따로 결제"}</i></span><span class="rd">${st.prefer===w?"✓ 사용 중":"이걸로 바꾸기"}</span></button>`).join("")}</div></div>`:""}
     ${subCard("claude-sub","Claude","Claude Code",st.sub.claude,{color:"#d97757",plan:"Pro · Max 구독",acct:"Claude",url:"https://code.claude.com/docs/ko/setup",
         where:"시작 메뉴에서 「PowerShell」을 열고 아래 한 줄을 붙여 넣어 실행합니다 (Enter).",install:["irm https://claude.ai/install.ps1 | iex"],
         pre:"「Git 이 필요하다」고 나오면 git-scm.com 에서 Git for Windows 를 먼저 깔고 다시 실행하세요.",login:"claude",
@@ -2623,7 +2681,6 @@ async function openAI(note,flash,mcpMsg,fresh){
       <div class="hd"><span class="lg">${LOGO.gemini}</span><span class="nm"><b>Gemini<i>Google AI Pro · Ultra</i></b><span class="by">Gemini CLI 에서 Reftown 도구 쓰기</span></span><span class="stt">${st.mcp.gemini.here?(st.mcp.gemini.on?"● 연결됨":"깔려 있어요"):"Gemini CLI 가 없어요"}</span></div>
       ${st.mcp.gemini.here||st.mcp.gemini.on?mcpRow("gemini","Gemini CLI"):`<div class="row sm"><span>Gemini CLI 를 깔고 내 Google 계정으로 로그인하면, 여기서 Reftown 도구를 같이 넣어 드려요. <button class="rl-lk" data-cp="npm install -g @google/gemini-cli">설치 명령 복사</button> · 터미널에서 <code>gemini</code> 를 한 번 실행해 로그인</span></div>`}
       <div class="row sm"><span>구조 분석은 Claude · ChatGPT 로 합니다. Gemini 웹 · 앱은 내 컴퓨터의 도구를 못 써서, Gemini CLI 에서만 돼요.</span></div></div>`:""}
-    ${nReady>1?`<div class="rl-pref">분석에 쓸 AI ${Object.keys(st.ready).filter(w=>st.ready[w]).map(w=>`<button class="rl-btn sm ${st.prefer===w?"on":""}" data-aiprefer="${w}">${aiName(w)}</button>`).join("")}</div>`:""}
     <p style="margin-top:14px">· 분석할 때 AI에 보이는 것은 컷마다 뜬 그림(최대 48장)과 파일 이름뿐입니다. 영상 파일과 소리는 보내지 않습니다.<br>· 구독 사용량 한도는 평소 Claude · ChatGPT 를 쓸 때와 같은 한도를 함께 씁니다.</p>
     <details ${wasOpen||flash||st.ready.claude||st.ready.openai?"open":""}><summary style="cursor:pointer;font-size:13px;color:var(--muted);margin:4px 0 10px">구독 대신 API 키로 쓰기 (쓴 만큼 따로 결제)</summary>
     <ol class="how"><li>[키 만드는 곳 열기]를 눌러 로그인하고, 새 키를 만들어 복사합니다.</li><li>아래 칸에 붙여 넣고 [저장하고 연결 확인]을 누릅니다.</li></ol>

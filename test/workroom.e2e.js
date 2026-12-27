@@ -11,7 +11,7 @@ const waitWindow = () => new Promise(res => { const t = setInterval(() => { cons
   if (w && !w.webContents.isLoading()) { clearInterval(t); res(w); } }, 200); });
 
 app.whenReady().then(async () => {
-  let fail = 0; const ok = (c, m) => { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) fail++; };
+  let fail = 0; const ok = (c, m, x) => { console.log((c ? "  ✓ " : "  ✗ ") + m + (c || x == null ? "" : "  → " + JSON.stringify(x))); if (!c) fail++; };
   try {
     fs.mkdirSync(SHOT, { recursive: true });
     fs.rmSync(path.join(SAVE, "작업실"), { recursive: true, force: true });   // 시험방 안의 것만 — 앞 실행에서 넣은 영상을 비운다
@@ -20,7 +20,7 @@ app.whenReady().then(async () => {
     win.setContentSize(1500, 900);
     const 준비 = async (own) => {
       await js(`localStorage.setItem("cg_outdir_asked","1"); localStorage.setItem("cg_guide","off");
-        ${own ? `localStorage.setItem("reflib_own","1")` : `localStorage.removeItem("reflib_own")`}; localStorage.removeItem("reflib_path"); 1`);
+        ${own ? `localStorage.setItem("reflib_own","1")` : `localStorage.removeItem("reflib_own")`}; localStorage.removeItem("reflib_path"); localStorage.removeItem("reflib_detw"); localStorage.removeItem("reflib_stage"); 1`);
       await js(`(async()=>{ await jobPut({id:OUTKEY, dir:${JSON.stringify(SAVE)}}); return 1 })()`);
       win.webContents.reload(); await sleep(2500);
       await js(`$("dlg").classList.remove("on"); $("guide").classList.remove("on"); 1`);
@@ -107,10 +107,12 @@ app.whenReady().then(async () => {
     ok(await js(`!document.querySelector("#reflib .rl-th video")`), "REF 보관함 는 처음엔 카드가 그림으로만 있다");
     await js(`document.querySelector('#reflib [data-act="allplay"]').click(); 1`); await sleep(1500);
     const ap = await js(`(()=>{ const v=document.querySelector("#reflib .rl-th video[data-all]"); return v?{p:!v.paused,t:v.currentTime,loop:v.loop}:null })()`);
+    ok(await js(`(()=>{ const b=document.querySelector('#reflib [data-act="allplay"]'); return b.textContent.trim()==="모션 ON" && !!b.querySelector(".sw") && b.classList.contains("on") })()`), "단추가 「모션 ON」 스위치로 보인다");
     ok(ap && ap.p && ap.loop, "[모두 재생] — 보이는 카드가 전부 영상으로 되풀이 재생된다 " + JSON.stringify(ap));
     fs.writeFileSync(path.join(SHOT, "모두재생.png"), (await win.webContents.capturePage()).toPNG());
     await js(`document.querySelector('#reflib [data-act="allplay"]').click(); 1`); await sleep(300);
     ok(await js(`!document.querySelector("#reflib .rl-th video[data-all]")`), "다시 누르면 멈추고 그림으로 돌아간다");
+    ok(await js(`document.querySelector('#reflib [data-act="allplay"]').textContent.trim()`) === "모션 OFF", "끄면 「모션 OFF」로 바뀐다");
     await js(`document.querySelector("#reflib .rl-card .rl-del").click(); 1`); await sleep(500);
     await js(`document.querySelector('#dlg .choiceBtn[data-k="y"]').click(); 1`); await sleep(800);
     ok(await js(`REFLIB.data.ref.length`) === 0 && JSON.parse(fs.readFileSync(file, "utf8")).ref.length === 0 && fs.existsSync(CLIP), "카드의 ✕ → [작업실에서 빼기] — 목록에서 빠지고, 원본 영상 파일은 남는다");

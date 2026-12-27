@@ -187,8 +187,9 @@ app.whenReady().then(async () => {
     await js(`REFLIB.openAI(); 1`); await sleep(500);
     r = await save("openai", "sk-good");
     ok(r.ok, `ChatGPT 키도 연결된다 — ${r.stt.trim()}`);
-    ok(await js(`document.querySelectorAll("#reflib .rl-pref [data-aiprefer]").length`) === 2, "둘 다 연결하면 [분석에 쓸 AI] 를 고를 수 있다");
-    await js(`${Q('.rl-pref [data-aiprefer="openai"]')}.click(); 1`); await sleep(500);
+    ok(await js(`document.querySelectorAll("#reflib .rl-pick [data-aiprefer]").length`) === 2, "둘 다 연결하면 [분석에 쓸 AI] 를 고를 수 있다");
+    ok(await js(`(()=>{ const p=document.querySelector("#reflib .rl-pick"), all=[...document.querySelector("#reflib .rl-ai .rl-box").children]; return !!p && all.indexOf(p) < all.findIndex(e=>e.classList.contains("rl-aic")) && p.querySelectorAll(".rl-pk.on").length===1 && /사용 중/.test(p.querySelector(".rl-pk.on").textContent) && p.getBoundingClientRect().height>70 })()`), "고르는 칸이 창 맨 위에 크게 있고, 지금 쓰는 쪽에 「사용 중」이 붙는다");
+    await js(`${Q('.rl-pick [data-aiprefer="openai"]')}.click(); 1`); await sleep(500);
     await shot("7_둘다");
     await js(`${Q(".rl-ai [data-ovx]")}.click(); 1`); await sleep(200);
     ok(await js(`${Q('.rl-top [data-act="ai"]')}.textContent.trim()`) === "AI · ChatGPT API", "머리 줄 단추가 고른 AI 를 보여 준다");
@@ -225,7 +226,7 @@ app.whenReady().then(async () => {
     ok(await js(`${Q('.rl-aic[data-who="claude-sub"] .mdb.on')}.dataset.aisubmodel`) === "opus", "분석 모델은 처음에 「최신 Opus」(최상위 바로 아래, 새 Opus 를 저절로 따라감)");
     await js(`${Q('.rl-aic[data-who="claude-sub"] [data-aisubmodel="sonnet"]')}.click(); 1`); await sleep(800);
     ok(await js(`${Q('.rl-aic[data-who="claude-sub"] .mdb.on')}.dataset.aisubmodel`) === "sonnet", "최신 Sonnet 을 고르면 그게 켜진다");
-    await js(`${Q('.rl-pref [data-aiprefer="claude-sub"]')}.click(); 1`); await sleep(600);
+    await js(`${Q('.rl-pick [data-aiprefer="claude-sub"]')}.click(); 1`); await sleep(600);
     await js(`${Q(".rl-ai [data-ovx]")}.click(); 1`); await sleep(200);
     ok(await js(`${Q('.rl-top [data-act="ai"]')}.textContent.trim()`) === "AI · Claude 구독", "머리 줄 단추: AI 연결됨 · Claude 구독");
     const nApi = seen.claude.length + seen.openai.length;
