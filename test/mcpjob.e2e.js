@@ -54,7 +54,7 @@ app.whenReady().then(async () => {
     ok(st.shots > 0 && st.cuts_folder && fs.existsSync(st.cuts_folder) && st.contact_sheet && fs.existsSync(st.contact_sheet), `컷 ${st.shots}장을 뽑아 저장 폴더에 남긴다 — ${st.cuts_folder}`);
     ok(st.video && fs.existsSync(st.video), "받은 영상 파일이 남는다 — " + st.video);
     const room = await js(`(()=>{ const r=REFLIB.data.ref.find(x=>x.id===${JSON.stringify(st.ref_k || "")}); const a=REFLIB.data.ad.ads.find(x=>x.k===${JSON.stringify(st.ad_k || "")}); return {r:!!r, a:a?{brand:a.brand,title:a.title,orig:a.orig}:null} })()`);
-    ok(room.r && room.a && st.ref_k === st.ad_k, "작업실 「전체 REF」에 담기고, 구조 분석까지 저장된다 " + JSON.stringify(room.a));
+    ok(room.r && room.a && st.ref_k === st.ad_k, "작업실 「REF 보관함」에 담기고, 구조 분석까지 저장된다 " + JSON.stringify(room.a));
     ok(room.a && room.a.title === "맡긴 브랜드 - 줄무늬 캠페인" && !!room.a.orig, "분석에는 캠페인 이름과 원래 영상 이름이 함께 남는다");
     const lg = JSON.parse(fs.readFileSync(process.env.REFTOWN_FAKE_LOG, "utf8"));
     ok(lg.args.includes("--model") && !(await js(`$("dlg").classList.contains("on")`)), "MCP 로 맡긴 분석은 [분석할까요?] 를 묻지 않고 내 구독(Claude Code)으로 돈다");

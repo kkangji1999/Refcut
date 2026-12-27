@@ -525,13 +525,22 @@ const css=`
 #reflib .rl-looks i{width:16px;height:16px}
 /* ---- 오른쪽 창 v7: 영상칸 / 가로 경계선 / 설명칸 ---- */
 #reflib.det .rl-det{display:flex;flex-direction:column;overflow:hidden}
-#reflib .rl-dbar{position:relative;flex:none}
+#reflib .rl-dbar{position:relative;flex:none;display:block;height:auto;padding:9px 12px 8px}
+#reflib .rl-dtop{display:flex;align-items:center;gap:6px}
+#reflib .rl-dtop .rl-dname{font-size:15px}
+#reflib .rl-dacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 #reflib .rl-stage{position:relative;top:auto;flex:none;display:flex;flex-direction:column;min-height:0;height:40%;border-bottom:0;overflow:hidden}
-#reflib .rl-dv{flex:1;min-height:90px;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+#reflib .rl-dv{flex:1;min-height:90px;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden;position:relative}
+/* 영상 왼쪽 아래 귀퉁이 — 끌면 영상이 커지고 작아진다 (창 크기 조절하듯) */
+#reflib .rl-grip{position:absolute;left:0;bottom:0;width:26px;height:26px;cursor:nesw-resize;z-index:3;opacity:.55;transition:opacity .15s}
+#reflib .rl-grip:before{content:"";position:absolute;left:6px;bottom:6px;width:11px;height:11px;border-left:3px solid #d8d2c6;border-bottom:3px solid #d8d2c6;border-radius:0 0 0 3px}
+#reflib .rl-dv:hover .rl-grip,#reflib.gdrag .rl-grip{opacity:1}
+#reflib.gdrag,#reflib.gdrag *{cursor:nesw-resize!important;user-select:none}
+#reflib.gdrag .rl-dv video{pointer-events:none}
 #reflib .rl-dv video{width:100%;height:100%;max-height:none;min-height:0;aspect-ratio:auto;object-fit:contain;transition:none}
 #reflib .rl-now,#reflib .rl-tracks{flex:none}
-#reflib .rl-hsplit{flex:none;height:9px;cursor:row-resize;position:relative;background:#0d0c0a}
-#reflib .rl-hsplit:after{content:"";position:absolute;left:50%;top:3px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:#403f3d}
+#reflib .rl-hsplit{flex:none;height:13px;cursor:row-resize;position:relative;background:#0d0c0a}
+#reflib .rl-hsplit:after{content:"";position:absolute;left:50%;top:4px;width:64px;height:5px;margin-left:-32px;border-radius:3px;background:#4a4945}
 #reflib .rl-hsplit:hover:after,#reflib.vdrag .rl-hsplit:after{background:var(--accent)}
 #reflib.vdrag,#reflib.vdrag *{cursor:row-resize!important;user-select:none}
 #reflib.vdrag video{pointer-events:none}
@@ -941,7 +950,7 @@ const say=m=>{ try{ toast(m) }catch(e){} };
 /* ---------- 칸마다 같은 꼴로 ---------- */
 const P=(r,k)=>r[k]||"";
 const SEC={
- ref:{name:"전체 REF",n:()=>D.ref.length,items:()=>D.ref,
+ ref:{name:"REF 보관함",n:()=>D.ref.length,items:()=>D.ref,
   desc:"모아 둔 레퍼런스 전부입니다.",
   filters:()=>[{k:"folder",label:"폴더",type:"select",opts:D.meta.folders,get:r=>[r.folder]},
    {k:"kind",label:"구분",opts:["광고","브랜드필름","뮤직비디오","예고편·영화","크리에이터 작업","기타"],get:r=>[r.kind]},
@@ -1168,7 +1177,7 @@ const ficon=(id,s=22)=>`<svg class="rl-fi" viewBox="0 0 28 28" width="${s}" heig
 function closeDet(){ DR=null; cancelAnimationFrame(phRaf); if(dvid){ try{dvid.pause()}catch(e){} } dvid=null; det.innerHTML=""; root.classList.remove("det"); cur=-1; if(root.classList.contains("autoside")) root.classList.remove("noside","autoside");
   main.querySelectorAll(".rl-card.cur,.rl-map tr.cur").forEach(x=>x.classList.remove("cur")); }
 function li(arr){ return arr&&arr.length?`<ul class="rl-ul">${arr.map(x=>`<li>${E(x)}</li>`).join("")}</ul>`:""; }
-/* 보기 창에 띄운 것 — 전체 REF 에서 구조 분석이 끝난 영상을 누르면 분석 내용을 그대로 띄운다 (12/22) */
+/* 보기 창에 띄운 것 — REF 보관함 에서 구조 분석이 끝난 영상을 누르면 분석 내용을 그대로 띄운다 (12/22) */
 let DR=null; function cR(){ return DR||list[cur]; }
 function openDet(i){
   const r0=list[i]; if(!r0) return; const r=(OWN&&sec!=="ad"&&!r0.beats&&AK[r0.id])?AK[r0.id]:r0; DR=r; cur=i; stopHover(); cancelAnimationFrame(phRaf);
@@ -1178,16 +1187,17 @@ function openDet(i){
   const v=view(r), isAd=v.kind==="ad"; root.classList.add("det"); kcSel=0; entSel=0;
   if(sec==="plan"&&!root.classList.contains("noside")) root.classList.add("noside","autoside");      // 좁아지니 왼쪽 목록을 잠깐 접는다 — 닫으면 되돌린다
   const inB=basket.some(b=>b.src===v.src);
-  if(dvid){ try{dvid.pause(); dvid.removeAttribute("src"); dvid.load();}catch(e){} dvid=null; } stopHover(); det.innerHTML=`<div class="rl-dbar"><div class="rl-dname" title="${E(isAd?adName(r):v.title)}">${E(isAd?adName(r):v.title)}</div>
+  if(dvid){ try{dvid.pause(); dvid.removeAttribute("src"); dvid.load();}catch(e){} dvid=null; } stopHover(); det.innerHTML=`<div class="rl-dbar"><div class="rl-dtop"><div class="rl-dname" title="${E(isAd?adName(r):v.title)}">${E(isAd?adName(r):v.title)}</div>
+      <button class="rl-btn ic" data-act="prev" title="이전 영상 (←)">‹</button><button class="rl-btn ic" data-act="next" title="다음 영상 (→)">›</button>
+      <button class="rl-btn ic" data-act="x" title="닫기 (Esc)">✕</button></div><div class="rl-dacts">
       ${OWN&&!isAd?`<button class="rl-btn main" data-act="${AK[r.id]?"toad":"analyze"}" title="${AK[r.id]?"이 영상의 구조 분석을 엽니다":"AI가 이 영상을 장면 단위로 뜯어 구조를 정리합니다"}">${AK[r.id]?"구조 보기":"구조 분석"}</button>`:""}
       <button class="rl-btn ${OWN&&!isAd?"":"main"}" data-act="grab" title="이 영상을 추출 대기열에 넣습니다">컷 추출</button>
       ${OWN?(isAd?`<button class="rl-btn" data-act="reanalyze" title="AI에게 이 영상을 다시 읽힙니다 (지금 분석을 덮어씁니다)">다시 분석</button>`:""):`<button class="rl-btn" data-act="toboard" title="지금 보이는 장면을 톤 보드에 담습니다">보드에 담기</button>`}
       <button class="rl-btn ${inB?"on":""}" data-act="add" title="비교 재생에 함께 올릴 영상으로 담습니다 (최대 4개)">${inB?"비교에 담김":"비교에 담기"}</button>
       <button class="rl-btn" data-act="reveal" title="탐색기에서 파일 위치를 엽니다">위치</button>
       ${OWN?`<button class="rl-btn" data-act="drop" title="${isAd?"이 구조 분석을 지웁니다 (영상은 남습니다)":"작업실에서 뺍니다 (원본 영상 파일은 지우지 않습니다)"}">${isAd?"분석 지우기":"빼기"}</button>`:""}
-      <button class="rl-btn ic" data-act="prev" title="이전 영상 (←)">‹</button><button class="rl-btn ic" data-act="next" title="다음 영상 (→)">›</button>
-      <button class="rl-btn ic" data-act="x" title="닫기 (Esc)">✕</button></div>
-    <div class="rl-stage"><div class="rl-dv"></div>${tracks(r,v)}</div>
+      </div></div>
+    <div class="rl-stage"><div class="rl-dv"><i class="rl-grip" title="끌어서 영상 크기 조절 · 두 번 누르면 기본 크기로"></i></div>${tracks(r,v)}</div>
     <div class="rl-hsplit" title="끌어서 영상과 설명 크기 조절 · 두 번 누르면 2:3으로"></div>
     <div class="rl-lower">${isAd?`<div class="rl-dtabs">${[["sum","요약"],["scene","장면 · DI"],["sound","소리 · 편집"],["copy","카피"]].map(([k,l])=>`<button class="rl-dtab ${k===dtab?"on":""}" data-dtab="${k}">${l}</button>`).join("")}</div>`:""}
     <div class="rl-db">${isAd?adPane(r,dtab):refBody(r,v)}</div></div>`;
@@ -1204,9 +1214,9 @@ function secLinks(txt,len){ return E(txt||"").replace(SECRE,(m,n,tail)=>{ const 
 function secSteps(txt,len){ const out=[]; String(txt||"").replace(/(\d{1,3}(?:\.\d)?)초(?:에는|에|부터)\s*([^.。]*?)(?=[,.。]|\d{1,3}(?:\.\d)?초|$)/g,(m,n,l)=>{ const t=+n; if(!(len&&t>len+0.5)&&!out.some(x=>Math.abs(x[0]-t)<0.3)) out.push([t,String(l).trim().slice(0,60)]); return m; }); return out; }
 function seekDet(t,hold){ if(!dvid) return; try{ dvid.currentTime=Math.max(0,+t||0) }catch(e){} if(hold) dvid.pause(); else if(dvid.paused) dvid.play().catch(()=>{}); }
 /* 영상칸 : 설명칸 = 2 : 3 이 기본. 경계선을 끌어 바꾸고, 정한 비율은 기억한다 */
-const STAGE_MIN=260, LOWER_MIN=180;
+const STAGE_MIN=260, LOWER_MIN=96;            // 설명칸은 탭 줄만 남을 만큼까지 줄일 수 있다 (12/27 — 영상을 원하는 만큼 크게)
 function stageFrac(){ const f=parseFloat(LS.get("reflib_stage")); return f>0.15&&f<0.9?f:0.4; }
-function applyStage(px){ const st=det.querySelector(".rl-stage"); if(!st) return; const H=det.clientHeight-46-9;
+function applyStage(px){ const st=det.querySelector(".rl-stage"); if(!st) return; const bar=det.querySelector(".rl-dbar"), hs=det.querySelector(".rl-hsplit"), H=det.clientHeight-(bar?bar.offsetHeight:46)-(hs?hs.offsetHeight:9);
   const fixed=[...st.children].filter(x=>!x.classList.contains("rl-dv")).reduce((s,x)=>s+x.offsetHeight,0);
   const minH=Math.max(STAGE_MIN,fixed+190);          // 영상이 최소 130px은 보이게
   let h=px!=null?px:Math.round(H*stageFrac()); h=Math.max(minH,Math.min(H-LOWER_MIN,h)); st.style.height=h+"px"; return h/H; }
@@ -1217,6 +1227,15 @@ det.addEventListener("mousedown",e=>{ const s=e.target.closest(".rl-hsplit"); if
   const up=()=>{ root.classList.remove("vdrag"); window.removeEventListener("mousemove",mv); window.removeEventListener("mouseup",up); fitLabels(); };
   window.addEventListener("mousemove",mv); window.addEventListener("mouseup",up); });
 det.addEventListener("dblclick",e=>{ if(e.target.closest(".rl-hsplit")){ LS.set("reflib_stage","0.4"); applyStage(); } });
+/* 영상 귀퉁이를 끌면 영상이 커지고 작아진다 (12/27 — 휠 말고 "창을 늘렸다 줄이듯 마우스로 직접").
+   왼쪽으로 끌면 오른쪽 창이 넓어지고, 아래로 끌면 영상칸이 높아진다. 경계선을 끄는 것과 같은 값을 쓰므로 정한 크기는 그대로 기억된다. */
+det.addEventListener("mousedown",e=>{ const g=e.target.closest(".rl-grip"); if(!g||e.button) return; e.preventDefault(); e.stopPropagation();
+  const st=det.querySelector(".rl-stage"), x0=e.clientX, y0=e.clientY, w0=det.offsetWidth, h0=st.offsetHeight; root.classList.add("gdrag");
+  const mv=ev=>{ setDetW(w0+(x0-ev.clientX)); const f=applyStage(h0+(ev.clientY-y0)); if(f) LS.set("reflib_stage",String(f.toFixed(3))); };
+  const up=()=>{ root.classList.remove("gdrag"); window.removeEventListener("mousemove",mv); window.removeEventListener("mouseup",up); fitLabels(); };
+  window.addEventListener("mousemove",mv); window.addEventListener("mouseup",up); });
+det.addEventListener("dblclick",e=>{ if(e.target.closest(".rl-grip")){ e.preventDefault(); LS.set("reflib_stage","0.4"); setDetW(Math.round(root.clientWidth*0.42)); applyStage(); fitLabels(); } });
+det.addEventListener("click",e=>{ if(e.target.closest(".rl-grip")) e.stopPropagation(); },true);
 function lenOf(r,v){ return (v.kind==="ad"?r.len:(v.dur||0))||(dvid&&dvid.duration)||1; }
 
 /* 트랙: 한 재생헤드를 같이 쓰는 줄들 */
@@ -1555,7 +1574,7 @@ function ktView(){
 
 /* ---------- 오른쪽 창 크기: 경계선을 끌어서 ---------- */
 const split=$r(".rl-split");
-function setDetW(w){ const max=Math.max(340,root.clientWidth-(side.offsetWidth+240)); w=Math.round(Math.min(max,Math.max(300,w))); det.style.width=w+"px"; LS.set("reflib_detw",String(w)); }
+function setDetW(w){ const max=Math.max(340,root.clientWidth-(side.offsetWidth+120)); w=Math.round(Math.min(max,Math.max(300,w))); det.style.width=w+"px"; LS.set("reflib_detw",String(w)); }
 function toggleWide(){ const now=det.offsetWidth, wide=Math.round(root.clientWidth*0.68); setDetW(now<wide-40?wide:Math.round(root.clientWidth*0.42)); }
 (()=>{ const w=+LS.get("reflib_detw"); if(w>0) det.style.width=w+"px"; })();
 split.addEventListener("mousedown",e=>{ e.preventDefault(); const x0=e.clientX, w0=det.offsetWidth; root.classList.add("drag");
@@ -1571,7 +1590,7 @@ function ptView(){
 }
 /* ---------- 비교 재생 · 추출로 넘기기 ---------- */
 function drawTop(){
-  { const ab=$r('.rl-top [data-act="add"]'); if(ab) ab.style.display=sec==="ref"?"":"none"; }      // [＋ 영상 넣기] 는 영상을 모으는 「전체 REF」 탭에서만 (12/24)
+  { const ab=$r('.rl-top [data-act="add"]'); if(ab) ab.style.display=sec==="ref"?"":"none"; }      // [＋ 영상 넣기] 는 영상을 모으는 「REF 보관함」 탭에서만 (12/24)
   $r('[data-act="snd"]').textContent=sound?"🔊 소리":"🔇 소리";
   $r('[data-act="snd"]').title=sound?"소리 켜짐 — 누르면 끕니다":"소리 꺼짐 — 누르면 켭니다";
   const ab=$r('[data-act="ai"]'); ab.innerHTML=`<i class="dot"></i>${aiOn()?"AI · "+aiName(AIST.prefer):"AI 연결"}`; ab.classList.toggle("ok",aiOn());
@@ -2218,7 +2237,7 @@ function plZoom(name){ const P=PLD; if(!P||!name) return; const f=plAll(P).find(
   const d=document.createElement("div"); d.className="rl-pl-zoom"; d.innerHTML=`<img src="${E(plSrc(P,hit[1]))}"><div>${E(hit[0].title)} · ${E(hit[1].model)} · ${E(hit[1].name)}</div>`; d.addEventListener("click",()=>d.remove()); root.appendChild(d); }
 /* 내 작업실의 기획 = 끌어 옮기는 보드 (planboard.js). 여기서는 그 보드가 쓰는 길만 내준다 */
 function closeDetSafe(){ try{ if(typeof closeDet==="function"&&cur>=0) closeDet(); }catch(e){} }
-/* 트리트가 쓰는 내 REF — 모아 둔 영상(전체 REF)과 분석한 광고. k 로 가리킨다 */
+/* 트리트가 쓰는 내 REF — 모아 둔 영상(REF 보관함)과 분석한 광고. k 로 가리킨다 */
 let LIBC=null;
 const libSig=()=>D?D.ref.length+":"+A.ads.length+":"+(D.ref[0]||{}).id+":"+(A.ads[0]||{}).k:"";
 function libAll(){ if(LIBC&&LIBC.d===D&&LIBC.s===libSig()) return LIBC.l; const l=[], seen=new Set();
@@ -2410,7 +2429,7 @@ async function dropItem(r){
   const isAd=A.ads.includes(r), arr=isAd?null:[D.ref,D.tc,D.ot,D.nc,D.ota||[]].find(a=>a.includes(r)); if(!isAd&&!arr) return false;
   const v=view(r), name=isAd?adName(r):v.title, an=!isAd&&arr===D.ref&&AK[r.id];
   let k="n"; try{ k=await appChoice(isAd?"이 구조 분석을 지울까요?":"작업실에서 뺄까요?",
-    isAd?`「${E(name)}」의 구조 분석을 지웁니다. 영상은 「전체 REF」에 그대로 남아서, 다시 분석할 수 있어요.`
+    isAd?`「${E(name)}」의 구조 분석을 지웁니다. 영상은 「REF 보관함」에 그대로 남아서, 다시 분석할 수 있어요.`
         :`「${E(name)}」을(를) 작업실 목록에서 뺍니다.${an?" 이 영상의 구조 분석도 함께 지워집니다.":""}<br>컴퓨터에 있는 원본 영상 파일은 지우지 않아요.`,
     [{k:"y",icon:"🗑",t:isAd?"분석 지우기":"작업실에서 빼기",d:"",warn:true},{k:"n",icon:"↩",t:"그대로 두기",d:""}]) }catch(e){}
   if(k!=="y") return false;

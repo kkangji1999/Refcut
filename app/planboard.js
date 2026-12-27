@@ -230,7 +230,7 @@
 
   /* ---------- 보드를 채우는 법 — 짜임은 treatcore.js (MCP 와 같이 쓴다) ---------- */
   const K = window.TREATCORE, { PW, PH, PG, U, CG, TOP, cut, T, projOf, build, fromAd, blank, mid, within } = K;
-  /* 예시 — 실제로 만든 1분 필름(타운홀 becoming 클로징 필름 E안)의 콘티 38컷과 고른 톤 이미지 (12/24).
+  /* 예시 — 실제로 만든 1분 필름(타운홀 becoming 클로징 필름 E안)의 콘티 36컷과 고른 톤 이미지 (12/24).
      글과 그림은 app/sample/ 에 들어 있다(scripts/make-sample.js 가 만든다). 트리트 파일은 그림을 품고 다니므로 여기서 읽어 넣는다. */
   async function sample() {
     const base = decodeURIComponent(new URL("sample/", location.href).pathname).replace(/^\/([A-Za-z]:)/, "$1");
@@ -615,7 +615,7 @@
   function startHTML() { const i = api.mcp() || {}, pv = ["c05", "t01", "t09"].map((f) => `<i style="background-image:url('sample/becoming/${f}.jpg')"></i>`).join("");
     return `<div class="pb-start"><h2>트리트</h2><p class="ld">내 Claude · Codex 와 이야기하면서 짜는 <b>콘티 보드</b>입니다. 컷마다 내가 모은 REF 영상이 올라가고, 에이전트가 고치면 이 화면에 바로 나타납니다.</p>
       <p class="pb-not"><b>콘티 그림을 그려 주는 앱이 아닙니다.</b> 그림은 내 Claude · Codex 가 이미지 도구로 만들어 넣거나, 내가 만든 것을 붙여 넣습니다. Reftown 은 REF 를 컷 위에 올리고 판을 정리해 보여 줍니다.</p>
-      <button class="pb-hero" data-way="sample"><div class="pv">${pv}</div><div class="tx"><em>예시</em><b>먼저 예시부터 보세요</b><span>실제로 만든 1분 필름의 트리트입니다. 콘티 38컷, 톤 20장, 컷 위에 올린 REF 영상 19개 — REF 를 누르면 그 광고의 구조 분석까지 열립니다.</span><u>예시 열기</u></div></button>
+      <button class="pb-hero" data-way="sample"><div class="pv">${pv}</div><div class="tx"><em>예시</em><b>먼저 예시부터 보세요</b><span>실제로 만든 1분 필름의 트리트입니다. 콘티 36컷, 톤 20장, 컷 위에 올린 REF 영상 19개 — REF 를 누르면 그 광고의 구조 분석까지 열립니다.</span><u>예시 열기</u></div></button>
       <h3 class="pb-h3">이렇게 씁니다</h3>
       <ol class="pb-steps">
         <li><b>연결하기<small>처음 한 번만</small></b><span>명령을 복사해 터미널에 붙여 넣고, Claude · Codex 를 새로 엽니다.</span>${i.ok ? `<div class="pb-ex"><button data-cp="${E(i.claude)}" title="${E(i.claude)}">Claude Code 용 명령 복사</button><button data-cp="${E(i.codex)}" title="${E(i.codex)}">Codex 용 명령 복사</button></div>` : `<span>이 컴퓨터에서 MCP 서버 파일을 찾지 못했어요.</span>`}</li>

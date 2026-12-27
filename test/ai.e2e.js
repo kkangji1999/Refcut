@@ -79,7 +79,7 @@ app.whenReady().then(async () => {
 
     /* ① 처음 화면 */
     const tabs = await js(`[...document.querySelectorAll("#reflib .rl-tab")].map(b=>(b.querySelector(".no")?b.querySelector(".no").textContent+" ":"")+b.querySelector("span").textContent)`);
-    ok(JSON.stringify(tabs) === JSON.stringify(["1 전체 REF", "2 광고 구조 분석", "3 트리트", "톤", "그래픽", "트랜지션 클립", "원테이크 클립"]), "탭: " + tabs.join(" · "));
+    ok(JSON.stringify(tabs) === JSON.stringify(["1 REF 보관함", "2 광고 구조 분석", "3 트리트", "톤", "그래픽", "트랜지션 클립", "원테이크 클립"]), "탭: " + tabs.join(" · "));
     const g0 = await js(`[...document.querySelectorAll("#reflib .rl-guide .rl-gs")].map(x=>x.className.replace("rl-gs","").trim()+":"+x.querySelector("b").textContent)`);
     ok(g0.length === 3 && /^next:내 AI 연결/.test(g0[0]) && !/done|next/.test(g0[1] + g0[2]), "빈 작업실에 안내 세 걸음이 보이고 첫 걸음이 강조된다 — " + g0.join(" / "));
     ok(await js(`${Q('.rl-top [data-act="ai"]')}.textContent.trim()`) === "AI 연결", "머리 줄에 [AI 연결] 단추 (아직 연결 전)");
@@ -155,7 +155,7 @@ app.whenReady().then(async () => {
     ok(await js(`/구조 분석됨/.test(${Q(".rl-card")}.textContent)`), "모은 영상 카드에 [구조 분석됨] 표시");
     await js(`${Q(".rl-card")}.click(); 1`); await sleep(800);
     ok(await js(`document.querySelector("#reflib .rl-tab.on").dataset.sec==="ref" && !!${Q('.rl-dbar [data-act="reanalyze"]')} && !${Q('.rl-dbar [data-act="toad"]')} && !!${Q(".rl-det .rl-db")}`),
-      "전체 REF 에서 분석한 영상을 누르면, 탭을 옮기지 않아도 그 자리에서 구조 분석 내용이 열린다");
+      "REF 보관함 에서 분석한 영상을 누르면, 탭을 옮기지 않아도 그 자리에서 구조 분석 내용이 열린다");
     await js(`${Q(".rl-det [data-act=\"x\"]")}.click(); [...document.querySelectorAll("#reflib .rl-tab")].find(b=>b.dataset.sec==="ad").click(); 1`); await sleep(700);
     await js(`${Q(".rl-card")}.click(); 1`); await sleep(800);
     ok(await js(`document.querySelector("#reflib .rl-tab.on span").textContent==="광고 구조 분석" && !!${Q('.rl-dbar [data-act="reanalyze"]')}`), "광고 구조 분석 탭에서도 열리고 [다시 분석] 단추가 있다");
@@ -283,7 +283,7 @@ app.whenReady().then(async () => {
     const L2 = o2.o.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (x) { return {}; } });
     const ini = L2.find(m => m.id === 1), tl = L2.find(m => m.id === 2), rs = L2.find(m => m.id === 3);
     ok(ini && /레퍼런스타운/.test(ini.result.instructions) && /레퍼런스 구조분석/.test(ini.result.instructions), "Reftown 도구는 「레퍼런스타운 · 레퍼런스 구조분석」이라는 말에 쓰라고 알려 준다");
-    ok(tl && tl.result.tools.length === 14 && ["treat_edit", "video_fetch", "job_status", "ref_analyze", "video_shrink", "video_convert"].every(n => tl.result.tools.some(t => t.name === n)) && !tl.result.tools.some(t => t.name === "look_pick"), "동료용 도구는 영상 받기 · 작업실 · 구조 분석 · 트리트 · 용량 줄이기 · 변환 14가지 — " + (tl ? tl.result.tools.map(t => t.name).join(",") : (o2.e || "").slice(0, 300)));
+    ok(tl && tl.result.tools.length === 15 && ["treat_edit", "treat_open", "video_fetch", "job_status", "ref_analyze", "video_shrink", "video_convert"].every(n => tl.result.tools.some(t => t.name === n)) && !tl.result.tools.some(t => t.name === "look_pick"), "동료용 도구는 영상 받기 · 작업실 · 구조 분석 · 트리트 · 용량 줄이기 · 변환 15가지 — " + (tl ? tl.result.tools.map(t => t.name).join(",") : (o2.e || "").slice(0, 300)));
     ok(rs && JSON.stringify(rs.result).includes(JSON.stringify(지금).slice(1, -1)), "Reftown.exe 가 돌린 도구가 내 작업실의 분석을 찾아 준다" + (rs ? "" : " — " + (o2.e || o2.o).slice(0, 300)));
 
     /* ⑧ [빼기] 를 누르면 빠지고, 다시 열어도 저절로 들어가지 않는다 */

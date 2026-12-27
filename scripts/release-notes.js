@@ -50,12 +50,15 @@ if (!String(ver.notes || "").trim()) {
   process.exit(1);
 }
 
+/* 버전 이름 — 12/27 부터 날짜로 부른다: 26.1227.0 → 261227, 같은 날 두 번째(26.1227.1) → 261227-2.
+   태그와 설치 파일 이름은 업데이트가 앞뒤를 견줄 수 있게 점 셋짜리 번호 그대로 둔다 (app/index.html 의 verName 과 같은 셈) */
+const 이름 = (() => { const m = /^(\d{2})\.(\d{3,4})\.(\d+)$/.exec(pkg.version); return m ? m[1] + m[2].padStart(4, "0") + (+m[3] ? "-" + (+m[3] + 1) : "") : TAG; })();
 /* 제목은 안내문 첫 ★ 줄에서 따온다 (없으면 버전만) */
 function 제목() {
   const 별 = String(ver.notes).split("\n")
     .map((l) => l.trim())
     .find((l) => l.startsWith("★"));
-  return 별 ? TAG + " — " + 별.replace(/^★\s*/, "") : TAG;
+  return 별 ? 이름 + " — " + 별.replace(/^★\s*/, "") : 이름;
 }
 
 async function 부르기(url, opt) {

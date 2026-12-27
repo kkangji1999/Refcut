@@ -48,9 +48,9 @@ app.whenReady().then(async () => {
     await 돌기("빈");
     /* ①-2 탭 구성 · 영상 넣기 */
     const tabs = await js(`[...document.querySelectorAll("#reflib .rl-tab")].map(b=>b.querySelector("span").textContent.trim())`);
-    ok(JSON.stringify(tabs) === JSON.stringify(["전체 REF","광고 구조 분석","트리트","톤","그래픽","트랜지션 클립","원테이크 클립"]), "탭: " + tabs.join(" · "));
+    ok(JSON.stringify(tabs) === JSON.stringify(["REF 보관함","광고 구조 분석","트리트","톤","그래픽","트랜지션 클립","원테이크 클립"]), "탭: " + tabs.join(" · "));
     ok(await js(`REFLIB.go("ref",0), !!document.querySelector('#reflib .rl-main [data-act="add"]') && getComputedStyle(document.querySelector('#reflib .rl-top [data-act="add"]')).display!=="none"`), "[＋ 영상 넣기] 단추가 위 줄과 빈 화면에 있다");
-    ok(await js(`REFLIB.go("plan",0), getComputedStyle(document.querySelector('#reflib .rl-top [data-act="add"]')).display==="none" && (REFLIB.go("ad",1), getComputedStyle(document.querySelector('#reflib .rl-top [data-act="add"]')).display==="none") && (REFLIB.go("ref",0), true)`), "위 줄의 [＋ 영상 넣기] 는 「전체 REF」 탭에서만 보인다");
+    ok(await js(`REFLIB.go("plan",0), getComputedStyle(document.querySelector('#reflib .rl-top [data-act="add"]')).display==="none" && (REFLIB.go("ad",1), getComputedStyle(document.querySelector('#reflib .rl-top [data-act="add"]')).display==="none") && (REFLIB.go("ref",0), true)`), "위 줄의 [＋ 영상 넣기] 는 「REF 보관함」 탭에서만 보인다");
     const CLIP = path.join(OUT, "clip.mp4");
     if (!fs.existsSync(CLIP)) await require("./make-clip").make(CLIP, false);
     const n = await js(`REFLIB.addVideos([{path:${JSON.stringify(CLIP)}}])`); await sleep(600);
@@ -60,19 +60,38 @@ app.whenReady().then(async () => {
     const file = path.join(SAVE, "작업실", "작업실 데이터.json");
     ok(fs.existsSync(file) && JSON.parse(fs.readFileSync(file, "utf8")).ref.length === 1, "저장 폴더\\작업실 에 데이터 파일이 생겼다");
     ok(await js(`REFLIB.addVideos([{path:${JSON.stringify(CLIP)}}])`) === 0 && await js(`REFLIB.data.ref.length`) === 1, "같은 영상을 또 넣으면 건너뛴다");
-    /* 12/24 메인 화면의 [작업실로] — 보고 있는 추출 영상을 작업실에 담고, 다음 할 일을 고른다 */
+    /* 메인 화면의 [작업실로] — 12/27 부터 묻지 않고 「REF 보관함」에 바로 담는다 (이미 있으면 그대로) */
     { ok(await js(`(()=>{ const a=[...document.querySelectorAll("#vPane .lbActs .mini")].map(b=>b.id); return a.indexOf("roomVid")===a.indexOf("cmpVid")+1 && a.indexOf("prVid")===a.indexOf("roomVid")+1 })()`), "메인 화면 영상 단추 줄 — [비교] 와 [코덱] 사이에 [작업실로]");
-      await js(`REFLIB.close(); S.playSrc=${JSON.stringify(CLIP)}; document.getElementById("roomVid").click(); 1`); await sleep(1200);
-      const d = await js(`({on:document.getElementById("dlg").classList.contains("on"), t:document.getElementById("dlgTitle").textContent, k:[...document.querySelectorAll("#dlg .choiceBtn")].map(b=>b.dataset.k).join()})`);
-      ok(d.on && /작업실/.test(d.t) && d.k === "an,plan,room,stay" && await js(`REFLIB.data.ref.length`) === 1, "[작업실로] — 작업실에 담기고(이미 있으면 그대로) 「구조 분석 · 트리트에서 REF 로 · 작업실에서 보기 · 그대로」를 묻는다 " + JSON.stringify(d));
-      await js(`document.querySelector('#dlg .choiceBtn[data-k="plan"]').click(); 1`); await sleep(1500);
-      ok(await js(`document.getElementById("reflib").classList.contains("on") && !!document.querySelector("#reflib .rl-tab.on[data-sec=plan]")`), "「트리트에서 REF 로 쓰기」를 고르면 작업실의 트리트 탭이 열린다");
-      await js(`S.playSrc=null; REFLIB.go("ref",0); 1`); await sleep(400); }
+      const CLIP2 = path.join(OUT, "clip_소리.mp4"); if (!fs.existsSync(CLIP2)) fs.copyFileSync(CLIP, CLIP2);
+      await js(`REFLIB.close(); S.playSrc=${JSON.stringify(CLIP2)}; document.getElementById("roomVid").click(); 1`); await sleep(2500);
+      const d = await js(`({dlg:document.getElementById("dlg").classList.contains("on"), room:document.getElementById("reflib").classList.contains("on"), n:REFLIB.data.ref.length, toast:document.getElementById("toast").textContent, sec:(REFLIB.data.ref.find(r=>/clip_소리/.test(r.src))||{}).id||""})`);
+      ok(!d.dlg && !d.room && d.n === 2 && !!d.sec && /REF 보관함/.test(d.toast), "[작업실로] — 아무것도 묻지 않고 「REF 보관함」에 바로 담긴다 (화면은 그대로) " + JSON.stringify(d));
+      await js(`document.getElementById("roomVid").click(); 1`); await sleep(900);
+      ok(await js(`REFLIB.data.ref.length===2 && /이미/.test(document.getElementById("toast").textContent) && !document.getElementById("dlg").classList.contains("on")`), "같은 영상을 또 보내면 「이미 있다」고만 알린다");
+      /* 뒤 시험이 영상 한 편을 기준으로 하니, 방금 담은 것은 카드의 ✕ 로 다시 뺀다 */
+      await js(`(async()=>{ S.playSrc=null; await REFLIB.open(); REFLIB.go("ref",0); return 1 })()`); await sleep(700);
+      await js(`(()=>{ const i=REFLIB.list.findIndex(r=>/clip_소리/.test(r.src)); document.querySelectorAll("#reflib .rl-card")[i].querySelector(".rl-del").click(); return i })()`); await sleep(500);
+      await js(`document.querySelector('#dlg .choiceBtn[data-k="y"]').click(); 1`); await sleep(800);
+      ok(await js(`REFLIB.data.ref.length`) === 1 && fs.existsSync(CLIP2), "담은 영상을 다시 빼면 한 편으로 돌아온다"); }
     errs.length = 0;
     await js(`document.querySelector("#reflib .rl-card").click(); 1`); await sleep(1200);
     const d = await js(`(()=>{ const v=document.querySelector("#reflib .rl-det video"); return {v:!!v, rs:v?v.readyState:0, err:v&&v.error?v.error.code:0} })()`);
     ok(d.v && d.rs >= 1 && !d.err && !errs.length, `카드를 누르면 오른쪽에 영상이 열린다 (readyState ${d.rs})` + (errs[0] ? " 오류: " + errs[0].slice(0, 140) : ""));
     fs.writeFileSync(path.join(SHOT, "넣기_열림.png"), (await win.webContents.capturePage()).toPNG());
+    /* 보기 창 — 제목은 제 줄을 따로 쓰고(단추에 묻히지 않는다), 영상 귀퉁이를 끌어 크기를 바꾼다 (12/27) */
+    const hd = await js(`(()=>{ const R=document.getElementById("reflib"), n=R.querySelector(".rl-dtop .rl-dname").getBoundingClientRect(), a=R.querySelector(".rl-dacts").getBoundingClientRect(), d=R.querySelector(".rl-det").getBoundingClientRect(), g=R.querySelector(".rl-dv .rl-grip").getBoundingClientRect(), st=R.querySelector(".rl-stage");
+      return { nameW:n.width, detW:d.width, under:a.top>=n.bottom-1, btns:R.querySelectorAll(".rl-dacts .rl-btn").length, gx:g.left+8, gy:g.bottom-8, w:d.width, h:st.offsetHeight }; })()`);
+    ok(hd.under && hd.nameW > hd.detW - 160 && hd.btns >= 3, "보기 창의 제목은 한 줄을 통째로 쓰고, 단추는 그 아랫줄에 있다", hd);
+    const wc0 = win.webContents, mx = Math.round(hd.gx), my = Math.round(hd.gy);
+    wc0.sendInputEvent({ type: "mouseDown", x: mx, y: my, button: "left", clickCount: 1 }); await sleep(60);
+    wc0.sendInputEvent({ type: "mouseMove", x: mx - 60, y: my + 20, button: "left", modifiers: ["leftButtonDown"] }); await sleep(60);
+    wc0.sendInputEvent({ type: "mouseMove", x: mx - 120, y: my + 40, button: "left", modifiers: ["leftButtonDown"] }); await sleep(120);
+    wc0.sendInputEvent({ type: "mouseUp", x: mx - 120, y: my + 40, button: "left", clickCount: 1 }); await sleep(120);
+    const hd2 = await js(`(()=>{ const R=document.getElementById("reflib"); return { w:R.querySelector(".rl-det").getBoundingClientRect().width, h:R.querySelector(".rl-stage").offsetHeight, drag:R.classList.contains("gdrag"), v:!!R.querySelector(".rl-det video") }; })()`);
+    ok(hd2.w > hd.w + 60 && hd2.h > hd.h + 20 && !hd2.drag && hd2.v, "영상 귀퉁이를 끌면 영상이 커진다 (왼쪽 · 아래로 끈 만큼)", [hd, hd2]);
+    fs.writeFileSync(path.join(SHOT, "넣기_열림_크게.png"), (await win.webContents.capturePage()).toPNG());
+    const wh = await js(`(()=>{ const R=document.getElementById("reflib"), dv=R.querySelector(".rl-dv"), h0=R.querySelector(".rl-stage").offsetHeight; dv.dispatchEvent(new WheelEvent("wheel",{deltaY:-300,bubbles:true,cancelable:true})); return [h0, R.querySelector(".rl-stage").offsetHeight]; })()`);
+    ok(wh[0] === wh[1], "휠로는 크기가 바뀌지 않는다", wh);
     win.webContents.reload(); await sleep(2500);
     await js(`$("dlg").classList.remove("on"); $("guide").classList.remove("on"); 1`);
     await js(`REFLIB.open()`); await sleep(900);
@@ -85,7 +104,7 @@ app.whenReady().then(async () => {
     await js(`document.querySelector('#reflib [data-act="side"]').click(); 1`); await sleep(200);
     ok(sw0 > 0 && await js(`document.querySelector("#reflib .rl-side").offsetWidth`) === 0, "왼쪽 위 단추로 왼쪽 목록을 접는다");
     await js(`document.querySelector('#reflib [data-act="side"]').click(); 1`); await sleep(200);
-    ok(await js(`!document.querySelector("#reflib .rl-th video")`), "전체 REF 는 처음엔 카드가 그림으로만 있다");
+    ok(await js(`!document.querySelector("#reflib .rl-th video")`), "REF 보관함 는 처음엔 카드가 그림으로만 있다");
     await js(`document.querySelector('#reflib [data-act="allplay"]').click(); 1`); await sleep(1500);
     const ap = await js(`(()=>{ const v=document.querySelector("#reflib .rl-th video[data-all]"); return v?{p:!v.paused,t:v.currentTime,loop:v.loop}:null })()`);
     ok(ap && ap.p && ap.loop, "[모두 재생] — 보이는 카드가 전부 영상으로 되풀이 재생된다 " + JSON.stringify(ap));

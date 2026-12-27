@@ -1,21 +1,17 @@
-/* 처음 오신 분을 위한 안내(가이드)를 시험한다.
+/* 사용법(처음 오신 분을 위한 안내)을 시험한다 — app/guide.js
    =========================================================================
-   왜 필요한가 — 2026-09-23, 사용자 요청이 세 번 고쳐지며 여기까지 왔다:
-     "가이드가 떴으면 좋겠다"
-       → "네모와 색으로만 그리니 뭘 말하는지 모르겠다"
-       → "한꺼번에 보여주니 복잡하다. 글 따로 그림 따로라 힘들다.
-          차례대로 친절하게, 그리고 진짜 추출 기록이 들어가 있어야 한다"
-   그래서 지금은 —
-     · 무대에 이 프로그램의 실제 화면(왼쪽 기록 · 가운데 재생 · 오른쪽 컷)을 세우고
-     · 한 장면에 '한 곳' 만 크게 비추며 그 아래 한 문장만 말한다
-     · 장면은 저절로 흐르고, 마당은 [다음] 으로 넘긴다 (다섯 마당 + 비교 재생 한 마당)
-     · 예시 화면의 이름과 썸네일은 실제로 뽑아둔 기록을 그대로 쓴다
+   왜 필요한가 — 2026-12-27 에 사용법을 새로 지었다:
+     "사용법도 좀 정확하게, 자연스러운 모션그래픽으로 누가봐도 알수있도록.
+      간단한 단축키도 뭔가 직접 터치하고 눌러보면서 설명볼수있도록"
+   예전 안내는 9월 것이라 작업실 · 구조 분석 · 트리트가 없었고, 없어진 5초 이동을 말하고 있었다.
    여기서 채점하는 것 —
-     · 처음 켜면 저절로 뜨는가 · 여섯 마당인가 · 마당마다 장면이 셋 이상인가
-     · 장면마다 실제 화면 세 칸이 서고, 한 곳만 환한가 · 말하는 곳으로 다가가는가
-     · ★ 썸네일이 실제로 그려지는가 (style 안의 주소가 깨지면 새까맣게 뜬다)
-     · 예시에 진짜 기록이 들어가는가 · [다음] 은 늘 눌리는가
-     · 장면이 저절로 흐르는가 · [다시 보지 않기] · [📖 사용법] · Esc
+     · 처음 켜면 저절로 뜨는가 · 여섯 마당인가 · 마당마다 한 문장이 있는가
+     · 모든 장면이 넘어지지 않고, 없는 자리를 가리키지 않는가 (GUIDE2.dry)
+     · ★ 말이 맞는가 — "5초"는 없고, ← → 는 1초, 「REF 보관함」이라 부른다
+     · 시연 뒤 마스코트가 말을 건 장면이 진짜 글쇠에 반응하는가 — ← → 는 24장(1초), D · F 는 1장,
+       Space · I · O · ↑↓ · Tab · Enter/Esc · Ctrl+C · Shift+끌기, 눌러 본 것마다 ✓
+     · 글쇠가 뒤쪽 화면으로 새지 않는가 · Esc · [다시 보지 않기] · [📖 사용법]
+     · 장면이 저절로 흐르는가 · 창이 작아도 무대가 창 안에 드는가
    쓰는 법:  npm run test:guide
    ========================================================================= */
 const { app, BrowserWindow } = require("electron");
@@ -24,312 +20,201 @@ const ROOT = path.join(__dirname, "..");
 require("./_격리")(app, "guide");
 require(path.join(ROOT, "main.js"));
 
-const waitWindow = () => new Promise(res => {
-  const t = setInterval(() => { const w = BrowserWindow.getAllWindows()[0];
-    if (w && !w.webContents.isLoading()) { clearInterval(t); res(w); } }, 200);
-});
-const 잠깐 = ms => new Promise(r => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let fail = 0;
+const ok = (c, m, extra) => { console.log((c ? "  ✓ " : "  ✗ ") + m + (c || extra === undefined ? "" : "  → " + JSON.stringify(extra))); if (!c) fail++; };
 
 app.whenReady().then(async () => {
- try {
-  const win = await waitWindow();
-  win.setSize(1200, 900);
-  win.webContents.on("console-message", (_e, lvl, msg) => {
-    if (lvl >= 2 && !/Content-Security-Policy/.test(msg)) console.log("  [화면오류]", msg); });
+  try {
+    let win; for (;;) { win = BrowserWindow.getAllWindows()[0]; if (win && !win.webContents.isLoading()) break; await sleep(200); }
+    win.setContentSize(1280, 860);
+    const wc = win.webContents, js = (c) => wc.executeJavaScript(c, true);
+    const errs = []; wc.on("console-message", (_e, lvl, msg) => { if (lvl >= 2 && !/Content-Security-Policy/.test(msg)) errs.push(msg); });
+    const key = async (k, mod) => { wc.sendInputEvent({ type: "keyDown", keyCode: k, modifiers: mod || [] }); wc.sendInputEvent({ type: "keyUp", keyCode: k, modifiers: mod || [] }); await sleep(90); };
+    const on = () => js(`document.getElementById("guide").classList.contains("on")`);
 
-  await win.webContents.executeJavaScript(
-    `(()=>{ try{ localStorage.removeItem("cg_guide"); }catch(e){} closeDlg(null); return 1; })()`, true);
+    console.log("\n[1] 처음 켜면 저절로 뜬다");
+    await js(`localStorage.setItem("cg_outdir_asked","1"); localStorage.removeItem("cg_guide"); 1`);
+    wc.reload(); await sleep(1500); await js(`try{ closeDlg(null) }catch(e){}; $("dlg").classList.remove("on"); 1`); await sleep(2600);
+    ok(await on(), "사용법이 저절로 떴다");
+    const ch = await js(`GUIDE2.chapters`);
+    ok(ch.length === 5, "다섯 마당", ch.map((c) => c.tab));
+    ok(ch.map((c) => c.tab).join("|") === "영상 넣기|컷 쓰기|영상 보기|모으기 · 비교|작업실", "마당 이름", ch.map((c) => c.tab));
+    ok(ch.slice(0, 5).every((c) => c.steps.length >= 4), "움직이는 마당마다 장면이 넷 이상", ch.map((c) => c.steps.length));
+    const all = ch.flatMap((c) => c.steps), plain = all.map((s) => s.replace(/<[^>]+>/g, ""));
+    ok(plain.every((s) => s.length >= 20 && s.length <= 110), "장면마다 한두 문장(20~110자)", plain.filter((s) => s.length < 20 || s.length > 110));
+    ok(!/5\s*초/.test(plain.join(" ")) && /1초씩/.test(plain.join(" ")), "← → 를 1초라 말한다 (5초라는 말이 없다)");
+    ok(!/전체 ?REF/.test(plain.join(" ")) && /REF 보관함/.test(plain.join(" ")), "「REF 보관함」이라 부른다");
+    ok(/묻지 않고/.test(plain.join(" ")), "[작업실로] 는 묻지 않고 담긴다고 말한다");
+    const ui = await js(`({ tabs: document.querySelectorAll("#gTabs .g2-tab").length, onTab: document.querySelector("#gTabs .g2-tab.on").textContent, cap: document.getElementById("gCap").textContent.length,
+      dots: document.querySelectorAll("#gDots s").length, prev: getComputedStyle(document.getElementById("gPrev")).visibility, set: GUIDE2.set, app: !!document.querySelector("#guide .m-app") })`);
+    ok(ui.tabs === 5 && /영상 넣기/.test(ui.onTab), "마당 탭 다섯 개, 첫 마당이 켜져 있다", ui);
+    ok(ui.cap > 20 && ui.dots === ch[0].steps.length && ui.prev === "hidden", "아래에 한 문장 · 장면 칸 · 첫 장면에는 [이전]이 없다", ui);
+    ok(await js(`!!document.querySelector("#guide .m-hello .mascot svg") && !!document.querySelector("#guide .g2-top .mascot svg")`), "빈 화면과 제목 옆에 마스코트가 있다");
+    ok(ui.app && ui.set === "app0", "무대에 본 화면이 서 있다");
 
-  const r = await win.webContents.executeJavaScript(`(async()=>{
-    const 잠깐 = ms => new Promise(r=>setTimeout(r,ms));
-    const $$ = s => [...document.querySelectorAll(s)];
-    const out = {};
-    closeDlg(null);
-    if(!document.getElementById('guide').classList.contains('on')) openGuide();
-    await 잠깐(250);
-    out.열림 = document.getElementById('guide').classList.contains('on');
-    out.마당수 = GUIDE.length;
-    out.마당제목 = GUIDE.map(g=>g.t);
-    out.장면수 = GUIDE.map(g=>g.장면.length);
-    out.다음잠김 = document.getElementById('gNext').classList.contains('wait')
-                 || document.getElementById('gNext').disabled;
-    out.첫마당 = { 표: document.getElementById('gStepNo').textContent,
-                  제목: document.getElementById('gTitle').textContent,
-                  점: $$('#gDots s').length,
-                  이전: getComputedStyle(document.getElementById('gPrev')).visibility };
-    /* 예시 화면에 진짜 기록이 들어가는가 */
-    const 기록 = 가이드기록들();
-    out.기록 = { 쌓인것:(HIST||[]).length, 예시:기록.map(x=>x.이름),
-                실제이름: (HIST||[]).length ? 기록.every(x=>(HIST||[]).some(j=>j.name===x.이름)) : null };
-    /* 마당마다 · 장면마다 */
-    const 본것=[];
-    for(let i=0;i<GUIDE.length;i++){
-      clearTimeout(g타이머); gIdx=i; paintGuide();
-      const 마당=[];
-      for(let b=0;b<GUIDE[i].장면.length;b++){
-        clearTimeout(g타이머); g장면=b; 장면보이기(); clearTimeout(g타이머);
-        await 잠깐(700);          /* 카메라와 불빛이 자리를 잡을 때까지 */
-        const 썸=$$('#gStage .gThumb');
-        마당.push({
-          말: (document.getElementById('gCap').textContent||'').trim().length,
-          무대: document.getElementById('aSide') ? '보관함' : document.getElementById('cStage') ? '비교 재생' : '본 화면',
-          칸: $$('#gStage .gPart').length,
-          환한칸: $$('#gStage .gPart.on').length,
-          썸: 썸.length,
-          그려진썸: 썸.filter(el=>getComputedStyle(el).backgroundImage!=='none').length,
-          확대: (()=>{ const t=getComputedStyle(document.getElementById('gApp')).transform;
-                      const m=/matrix\\(([^,]+)/.exec(t); return m?Math.round(parseFloat(m[1])*100)/100:1; })(),
-          장면수: (+document.getElementById('gScrub').max + 1) / 100,
-          이장면: Math.floor(+document.getElementById('gScrub').value / 100) + 1,
-          /* ★ 짚을 이름표가 무대 안에 살아 있는가 —
-             진짜 화면에 같은 id 가 있으면 $() 가 그쪽을 집어 온 화면이 어두워진다 */
-          짚기: (()=>{ const q=GUIDE[i].장면[b].구역;
-            const ids = typeof q==='string' ? [q]
-                      : (Array.isArray(q) && typeof q[0]==='string' ? q : []);
-            const st=document.getElementById('gStage');
-            return ids.map(id=>{ const e=document.getElementById(id);
-              return { id, 무대안:!!(e && st && st.contains(e)),
-                       w:e?e.offsetWidth:0, h:e?e.offsetHeight:0 }; }); })(),
-          비추기: (()=>{ const sp=document.getElementById('gSpot');
-            return sp ? { 켜짐:+getComputedStyle(sp).opacity>.5,
-                          자리:[parseFloat(sp.style.left)||0, parseFloat(sp.style.top)||0,
-                                parseFloat(sp.style.width)||0] } : null; })(),
-        });
-      }
-      본것.push(마당);
-      if(i===GUIDE.length-1) out.마지막단추 = document.getElementById('gNext').textContent;
-    }
-    out.마당 = 본것;
-    /* ★ 말로만 하지 않고 그 자리에서 해 보이는가 (재생 머리·구간·하트) */
-    const 움직임재기 = async (마당,장면,재기) => {
-      clearTimeout(g타이머); gIdx=마당; paintGuide();
-      clearTimeout(g타이머); g장면=장면; 장면보이기(); clearTimeout(g타이머);
-      await 잠깐(250); const 처음=재기();
-      await 잠깐(2600); const 나중=재기();
-      clearTimeout(g타이머);
-      return { 처음, 나중 };
-    };
-    const 머리 = () => parseFloat((document.getElementById('gPlayhead')||{}).style.left||0);
-    const 띠   = () => parseFloat((document.getElementById('gBand')||{}).style.width||0);
-    const 하트수 = () => $$('#gStage .gHeart.on').length;
-    /* ★ D · F 는 '한 프레임' 이다 — 화면 그림이 통째로 바뀌면 한 컷씩 건너뛰어 보인다 */
-    const 한장 = () => ({ 머리:머리(),
-      번호:((document.getElementById('gFrameNo')||{}).textContent||'').trim(),
-      그림:(((document.getElementById('gScreen')||{}).style||{}).backgroundImage||'') });
-    out.해보임 = {
-      프레임넘기기: await 움직임재기(3,3,한장),      /* ④마당 D · F */
-      구간잡기:   await 움직임재기(3,6,띠),        /* ④마당 I · O */
-      하트담기:   await 움직임재기(4,0,하트수),     /* ⑤마당 ♡ */
-      /* 병합 · 분할 · 교체 · 초기화 장면은 12/21 에 기능과 함께 뺐다 */
-      붙여넣기:   await 움직임재기(2,9,()=>$$('#gStage .gSlot.on').length),  /* ③마당 주르륵 붙이기 */
-    };
-    /* ★ 내보내기 아이콘이 장면이 끝나도 계속 빛나던 오류를 잡아 둔다 */
-    clearTimeout(g타이머); gIdx=3; paintGuide();
-    clearTimeout(g타이머); g장면=7; 장면보이기(); clearTimeout(g타이머);
-    await 잠깐(1600); const 빛나는것 = $$('#gStage .gBtn.ico.key').length;
-    await 잠깐(3200);
-    out.내보내기불 = { 도중:빛나는것, 끝나고:$$('#gStage .gBtn.ico.key').length };
-    clearTimeout(g타이머); 동작멈춤();
-    /* ★ Shift — 재생 머리가 컷 눈금에 정말로 착 붙는가 */
-    clearTimeout(g타이머); gIdx=3; paintGuide();
-    clearTimeout(g타이머); g장면=1; 장면보이기(); clearTimeout(g타이머);
-    {
-      const 눈금=[46,102,158,214,262].map(x=>10+x-4);
-      const 붙은것=[];
-      for(let k=0;k<14;k++){
-        await 잠깐(400);
-        const h=parseFloat((document.getElementById('gPlayhead')||{}).style.left||0);
-        if(눈금.indexOf(h)>=0 && 붙은것.indexOf(h)<0) 붙은것.push(h);
-      }
-      out.자석={ 붙은자리:붙은것.length };
-    }
-    clearTimeout(g타이머); 동작멈춤();
-    /* ★ 보관함 2 · 4 · 8장 — 누르는 대로 칸이 진짜 바뀌는가 */
-    clearTimeout(g타이머); gIdx=4; paintGuide();
-    clearTimeout(g타이머); g장면=4; 장면보이기(); clearTimeout(g타이머);
-    {
-      const 잰것=[];
-      for(let k=0;k<16;k++){
-        await 잠깐(350);
-        const e=document.getElementById('aCard0');
-        if(e) 잰것.push(e.offsetWidth);
-      }
-      out.칸바뀜={ 가장작은:Math.min.apply(null,잰것), 가장큰:Math.max.apply(null,잰것),
-                  가짓수:new Set(잰것).size };
-    }
-    clearTimeout(g타이머); 동작멈춤();
-    /* ★ 아래 슬라이드바로 직접 옮겨 볼 수 있는가 */
-    clearTimeout(g타이머); gIdx=0; paintGuide(); await 잠깐(200);
-    const sc=document.getElementById('gScrub');
-    sc.value=200; sc.dispatchEvent(new Event('input',{bubbles:true}));
-    await 잠깐(300);
-    out.슬라이드 = { 옮긴장면:g장면, 멈췄나:!자동,
-                   단추:document.getElementById('gAuto').textContent.trim() };
-    document.getElementById('gAuto').click();
-    await 잠깐(200);
-    out.슬라이드.다시감 = !!자동;
-    /* 장면이 저절로 흐르는가 */
-    clearTimeout(g타이머); gIdx=0; paintGuide();
-    const 처음장면 = g장면;
-    await 잠깐((GUIDE[0].장면[0].ms||2800)+500);
-    out.흐름 = { 처음:처음장면, 다음:g장면 };
-    /* 닫고 · 다시 보고 · 그만 보기 */
-    gIdx = GUIDE.length-1; paintGuide();
-    document.getElementById('gNext').click();
-    await 잠깐(200);
-    out.닫힘 = !document.getElementById('guide').classList.contains('on');
-    out.그림멈춤 = document.querySelectorAll('#gStage .gPart').length;
-    out.적어둔것 = (()=>{ try{ return localStorage.getItem('cg_guide'); }catch(e){ return ''; } })();
-    document.getElementById('guideBtn').click();
-    await 잠깐(200);
-    out.다시열림 = document.getElementById('guide').classList.contains('on');
-    out.다시첫마당 = document.getElementById('gStepNo').textContent;
-    document.getElementById('gAgain').checked = true;
-    document.getElementById('gSkip').click();
-    await 잠깐(200);
-    out.끄기 = { 닫힘: !document.getElementById('guide').classList.contains('on'),
-                적어둔것: (()=>{ try{ return localStorage.getItem('cg_guide'); }catch(e){ return ''; } })() };
-    openGuide();
-    await 잠깐(150);
-    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
-    await 잠깐(200);
-    out.Esc닫힘 = !document.getElementById('guide').classList.contains('on');
-    return out;
-  })()`, true);
+    console.log("\n[2] 모든 장면이 넘어지지 않는다");
+    const d = await js(`GUIDE2.dry()`);
+    ok(d.errs.length === 0, "넘어지는 장면이 없다", d.errs);
+    ok(d.miss.length === 0, "없는 자리를 가리키는 장면이 없다", d.miss);
+    ok(d.steps.length === all.length, "장면 " + d.steps.length + "개를 모두 돌렸다");
+    ok(d.over.length === 0, "글자가 칸을 뚫고 나오는 곳이 없다", d.overAt);
+    const film = await js(`[GUIDE2.film(0)===GUIDE2.film(1), GUIDE2.film(10)===GUIDE2.film(10), GUIDE2.film(95).slice(0,60)===GUIDE2.film(96).slice(0,60), GUIDE2.TOTAL, GUIDE2.FPS]`);
+    ok(!film[0] && film[1] && !film[2] && film[3] === 576 && film[4] === 24, "예시 필름 — 한 장마다 그림이 다르고, 96장마다 컷이 바뀐다", film);
 
-  const 실패 = [];
-  const GUIDE_제목 = (r,i) => (r.마당제목 && r.마당제목[i]) || "";
-  console.log("\n=== 안내가 뜨는가 ===");
-  console.log("  열림           " + (r.열림 ? "떴다" : "안 떴다")
-              + " · 마당 " + r.마당수 + "개 · 장면 [" + r.장면수.join(" ") + "]"
-              + " · [다음] " + (r.다음잠김 ? "잠겨 있다" : "늘 눌린다"));
-  console.log("  첫 마당        " + r.첫마당.표 + " · " + r.첫마당.제목
-              + " · 점 " + r.첫마당.점 + "개 · [이전] " + r.첫마당.이전);
-  console.log("  예시 기록      쌓인 것 " + r.기록.쌓인것 + "개 · [" + r.기록.예시.join(" · ") + "]"
-              + (r.기록.실제이름 === null ? " (아직 없어 그린 그림)"
-                                         : r.기록.실제이름 ? " · 진짜 기록이다" : " · 가짜다"));
-  if (!r.열림) 실패.push("처음 켰는데 안내가 뜨지 않는다");
-  /* 다섯 마당 + 비교 재생 한 마당 (2026-10-11 사용자 요청으로 맨 뒤에 붙였다) */
-  if (r.마당수 !== 6) 실패.push(`마당이 ${r.마당수}개다 — 여섯으로 묶기로 했다`);
-  if (r.다음잠김) 실패.push("[다음] 이 잠겨 있다 — 늘 눌리게 하기로 했다");
-  if (r.첫마당.점 !== r.마당수) 실패.push("마당 점이 마당 수와 다르다");
-  if (r.첫마당.이전 !== "hidden") 실패.push("첫 마당인데 [이전] 이 보인다");
-  r.장면수.forEach((n,i)=>{ if(n < 3) 실패.push(`${i+1}마당의 장면이 ${n}개뿐이다 — 차례대로 짚어주기로 했다`); });
-  /* ★ 예시 화면에는 내가 뽑은 기록이 들어가야 한다 (빈 화면이면 더 헷갈린다) */
-  if (r.기록.실제이름 === false) 실패.push("예시 화면에 진짜 추출 기록이 들어가지 않았다");
+    console.log("\n[3] 넘기기 — 글쇠와 단추");
+    await js(`GUIDE2.close(); GUIDE2.open(); 1`); await sleep(300);
+    ok(await js(`document.querySelectorAll("#gBar #gDots s i").length === GUIDE2.chapters[0].steps.length && !!document.querySelector("#gBar #gAuto") && /^1 \\/ /.test(document.getElementById("gNo").textContent)`), "무대 아래에 재생 줄이 있다 (재생 · 멈춤 단추, 장면 칸, 몇 번째인지)");
+    await sleep(1500);
+    const w1 = await js(`parseFloat(document.querySelector("#gDots s.on i").style.width)`); await sleep(900);
+    const w2 = await js(`parseFloat(document.querySelector("#gDots s.on i").style.width)`);
+    ok(w1 > 0 && w2 > w1, "재생 줄이 차오른다 — 재생되고 있는 것이 보인다", [w1, w2]);
+    await key("Space"); await sleep(700); const h1 = await js(`[GUIDE2.auto, parseFloat(document.querySelector("#gDots s.on i").style.width), document.getElementById("gAuto").classList.contains("held")]`); await sleep(900);
+    const h2 = await js(`parseFloat(document.querySelector("#gDots s.on i").style.width)`);
+    ok(h1[0] === false && h1[2] && Math.abs(h2 - h1[1]) < 0.01, "Space 로 멈추면 재생 줄도 그 자리에 멎는다", [h1, h2]);
+    await key("Space"); await sleep(700);
+    ok((await js(`GUIDE2.auto`)) === true && (await js(`parseFloat(document.querySelector("#gDots s.on i").style.width)`)) > h2, "다시 누르면 이어서 흐른다");
+    await key("Right"); ok((await js(`GUIDE2.at`)).join() === "0,1", "→ 로 다음 장면");
+    await key("Left"); ok((await js(`GUIDE2.at`)).join() === "0,0", "← 로 앞 장면");
+    await js(`document.getElementById("gNext").click(); 1`); await sleep(100); ok((await js(`GUIDE2.at`)).join() === "0,1", "[다음] 단추");
+    await js(`document.querySelectorAll("#gTabs .g2-tab")[2].click(); 1`); await sleep(300);
+    const t3 = await js(`({ at: GUIDE2.at, set: GUIDE2.set, cuts: document.querySelectorAll("#guide .m-cut").length, marks: document.querySelectorAll("#guide #g-player .m-mk").length, k: [...document.querySelectorAll("#guide #g-kfull kbd, #guide #g-kinfo kbd")].map(x=>x.textContent) })`);
+    ok(t3.at.join() === "2,0" && t3.set === "app", "마당 탭을 누르면 그 마당으로", t3);
+    ok(t3.cuts === 6 && t3.marks === 5, "컷 여섯 장과 컷 눈금 다섯 개가 서 있다", t3);
+    ok(t3.k.join() === "Enter,Tab", "눈금 옆에 Enter · Tab 단추가 그려져 있다", t3.k);
+    await js(`document.querySelectorAll("#gDots s")[4].click(); 1`); await sleep(400);
+    const jump = await js(`({ at: GUIDE2.at, f: GUIDE2.player.f })`);
+    ok(jump.at.join() === "2,4", "장면 점을 누르면 그 장면으로", jump);
+    ok((await js(`GUIDE2.auto`)) === true, "건너뛰면 늘 재생으로 돌아온다");
+    /* 모으기 · 비교 — 시각에 소수점이 붙지 않는다 */
+    await js(`GUIDE2.go(3,2); 1`); await sleep(2600);
+    const ct = await js(`document.getElementById("c-time").textContent`); ok(/^\d+초 \d{2}장$/.test(ct), "비교 재생의 시각이 「N초 NN장」 꼴이다 (소수점 없음) — " + ct);
 
-  console.log("\n=== 장면마다 한 곳씩 크게 ===");
-  r.마당.forEach((마당,i)=>{
-    console.log("  " + (i+1) + "마당 " + GUIDE_제목(r,i));
-    마당.forEach((s,b)=>console.log("     " + (b+1) + ") " + s.무대 + " · 글 " + s.말 + "자 · 칸 " + s.칸
-      + "(환한 칸 " + s.환한칸 + ") · 썸네일 " + s.그려진썸 + "/" + s.썸
-      + " · 확대 " + s.확대 + "배 · " + s.이장면 + "/" + s.장면수
-      + (s.비추기 && s.비추기.켜짐 ? " · 비춤 [" + s.비추기.자리.join(",") + "]" : " · 전체")));
-    마당.forEach((s,b)=>{
-      const 이름 = (i+1) + "마당 " + (b+1) + "장면";
-      if (s.말 < 12) 실패.push(이름 + "에 설명이 없다");
-      /* 본 화면은 세 칸, 보관함은 폴더 칸 + 본문 두 칸, 비교 재생은 화면 + 타임라인 두 칸이다 */
-      const 바란칸 = s.무대 === '본 화면' ? 3 : 2;
-      if (s.칸 !== 바란칸) 실패.push(이름 + " " + s.무대 + " 무대에 칸이 " + s.칸 + "개다");
-      /* ★ 동그라미 대신 '볼 곳만 환하게' 로 바꿨다 */
-      if (!s.비추기) 실패.push(이름 + "에 비추는 자리(스포트라이트)가 없다");
-      /* ★ 이름표로 짚는 장면은 그 이름표가 무대 안에 실제로 있어야 한다 */
-      (s.짚기 || []).forEach(p => {
-        if (!p.무대안) 실패.push(이름 + " 가 짚는 [" + p.id + "] 이 안내 무대에 없다"
-                                + " — 진짜 화면에 같은 이름이 있는지 보라");
-        else if (!p.w || !p.h) 실패.push(이름 + " 가 짚는 [" + p.id + "] 의 크기가 0 이다");
-      });
-      if (s.짚기 && s.짚기.length && s.비추기 && !(s.비추기.자리[2] > 0))
-        실패.push(이름 + " 의 비추는 자리가 0 이다 — 화면이 통째로 어두워진다");
-      /* ★ 주소가 깨지면 새까만 네모만 남는다 (두 번 그랬다) */
-      /* 비교 재생 무대는 컷 썸네일이 아니라 영상 두 칸을 그린다 */
-      if (s.무대 !== '비교 재생' && !(s.썸 >= 8)) 실패.push(이름 + "에 썸네일이 " + s.썸 + "장뿐이다");
-      if (s.그려진썸 !== s.썸) 실패.push(이름 + " 썸네일 " + (s.썸 - s.그려진썸) + "장이 그려지지 않았다");
-      if (s.장면수 !== r.장면수[i]) 실패.push(이름 + " 슬라이드바 칸 수가 장면 수와 다르다");
-      if (s.이장면 !== b+1) 실패.push(이름 + " 슬라이드바가 지금 장면을 가리키지 않는다");
-    });
-    const 확대들 = 마당.map(s=>s.확대);
-    if (new Set(확대들).size < 2) 실패.push((i+1) + "마당의 장면들이 모두 같은 자리다 — 말하는 곳으로 다가가야 한다");
-    const 비춘것 = 마당.filter(s=>s.비추기 && s.비추기.켜짐);
-    if (비춘것.length < 2) 실패.push((i+1) + "마당에서 한 곳만 환하게 비추는 장면이 모자라다");
-    if (new Set(비춘것.map(s=>s.비추기.자리.join(","))).size < 2)
-      실패.push((i+1) + "마당의 비추는 자리가 늘 같다");
-  });
-  if (!/다 봤습니다/.test(r.마지막단추)) 실패.push("마지막 마당인데 단추가 [다음] 그대로다");
-  /* ★ 즐겨찾기는 즐겨찾기 화면에서 설명해야 한다 */
-  const 보관함장면 = (r.마당[4]||[]).filter(s=>s.무대==='보관함').length;
-  console.log("  ⑤마당에서 보관함 화면으로 보여준 장면 " + 보관함장면 + "개");
-  if (보관함장면 < 3) 실패.push("즐겨찾기를 보관함 화면에서 보여주는 장면이 " + 보관함장면 + "개뿐이다");
+    /* 재생 줄을 누른 채 긁는다 — 무대가 그 자리의 모습을 바로 보여 주고, 떼면 거기서부터 흐른다 */
+    await js(`GUIDE2.go(2,0); 1`); await sleep(500);
+    const seg = (j) => js(`(()=>{ const r=document.querySelectorAll("#gDots s")[${j}].getBoundingClientRect(); return {x:r.left,w:r.width-17,y:r.top+r.height/2}; })()`);
+    const s0 = await seg(0), sy = Math.round(s0.y), sx = (g, p) => Math.round(g.x + g.w * p);
+    const st8 = () => js(`({ at: GUIDE2.at.join(), f: GUIDE2.player ? GUIDE2.player.x : -1, held: GUIDE2.held, fill: parseFloat(document.querySelector("#gDots s.on i").style.width), knob: parseFloat(document.getElementById("gKnob").style.left), want: GUIDE2.want })`);
+    wc.sendInputEvent({ type: "mouseDown", x: sx(s0, 0.3), y: sy, button: "left", clickCount: 1 }); await sleep(150); const q1 = await st8();
+    wc.sendInputEvent({ type: "mouseMove", x: sx(s0, 0.4), y: sy, button: "left", modifiers: ["leftButtonDown"] }); await sleep(150); const q2 = await st8();
+    wc.sendInputEvent({ type: "mouseMove", x: sx(s0, 0.5), y: sy, button: "left", modifiers: ["leftButtonDown"] }); await sleep(150); const q3 = await st8(); await sleep(500); const q3b = await st8();
+    ok(q1.held && q2.held && q1.at === "2,0" && q1.f > 20 && q2.f > q1.f + 3 && q3.f > q2.f + 3, "재생 줄을 긁으면 무대의 영상이 그 자리로 바로 따라온다", [q1.f, q2.f, q3.f]);
+    ok(Math.abs(q2.fill - 40) < 3 && Math.abs(q3.fill - 50) < 3 && q3.knob > q2.knob && q2.knob > q1.knob, "손잡이와 채움이 손을 그대로 따라온다", [q1, q2, q3]);
+    ok(q3b.f === q3.f && q3b.held, "누르고 있는 동안은 그 자리에 멈춰 있다", [q3.f, q3b.f]);
+    wc.sendInputEvent({ type: "mouseMove", x: sx(s0, 0.3), y: sy, button: "left", modifiers: ["leftButtonDown"] }); await sleep(150); const q4 = await st8();
+    ok(Math.abs(q4.f - q1.f) < 1.5, "뒤로 긁으면 되돌아간다", [q1.f, q4.f]);
+    const s2 = await seg(2); wc.sendInputEvent({ type: "mouseMove", x: sx(s2, 0.5), y: sy, button: "left", modifiers: ["leftButtonDown"] }); await sleep(200); const q5 = await st8();
+    ok(q5.at === "2,2" && q5.held && Math.abs(q5.fill - 50) < 3, "다른 칸으로 넘어가면 그 장면으로 바뀐다", q5);
+    wc.sendInputEvent({ type: "mouseUp", x: sx(s2, 0.5), y: sy, button: "left", clickCount: 1 }); await sleep(900); const q6 = await st8();
+    ok(!q6.held && q6.at === "2,2" && q6.fill > q5.fill && (await js(`!document.getElementById("guide").classList.contains("scrub") && !document.getElementById("gStage").classList.contains("fast")`)), "손을 떼면 그 자리에서부터 이어 흐른다", [q5.fill, q6.fill]);
+    const s1 = await seg(1); wc.sendInputEvent({ type: "mouseDown", x: sx(s1, 1), y: sy, button: "left", clickCount: 1 }); await sleep(100); wc.sendInputEvent({ type: "mouseUp", x: sx(s1, 1), y: sy, button: "left", clickCount: 1 }); await sleep(2500);
+    const q7 = await st8(); ok(q7.at === "2,1" && q7.want && q7.want.join() === "→,←", "칸의 끝을 누르면 시연이 끝난 자리 — 곧 내 차례가 온다", q7);
 
-  console.log("\n=== 말한 것을 그 자리에서 해 보이는가 ===");
-  const mv = r.해보임;
-  const 한 = mv.프레임넘기기;
-  console.log("  D · F 한 프레임씩  " + 한.처음.번호 + " → " + 한.나중.번호
-              + " · 재생 머리 " + 한.처음.머리 + " → " + 한.나중.머리
-              + " · 화면 그림 " + (한.처음.그림 === 한.나중.그림 ? "그대로(같은 컷)" : "통째로 바뀐다"));
-  console.log("  I · O 구간 잡기    구간 띠 " + mv.구간잡기.처음 + " → " + mv.구간잡기.나중);
-  console.log("  ♡ 담기            찬 하트 " + mv.하트담기.처음 + "개 → " + mv.하트담기.나중 + "개");
-  console.log("  주르륵 붙여넣기    붙은 컷 " + mv.붙여넣기.처음 + "장 → " + mv.붙여넣기.나중 + "장");
-  console.log("  내보내기 아이콘    도중 " + r.내보내기불.도중 + "개 켜짐 → 끝나고 "
-              + r.내보내기불.끝나고 + "개");
-  if (한.나중.머리 <= 한.처음.머리)
-    실패.push("D · F 를 말하면서 프레임이 넘어가는 모습을 보여주지 않는다");
-  if (한.처음.번호 === 한.나중.번호)
-    실패.push("D · F 를 말하는데 프레임 번호가 그대로다");
-  /* ★ 한 프레임인데 그림이 통째로 바뀌면 '한 컷씩' 건너뛰는 것처럼 보인다 */
-  if (한.처음.그림 !== 한.나중.그림)
-    실패.push("D · F 인데 화면 그림이 통째로 바뀐다 — 한 컷씩 넘어가는 것처럼 보인다");
-  if (!(mv.붙여넣기.나중 >= 3 && mv.붙여넣기.나중 > mv.붙여넣기.처음))
-    실패.push("복사한 컷을 다른 창에 주르륵 붙이는 모습을 보여주지 않는다");
-  if (!r.내보내기불.도중)
-    실패.push("구간 내보내기를 말하면서 아이콘이 켜지는 모습을 보여주지 않는다");
-  if (r.내보내기불.끝나고)
-    실패.push("장면이 끝났는데 내보내기 아이콘이 " + r.내보내기불.끝나고 + "개 계속 빛난다");
-  if (!(mv.구간잡기.나중 > mv.구간잡기.처음))
-    실패.push("I · O 를 말하면서 구간이 잡히는 모습을 보여주지 않는다");
-  if (!(mv.하트담기.나중 > mv.하트담기.처음))
-    실패.push("♡ 를 말하면서 담기는 모습을 보여주지 않는다");
+    console.log("\n[4] 직접 해 보기 — 시연이 끝나면 마스코트가 말을 걸고, 해내야 다음 장면으로 간다");
+    const f = () => js(`GUIDE2.player.f`), done = () => js(`GUIDE2.done`), at = async () => (await js(`GUIDE2.at`)).join();
+    const want = async (ms) => { for (let t = 0; t < (ms || 30000); t += 150) { const w = await js(`GUIDE2.want`); if (w) return w; await sleep(150); } return null; };
+    const until = async (a, ms) => { for (let t = 0; t < (ms || 20000); t += 150) { if ((await at()) === a) return true; await sleep(150); } return false; };
+    ok(await js(`document.querySelectorAll("#gTabs .g2-tab").length === 5 && !/직접/.test(document.getElementById("gTabs").textContent)`), "따로 있던 「직접 해보기」 마당은 없다 (다섯 마당)");
+    await js(`GUIDE2.go(2,0); 1`); await sleep(700);
+    const d0 = await js(`({ tr: GUIDE2.try === null, cls: document.getElementById("guide").classList.contains("try"), hastry: document.querySelectorAll("#gDots s.hastry u").length, n: document.querySelectorAll("#gDots s").length })`);
+    ok(d0.tr && !d0.cls, "시연이 흐르는 동안에는 무대가 내 글쇠에 반응하지 않는다", d0);
+    ok((await js(`getComputedStyle(document.getElementById("gTry")).visibility`)) === "hidden", "시연 동안에는 아래 글쇠 줄이 보이지 않는다");
+    ok(d0.hastry === 8 && d0.n === 9, "재생 줄 — 직접 해 보는 장면 칸에는 손 자리가 달려 있다 (9칸 가운데 8칸)", d0);
+    const w0 = await want();
+    const a0 = await js(`({ cap: document.getElementById("gCap").className, mc: !!document.querySelector("#gCap .mascot"), txt: document.getElementById("gCap").textContent, wait: document.querySelector("#gDots s.on").classList.contains("wait"), next: document.getElementById("gNext").textContent, cls: document.getElementById("guide").classList.contains("try"), now: document.getElementById("q-space").classList.contains("now"), at: GUIDE2.at })`);
+    ok(w0 && w0.join() === "Space,Space" && a0.at.join() === "2,0", "시연이 끝나면 그 장면에서 멈춰 내 차례를 기다린다", [w0, a0.at]);
+    ok(/ask/.test(a0.cap) && a0.mc && /직접 해 보세요/.test(a0.txt) && /Space/.test(a0.txt), "마스코트가 말풍선으로 말을 건다 — " + a0.txt.slice(0, 40));
+    ok((await js(`getComputedStyle(document.getElementById("gTry")).visibility`)) === "visible", "내 차례가 되면 글쇠 줄이 나타난다");
+    ok(a0.wait && a0.cls && a0.now && a0.next === "건너뛰기", "재생 줄의 손 자리가 깜박이고, 무대에 내 차례 표시가 켜진다", a0);
+    await sleep(1200); ok((await at()) === "2,0", "해내기 전에는 넘어가지 않는다");
+    await key("Space"); await sleep(400);
+    /* 재생하는 동안 머리는 장과 장 사이도 지나간다 — 뚝뚝 끊기지 않는다 */
+    const xs = await js(`new Promise(r=>{ const a=[]; const t=()=>{ a.push(GUIDE2.player.x); a.length<12 ? requestAnimationFrame(t) : r(a) }; t(); })`);
+    ok(new Set(xs.map((x) => x.toFixed(3))).size >= 10 && xs.some((x) => Math.abs(x - Math.round(x)) > 0.05), "재생 중 머리가 화면 한 장마다 조금씩 움직인다 (24장 단위로 끊기지 않는다)", xs.slice(0, 6));
+    ok(!(await done()).includes("space"), "한 번만 눌러서는 아직 ✓ 가 아니다");
+    const p1 = await f(); await key("Space"); await sleep(150); const p2 = await f(); await sleep(250);
+    const g0 = await js(`({ cap: document.getElementById("gCap").className, txt: document.getElementById("gCap").textContent, ok: document.getElementById("q-space").classList.contains("ok"), okd: document.querySelector("#gDots s.on").classList.contains("okd"), n: document.getElementById("gTryN").textContent })`);
+    ok(p1 > 24 && (await f()) === p2, "Space 로 재생하고 다시 누르면 멈춘다", [p1, p2]);
+    ok(/good/.test(g0.cap) && /좋아요/.test(g0.txt) && g0.ok && g0.okd && /^1 \//.test(g0.n), "해내면 마스코트가 칭찬하고 ✓ 가 붙는다", g0);
+    ok(await until("2,1", 6000), "그리고 저절로 다음 장면으로 간다");
+    /* ← → */
+    ok((await want()).join() === "→,←", "다음 장면도 시연 뒤에 ← → 를 해 보라고 한다");
+    const f0 = await f(); await key("Right"); const f1 = await f(); ok(f1 - f0 === 24, "→ 는 1초(24장) 뒤로", [f0, f1]);
+    ok((await js(`document.querySelector("#gCap kbd.ok").textContent`)) === "→", "누른 글쇠는 말풍선에서 초록으로 바뀐다");
+    await key("Left"); ok((await f()) === f0 && (await done()).includes("arrow"), "← 는 1초 앞으로 — 둘 다 해야 ✓");
+    await sleep(250); const hx = await js(`(()=>{ const h=document.querySelector('#guide #g-player [data-p="head"]'); return [parseFloat(h.style.left), (GUIDE2.player.f/575)*100] })()`);
+    ok(Math.abs(hx[0] - hx[1]) < 0.01, "재생바 머리가 그 장의 자리에 정확히 선다", hx);
+    ok(await until("2,2", 6000), "다음 장면(D · F)으로");
+    ok((await want()).join() === "F,D", "D · F 를 해 보라고 한다");
+    const e0 = await f(); await key("F"); ok((await f()) === e0 + 1, "F 는 한 프레임 뒤로"); await key("D"); ok((await f()) === e0 && (await done()).includes("df"), "D 는 한 프레임 앞으로");
+    ok(await until("2,3", 6000), "다음 장면(Shift + 끌기)으로");
+    ok((await want(40000)).join() === "snap", "Shift 를 누른 채 재생바를 끌어 보라고 한다");
+    const tr = await js(`(()=>{ const r=document.querySelector('#guide #g-player [data-p="track"]').getBoundingClientRect(); return {x:r.left,y:r.top+r.height/2,w:r.width}; })()`);
+    const px = (fr) => Math.round(tr.x + (fr / 575) * tr.w), fpx = 575 / tr.w;
+    wc.sendInputEvent({ type: "mouseDown", x: px(150), y: Math.round(tr.y), button: "left", clickCount: 1 }); await sleep(80);
+    const m0 = await f();
+    wc.sendInputEvent({ type: "mouseMove", x: px(155), y: Math.round(tr.y), button: "left", modifiers: ["leftButtonDown"] }); await sleep(120);
+    wc.sendInputEvent({ type: "mouseMove", x: px(160), y: Math.round(tr.y), button: "left", modifiers: ["leftButtonDown"] }); await sleep(250);
+    const m1 = await f();
+    wc.sendInputEvent({ type: "mouseMove", x: px(180), y: Math.round(tr.y), button: "left", modifiers: ["shift", "leftButtonDown"] }); await sleep(250);
+    const snap = await f();
+    wc.sendInputEvent({ type: "mouseUp", x: px(180), y: Math.round(tr.y), button: "left", clickCount: 1 }); await sleep(60);
+    ok(Math.abs(m0 - 150) <= fpx + 2 && Math.abs(m1 - 160) <= fpx + 2, "재생바를 누르고 끌면 머리가 손을 그대로 따라온다", [m0, m1]);
+    ok(snap === 192 && (await done()).includes("shift"), "Shift + 끌기 — 180장 근처에서 192장(3번째 컷의 시작)에 붙는다", snap);
+    ok(await until("2,4", 6000), "다음 장면(I · O)으로");
+    ok((await want()).join() === "I,O", "I · O 를 해 보라고 한다");
+    await key("I"); const i0 = await f(); await key("Right"); await key("Right"); await key("O");
+    const io = await js(`({ a: GUIDE2.player.inF, o: GUIDE2.player.outF, t: document.querySelector("#guide #g-io u").textContent })`);
+    ok(io.a === i0 && io.o === i0 + 48 && /→/.test(io.t) && (await done()).includes("io"), "I · O 로 구간이 잡힌다", io);
+    ok(await until("2,6", 30000), "해 볼 것이 없는 장면(내보내기)은 저절로 지나간다");
+    ok((await want()).join() === "↑,↓", "↑ ↓ 를 해 보라고 한다");
+    await key("Down"); await key("Down"); await key("Up"); ok((await js(`GUIDE2.try.vol`)) === 95 && (await done()).includes("vol"), "↑ ↓ 로 소리가 5%씩");
+    ok(await until("2,7", 6000), "다음 장면(Tab · Enter)으로");
+    ok((await want()).join() === "Tab,Enter,Esc", "Tab · Enter · Esc 를 해 보라고 한다");
+    await key("Tab"); ok(await js(`document.getElementById("g-info").classList.contains("on")`), "Tab 으로 영상 정보가 뜬다");
+    await key("Enter"); ok(await js(`GUIDE2.try.full && document.getElementById("g-player").classList.contains("full")`), "Enter 로 전체화면");
+    ok(!(await done()).includes("enter"), "Esc 로 나오기 전에는 아직 ✓ 가 아니다");
+    await key("Escape"); ok((await on()) && !(await js(`document.getElementById("g-player").classList.contains("full")`)) && (await done()).includes("enter") && (await done()).includes("tab"), "Esc 는 전체화면에서 나온다 (사용법은 그대로)");
+    ok(await until("2,8", 6000), "마지막 장면(복사)으로");
+    ok((await want()).join() === "Ctrl+C", "Ctrl+C 를 해 보라고 한다");
+    await key("C", ["control"]); ok((await done()).includes("copy"), "Ctrl+C 로 복사");
+    await sleep(2200); ok((await at()) === "3,0", "해내면 다음 마당으로 넘어간다", await at());
+    /* 컷 누르기 · 무대 안 단추 */
+    await js(`GUIDE2.go(1,0); 1`); ok((await want()).join() === "cut", "컷 쓰기 — 컷을 직접 눌러 보라고 한다");
+    await js(`document.getElementById("g-c3").click(); 1`); ok((await f()) === 3 * 96 + 38 && await js(`document.getElementById("g-c3").classList.contains("now")`) && (await done()).includes("cut"), "컷을 누르면 영상이 그 장면으로 간다");
+    const cnt = await js(`document.getElementById("gTryN").textContent + "|" + document.querySelectorAll("#gTry .g2-q.ok").length + "|" + document.getElementById("gTry").classList.contains("all")`);
+    ok(cnt === "10 / 10|10|true", "열 가지를 다 해 보면 아래 줄이 모두 ✓", cnt);
+    /* 건너뛰기 · 다시 보기 · 아래 줄 */
+    await js(`GUIDE2.go(2,2); 1`); await want(); await js(`document.getElementById("g-pf").click(); 1`); const b0 = await f(); await js(`document.getElementById("g-pf").click(); 1`);
+    ok((await f()) === b0 + 1, "내 차례에는 무대 안의 [▌▶] 단추도 눌린다");
+    await js(`document.getElementById("gAuto").click(); 1`); await sleep(300);
+    ok((await at()) === "2,2" && (await js(`GUIDE2.want`)) === null, "[↺] 를 누르면 시연을 처음부터 다시 본다");
+    await want(); await js(`document.getElementById("gNext").click(); 1`); await sleep(300);
+    ok((await at()) === "2,3" && (await js(`GUIDE2.want`)) === null, "[건너뛰기] 를 누르면 해 보지 않고 넘어간다");
+    await js(`document.getElementById("q-io").click(); 1`); await sleep(300); ok((await at()) === "2,4", "아래 줄의 글쇠를 누르면 그것을 가르치는 장면으로 간다");
+    const leak = await js(`({ t: (typeof pv!=="undefined" && pv ? pv.currentTime : 0), full: !!document.fullscreenElement })`);
+    ok(!leak.t && !leak.full, "글쇠가 뒤쪽 본 화면으로 새지 않았다", leak);
 
-  console.log("  Shift 자석        눈금에 붙은 자리 " + r.자석.붙은자리 + "곳");
-  console.log("  보관함 2 · 4 · 8장  칸 너비 " + r.칸바뀜.가장작은 + " ~ " + r.칸바뀜.가장큰
-              + "px (" + r.칸바뀜.가짓수 + "가지)");
-  if (!(r.자석.붙은자리 >= 3))
-    실패.push("Shift 를 말하면서 재생 머리가 눈금에 붙는 모습을 보여주지 않는다");
-  if (!(r.칸바뀜.가장큰 - r.칸바뀜.가장작은 > 100))
-    실패.push("2 · 4 · 8장을 말하는데 칸 크기가 그대로다");
+    console.log("\n[5] 닫기 · 다시 보지 않기 · 다시 열기");
+    await key("Escape"); ok(!(await on()), "Esc 로 닫힌다");
+    const ver = await js(`[localStorage.getItem("cg_guide"), APP_VERSION]`); ok(ver[0] === ver[1], "본 버전이 적힌다 (다음 버전에서 한 번 더 뜬다)", ver);
+    ok(await js(`GUIDE2.try === null && document.querySelector("#guide .g2-cam").innerHTML === ""`), "닫으면 무대도 비운다");
+    await js(`document.getElementById("guideBtn").click(); 1`); await sleep(300);
+    ok((await on()) && (await js(`GUIDE2.at`)).join() === "0,0", "[📖 사용법] 으로 처음부터 다시 연다");
+    await js(`document.getElementById("gAgain").checked = true; document.getElementById("gSkip").click(); 1`); await sleep(100);
+    ok((await js(`localStorage.getItem("cg_guide")`)) === "off" && !(await on()), "[다시 보지 않기] 를 켜고 닫으면 off 로 적힌다");
+    wc.reload(); await sleep(4200); ok(!(await on()), "다시 켜도 저절로 뜨지 않는다");
+    await js(`$("dlg").classList.remove("on"); 1`);
 
-  console.log("\n=== 슬라이드바로 직접 옮겨 보기 ===");
-  const sb = r.슬라이드;
-  console.log("  3번째로 끌었더니 " + (sb.옮긴장면+1) + "번 장면 · 저절로 넘기기 "
-              + (sb.멈췄나 ? "멈췄다" : "계속 돈다") + " (단추 " + sb.단추 + ")"
-              + " · 다시 누르니 " + (sb.다시감 ? "돈다" : "안 돈다"));
-  if (sb.옮긴장면 !== 2) 실패.push("슬라이드바를 옮겨도 그 장면으로 가지 않는다");
-  if (!sb.멈췄나) 실패.push("슬라이드바를 잡았는데 저절로 넘어가는 것이 멈추지 않는다");
-  if (!sb.다시감) 실패.push("[▶] 를 눌러도 다시 돌지 않는다");
-
-  console.log("\n=== 장면이 저절로 흐르는가 ===");
-  console.log("  " + r.흐름.처음 + "번 장면 → 기다렸더니 " + r.흐름.다음 + "번 장면");
-  if (r.흐름.처음 === r.흐름.다음) 실패.push("기다려도 다음 장면으로 넘어가지 않는다");
-
-  console.log("\n=== 닫고 · 다시 보고 · 그만 보기 ===");
-  console.log("  마지막에서     " + (r.닫힘 ? "닫혔다" : "안 닫혔다")
-              + " · 무대 " + (r.그림멈춤 ? "아직 돈다" : "비웠다")
-              + " · 적어둔 것 " + (r.적어둔것 || "없음"));
-  console.log("  [📖 사용법]    " + (r.다시열림 ? "다시 열린다" : "안 열린다") + " · " + r.다시첫마당);
-  console.log("  다시 보지 않기 " + (r.끄기.닫힘 ? "닫혔다" : "안 닫혔다")
-              + " · 적어둔 것 " + (r.끄기.적어둔것 || "없음"));
-  console.log("  Esc            " + (r.Esc닫힘 ? "닫힌다" : "안 닫힌다"));
-  if (!r.닫힘) 실패.push("마지막에서 눌러도 안내가 닫히지 않는다");
-  if (r.그림멈춤) 실패.push("닫았는데 그림이 계속 돌고 있다");
-  if (!r.적어둔것) 실패.push("다 본 것을 기억하지 않는다 — 켤 때마다 다시 뜬다");
-  if (!r.다시열림) 실패.push("[📖 사용법] 으로 다시 열리지 않는다");
-  if (r.다시첫마당 !== "1 / " + r.마당수) 실패.push("다시 열었는데 1마당부터가 아니다");
-  if (!r.끄기.닫힘) 실패.push("[건너뛰기] 로 닫히지 않는다");
-  if (r.끄기.적어둔것 !== "off") 실패.push("[다시 보지 않기] 를 걸어도 기억하지 않는다");
-  if (!r.Esc닫힘) 실패.push("Esc 로 닫히지 않는다");
-
-  console.log(실패.length ? "\n실패" : "\n---------------- 결과 ----------------\n전부 통과");
-  실패.forEach(x => console.log("  " + x));
-  app.exit(실패.length ? 1 : 0);
- } catch (e) { console.log("시험 자체가 넘어졌다\n" + (e.stack || e)); app.exit(1); }
+    console.log("\n[6] 저절로 흐른다 · 작은 창에도 든다");
+    await js(`GUIDE2.open(); 1`); await sleep(9500);
+    const flow = await js(`GUIDE2.at`); ok(flow[0] === 0 && flow[1] >= 1, "가만히 두면 다음 장면으로 넘어간다", flow);
+    win.setContentSize(900, 620); await sleep(500);
+    const fit = await js(`(()=>{ const b=document.querySelector("#guide .g2-box").getBoundingClientRect(), s=document.querySelector("#guide .g2-stage").getBoundingClientRect(); return { w: innerWidth, h: innerHeight, box:[Math.round(b.left),Math.round(b.top),Math.round(b.right),Math.round(b.bottom)], st: Math.round(s.width) }; })()`);
+    ok(fit.box[0] >= 0 && fit.box[1] >= 0 && fit.box[2] <= fit.w && fit.box[3] <= fit.h && fit.st >= 400, "900×620 창에서도 상자가 창 안에 든다", fit);
+    await js(`GUIDE2.close(); 1`);
+    ok((await js(`GUIDE2.errs`)).length === 0 && errs.length === 0, "화면 오류가 없다", errs.slice(0, 3));
+  } catch (e) { console.log("  ✗ 시험이 넘어졌다:", e.stack || e); fail++; }
+  console.log(fail ? `\n실패 ${fail}건` : "\n모두 통과");
+  app.exit(fail ? 1 : 0);
 });

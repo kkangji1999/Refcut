@@ -44,9 +44,9 @@ app.whenReady().then(async () => {
     } else await js(`loadJob(HIST.filter(j=>!j.archived)[0].id); 1`);
     await sleep(800);
     /* 보이는지 재는 단추들 — 하나라도 창 밖이거나 남에게 가려 잘리면 실패 */
-    const 잴것 = ["#openFav","#openCmp","#openKeys","#dlZip","#prefBtn","#viewSheet","#goFull",
+    const 잴것 = ["#openFav","#openCmp","#openKeys",
       "#favVid","#saveVid","#cmpVid","#pPlay","#pPrev","#pNext","#pInfo","#pMute",
-      "#setIn","#setOut","#clrIO","#ioSeq","#ioAudio","#ioClip","#grabStill","#pCopy","#markView",
+      "#setIn","#setOut","#clrIO","#ioSeq","#ioAudio","#ioClip","#grabStill","#pCopy","#markView","#fullKey","#infoKey",
       "[data-m=smart]","[data-m=start]","#nameSeg0","#nameSeg2","#nameReset","#updBtn","#sideBtn"];
     for (const [w, h] of SIZES) {
       for (const side of ["off", "on"]) {
@@ -59,7 +59,10 @@ app.whenReady().then(async () => {
           const W=innerWidth, H=innerHeight, bad=[];
           const 잴=${JSON.stringify(잴것)};
           for(const q of 잴){ const e=document.querySelector(q); if(!e){ bad.push(q+" 없음"); continue; }
-            const b=e.getBoundingClientRect(); if(!b.width){ bad.push(q+" 안 보임"); continue; }
+            const b=e.getBoundingClientRect();
+            /* 눈금 옆 글쇠 단추(Enter · Tab)는 자리가 모자라면 스스로 숨는다 — 같은 일을 하는 단추가 따로 있어 숨어도 된다 (12/27) */
+            if(!b.width && (q==="#fullKey"||q==="#infoKey")) continue;
+            if(!b.width){ bad.push(q+" 안 보임"); continue; }
             if(b.left<-1||b.top<-1||b.right>W+1||b.bottom>H+1){ bad.push(q+" 창 밖 "+[b.left,b.top,b.right,b.bottom].map(Math.round)); continue; }
             /* 잘림 — 부모 중 넘침을 자르는 칸 밖으로 나가 있으면 */
             let p=e.parentElement;

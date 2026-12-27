@@ -603,6 +603,22 @@
   .resHead .actions{display:flex; gap:7px; flex-wrap:nowrap;
     overflow-x:auto; padding-bottom:1px}
   .resHead .actions button{flex:0 0 auto; white-space:nowrap}
+  .resHead #oldActs{display:none!important}
+  /* 제목 줄 — 이름은 크게, 장수 · 날짜는 옆에 작은 알약으로 (12/27 "제목-장-날짜 추출이 한 줄로 늘어서 보기 안 좋다") */
+  #resTitle{display:flex; align-items:center; gap:10px; min-width:0}
+  #resTitle .rtName{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--fg); font-weight:700; letter-spacing:-.2px}
+  #resTitle .rtMeta{flex:none; display:flex; align-items:center; gap:5px; cursor:default; user-select:none; -webkit-user-select:none}
+  #resTitle .rtMeta i{font-style:normal; font-size:11px; font-weight:500; line-height:1; color:var(--muted);
+    padding:4px 8px; border:1px solid var(--line); border-radius:99px; white-space:nowrap; font-variant-numeric:tabular-nums}
+  #resTitle .rtMeta i.rtN{color:var(--accent); border-color:#4a4845}
+  /* 아무것도 열지 않았을 때 — 마스코트와 한 줄 */
+  #hello{flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding-bottom:6vh; text-align:center; overflow:hidden}
+  #hello .mascot{width:88px; height:88px; margin-bottom:14px}
+  #hello .helloT{font-size:14.5px; font-weight:600; color:#c9c8c7; word-break:keep-all}
+  #hello .helloS{font-size:12px; color:var(--muted); word-break:keep-all}
+  .compact #hello{display:none}
+  main > .sub{display:none}
+  .head .mascot{width:26px; height:26px; margin-right:-2px}
   #resTitle{font-size:15px; font-weight:700; color:var(--ok);
     user-select:text; -webkit-user-select:text; cursor:text}
   .paneTitle{user-select:text; -webkit-user-select:text}
@@ -976,6 +992,14 @@
   /* 재생바 눈금 표시 켜고 끄기 */
   #markView{min-width:88px; text-align:center}
   #markView.off{color:#646362; border-style:dashed}
+  /* 글쇠 이름이 붙은 단추 (눈금 옆 Enter · Tab) */
+  .keyBtn{display:inline-flex; align-items:center; gap:5px}
+  .keyBtn kbd{font:inherit; font-size:10px; line-height:1; color:var(--muted); background:#141312;
+    border:1px solid #3a3938; border-bottom-width:2px; border-radius:4px; padding:2px 5px}
+  .keyBtn:hover kbd{color:var(--accent); border-color:#5a5857}
+  .ioBar.k1 .keyBtn .lbl,.ioBar.k2 .keyBtn .ic{display:none}
+  .ioBar.k2 .keyBtn{padding-left:5px; padding-right:5px}
+  .ioBar.k3 .keyBtn{display:none}
   #prVid.off,#shrinkVid.off{color:#646362}
   #ioText{display:inline-flex; align-items:center; gap:5px; white-space:nowrap;
     font-size:11.5px; font-variant-numeric:tabular-nums;
@@ -1142,263 +1166,8 @@
     cursor:pointer; white-space:nowrap}
   .mini:hover{color:var(--fg)}
   .mini.warn{color:#f2a8a8}
-  /* ================= 처음 오신 분을 위한 안내 =================
-     ★ 처음에는 네모와 색으로만 그렸더니 "뭘 말하는지 모르겠다" 는 말을 들었다.
-       그래서 두 가지를 바꿨다.
-         ① 무대에 '이 프로그램의 실제 화면'을 그대로 세운다 —
-            왼쪽 기록 · 가운데 재생 · 오른쪽 컷. 설명하는 곳만 환해진다.
-         ② 설명은 그림 아래가 아니라 그림 안, 가리키는 자리에 붙인다.
-       썸네일도 색 덩어리가 아니라 실제로 뽑아둔 컷을 쓴다
-       (아직 하나도 없으면 장면처럼 그린 그림으로 대신한다). */
-  #guide{display:none; position:fixed; inset:0; z-index:700;
-    background:rgba(9,8,7,.84); backdrop-filter:blur(6px);
-    align-items:center; justify-content:center; padding:20px}
-  #guide.on{display:flex}
-  .gBox{width:100%; max-width:820px; background:var(--panel);
-    border:1px solid var(--border); border-radius:16px; padding:16px 18px 12px;
-    box-shadow:0 24px 70px rgba(1,0,0,.65)}
-  .gTop{display:flex; align-items:center; gap:10px; margin-bottom:10px}
-  .gStep{font-size:11px; font-weight:700; color:#1a1a1a; background:var(--accent);
-    border-radius:99px; padding:3px 9px; font-variant-numeric:tabular-nums}
-  .gTop b{font-size:15.5px}
-  .gTop .mini{margin-left:auto}
-  .gStage{position:relative; height:330px; border-radius:12px; overflow:hidden;
-    background:#0f0e0d; border:1px solid #2a2928}
-  /* 한 장면에 한 문장 — 크게, 가운데에 */
-  .gCap{font-size:14px; color:#d4d3d2; line-height:1.65; margin:12px 8px 0;
-    text-align:center; min-height:46px; display:flex; align-items:center;
-    justify-content:center}
-  .gCap b{color:var(--accent)}
-  .gCap.in{animation:gIn .5s ease-out both}
-  .gFoot{display:flex; align-items:center; gap:8px; margin-top:12px}
-  .gAgain{display:flex; align-items:center; gap:6px; font-size:11px; color:#646362;
-    cursor:pointer}
-  .gAgain:hover{color:#949392}
-  .gAgain input{accent-color:var(--accent); cursor:pointer; margin:0}
-  .gDots{display:flex; gap:5px; margin-left:auto}
-  .gDots s{width:6px; height:6px; border-radius:50%; background:#403f3e;
-    text-decoration:none; display:block}
-  .gDots s.on{background:var(--accent); width:16px; border-radius:99px}
-  .gFoot .main{background:var(--accent); color:#1a1a1a; font-weight:700;
-    border-color:var(--accent); padding:7px 16px}
-
-  /* ---------- 무대 위에 세운 '진짜 화면' ---------- */
-  .gm{position:absolute; box-sizing:border-box}
-  /* ★ 컷컷컷 끊기지 않게 — 화면은 한 번만 세우고 카메라만 천천히 움직인다 */
-  .gApp{position:absolute; inset:0; transform-origin:0 0;
-    transition:transform 1.05s cubic-bezier(.45,.02,.2,1)}
-  /* 지금 말하고 있는 칸만 환하다 */
-  .gPart{position:absolute; border-radius:9px; background:#171615;
-    border:1px solid #2b2a29; overflow:hidden;
-    transition:opacity .6s ease, border-color .6s ease, box-shadow .6s ease}
-  /* (칸을 통째로 흐리던 방식은 스포트라이트로 바뀌었다) */
-  /* 화면 속 부품들도 천천히 바뀐다 */
-  .gBtn,.gFld,.gThumb,.gHeart,.gFill,.gHead,.gPin,.gBand,.gLbl{
-    transition:background .45s ease, color .45s ease, border-color .45s ease,
-      opacity .45s ease, left .8s cubic-bezier(.45,.02,.2,1),
-      width .8s cubic-bezier(.45,.02,.2,1), box-shadow .45s ease}
-  .gThumb.sel{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent)}
-  .gHeart.on{color:#f871a0; text-shadow:0 0 10px rgba(248,113,160,.6)}
-  .gFld i{font-style:normal; color:#646362}
-  .gFld i.on{color:#d6d5d4}
-  .gBtn.ico{padding:0 5px}
-  .gIco{width:13px; height:13px; display:block}
-  .gNo{font-size:8px; color:#d8d2c6; font-weight:700; letter-spacing:.2px;
-    text-shadow:0 1px 3px rgba(1,0,0,.9)}
-  /* 보관함 무대에서 쓰는 것들 */
-  /* 하트 — 실제 화면처럼 동그란 바탕 위에 또렷하게 */
-  .gHeart{font-size:9px; width:15px; height:15px; border-radius:50%;
-    background:rgba(15,14,13,.85); color:#d6d5d4; display:flex;
-    align-items:center; justify-content:center; line-height:1;
-    transition:color .3s ease, background .3s ease, transform .3s ease}
-  .gHeart.on{color:#ff5d7a; background:rgba(44,12,22,.92); transform:scale(1.3);
-    text-shadow:0 0 8px rgba(255,93,122,.9)}
-  .gHeartS{font-size:10px; width:16px; height:16px; border-radius:50%;
-    background:rgba(15,14,13,.85); color:#ff5d7a; display:flex;
-    align-items:center; justify-content:center; line-height:1;
-    text-shadow:0 0 8px rgba(255,93,122,.8)}
-  .gThumb.big{transform:scale(1.55); z-index:4;
-    box-shadow:0 14px 40px rgba(1,0,0,.7); border-color:var(--accent)}
-  .gThumb.fly{transform:translate(-150px,-96px) scale(.55); opacity:.9; z-index:4}
-  .gThumb{transition:transform .7s cubic-bezier(.45,.02,.2,1), opacity .5s ease,
-    border-color .45s ease, box-shadow .45s ease, background-image .4s ease}
-  /* 그 자리에서 뜨는 쪽지 (복사했습니다 같은) */
-  .gTag{font-size:9.5px; color:#0b2416; background:var(--ok); border-radius:6px;
-    padding:3px 8px; font-weight:700; transition:opacity .35s ease}
-  /* 무대를 갈아 끼울 때만 잠깐 흐려진다 */
-  .gStage.swap .gApp{opacity:0}
-  .gApp{opacity:1; transition:transform 1.05s cubic-bezier(.45,.02,.2,1), opacity .35s ease}
-  /* 받는 중 — 막대가 계속 흐른다 */
-  .gBar i{width:0}
-  .gBar.run i{animation:gFill 1.1s linear infinite}
-  .gTitle2{font-size:10.5px; color:#949392; font-weight:700}
-  .gLbl{font-size:9.5px; color:#838281; white-space:nowrap}
-  .gBtn{height:19px; border-radius:6px; background:#2b2a29; border:1px solid #383736;
-    font-size:9.5px; color:#e5e4e3; display:flex; align-items:center;
-    justify-content:center; padding:0 8px; white-space:nowrap}
-  .gBtn.key{background:var(--accent); color:#1a1a1a; border-color:var(--accent);
-    font-weight:700}
-  .gBtn.sm{height:16px; font-size:9px; padding:0 6px}
-  .gFld{height:20px; border-radius:6px; background:#0f0e0d; border:1px solid #333231;
-    font-size:9.5px; color:#d6d5d4; display:flex; align-items:center; padding:0 7px;
-    overflow:hidden; white-space:nowrap}
-  .gDrop{border:1px dashed #37405230; border-radius:8px; display:flex;
-    align-items:center; justify-content:center; font-size:9.5px; color:#838281}
-  .gThumb{border-radius:5px; background:#0f0e0d center/cover no-repeat;
-    border:1px solid #333231; overflow:hidden}
-  .gThumb.sel{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent)}
-  .gRow{border-radius:6px; background:#1c1b1a; border:1px solid #2b2a29}
-  .gTrack{height:4px; border-radius:99px; background:#323130}
-  .gFill{height:4px; border-radius:99px; background:var(--accent)}
-  .gMk{width:2px; height:9px; background:#6ee7b7; border-radius:1px; z-index:2}
-  .gHead{width:9px; height:9px; border-radius:50%; background:#fff}
-  /* ★ 구간은 실제 화면처럼 '재생바 위 칸' 에 따로 잡힌다 (파란색) */
-  .gIoLane{height:4px; border-radius:99px; background:rgba(56,189,248,.14)}
-  .gPin{width:0; height:0; border-top:7px solid #38bdf8;
-    border-left:4px solid transparent; border-right:4px solid transparent;
-    filter:drop-shadow(0 0 3px rgba(56,189,248,.85))}
-  .gBand{height:4px; border-radius:99px; background:#38bdf8;
-    box-shadow:0 0 7px rgba(56,189,248,.7)}
-  .gBar{height:5px; border-radius:99px; background:#292827; overflow:hidden}
-  .gBar i{display:block; height:100%; width:0; background:var(--accent)}
-  .gHeart{font-size:12px; color:#f871a0; line-height:1}
-
-  /* ---------- 비교 재생 무대에서 쓰는 것들 ---------- */
-  .gCImg{position:absolute; background:#000 center/contain no-repeat; border-radius:4px;
-    transition:left .7s cubic-bezier(.45,.02,.2,1), width .7s cubic-bezier(.45,.02,.2,1),
-      opacity .5s ease, background-image .3s ease}
-  .gCTag{display:flex; align-items:center; gap:4px; font-size:8.5px; color:#e4e3e2;
-    background:rgba(1,0,0,.66); border-radius:5px; padding:2px 6px 2px 2px; white-space:nowrap;
-    transition:left .7s cubic-bezier(.45,.02,.2,1), top .5s ease, opacity .4s ease}
-  .gCChip{width:12px; height:12px; border-radius:3px; font-size:8px; font-weight:800;
-    color:#111; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0}
-  /* 소리 단추 — 켜진 것은 그 칸의 색, 꺼진 것은 붉게 (진짜 화면과 같다) */
-  .gCSnd{font-size:9px; font-weight:700; border-radius:5px; padding:2px 8px; white-space:nowrap;
-    border:1px solid #7a3b3b; background:rgba(1,0,0,.8); color:#ff9a9a;
-    transition:left .7s cubic-bezier(.45,.02,.2,1), top .5s ease, opacity .4s ease,
-      box-shadow .35s ease, color .35s ease, border-color .35s ease, transform .35s ease}
-  .gCSnd.on{border-color:var(--c); color:var(--c); transform:scale(1.08);
-    box-shadow:0 0 0 1px var(--c), 0 0 9px color-mix(in srgb, var(--c) 50%, transparent)}
-  .gCClip{height:22px; box-sizing:border-box; border-radius:5px; border:1px solid var(--c);
-    background:color-mix(in srgb, var(--c) 26%, #181716); font-size:8.5px; color:#f2f1f0;
-    display:flex; align-items:center; padding:0 7px; white-space:nowrap; overflow:hidden;
-    transition:left .8s cubic-bezier(.45,.02,.2,1), opacity .4s ease}
-  .gCHead{width:1px; background:#ff5a5a; z-index:3; transition:left .45s linear}
-  .gCEmpty{border:1.5px dashed #363534; border-radius:10px; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; gap:4px; font-size:9.5px; color:#949392;
-    text-align:center; transition:opacity .4s ease}
-  .gCEmpty b{font-size:12.5px; color:#ebeae9}
-  .gCDet{width:140px; box-sizing:border-box; display:grid; grid-template-columns:auto 1fr;
-    gap:2px 7px; background:rgba(1,0,0,.8); border-radius:6px; padding:6px 8px;
-    border:1px solid color-mix(in srgb, var(--c) 55%, #302f2e); font-size:7.5px; line-height:1.4;
-    transition:left .7s cubic-bezier(.45,.02,.2,1), top .5s ease, opacity .4s ease}
-  .gCDet span{color:#949392; white-space:nowrap}
-  .gCDet b{color:#ebeae9; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .gCEx{background:#1c1b1a; border:1px solid #424140; border-radius:10px; z-index:4;
-    box-shadow:0 14px 40px rgba(1,0,0,.75); transition:opacity .4s ease}
-  .gCRange{background:rgba(94,184,255,.12); border-left:1px solid #5eb8ff;
-    border-right:1px solid #5eb8ff; transition:opacity .4s ease}
-  /* 지금 누른 글쇠 — 화면 한가운데에 큼직하게 */
-  .gCKey{min-width:44px; text-align:center; font-size:14px; font-weight:800; color:#111;
-    background:#f7f6f5; border-radius:8px; padding:4px 14px; z-index:5;
-    box-shadow:0 3px 0 #969594, 0 10px 22px rgba(1,0,0,.65);
-    transition:opacity .25s ease, transform .15s ease}
-
-  /* ---------- 가리키며 말하기 ---------- */
-  .gSay{max-width:250px; background:var(--accent); color:#1a1a1a; font-size:11px;
-    font-weight:700; line-height:1.5; padding:7px 10px; border-radius:9px;
-    box-shadow:0 8px 22px rgba(1,0,0,.5); z-index:6}
-  .gSay small{display:block; font-weight:600; opacity:.78; font-size:10px; margin-top:2px}
-  .gSay.d{background:#f7f6f5; color:#191817}
-  .gSay::after{content:""; position:absolute; width:9px; height:9px; background:inherit;
-    transform:rotate(45deg)}
-  .gSay.aL::after{left:-4px; top:12px}
-  .gSay.aR::after{right:-4px; top:12px}
-  .gSay.aT::after{left:14px; top:-4px}
-  .gSay.aB::after{left:14px; bottom:-4px}
-  /* 그 자리를 콕 짚는 동그라미 */
-  /* ★ 볼 곳만 환하게 — 나머지는 한 겹 어둡게 덮는다 (동그라미는 걷어냈다) */
-  .gSpot{position:absolute; border-radius:10px; pointer-events:none; z-index:6;
-    box-shadow:0 0 0 9999px rgba(8,7,6,.72), 0 0 0 1px rgba(216,210,198,.45) inset;
-    transition:left .85s cubic-bezier(.45,.02,.2,1), top .85s cubic-bezier(.45,.02,.2,1),
-      width .85s cubic-bezier(.45,.02,.2,1), height .85s cubic-bezier(.45,.02,.2,1),
-      opacity .5s ease}
-  /* 컷 한 칸 (번호표 · 하트가 붙는다) */
-  .gCell{border-radius:6px; overflow:hidden;
-    transition:transform .5s ease, opacity .5s ease, box-shadow .4s ease,
-      left .55s cubic-bezier(.45,.02,.2,1), top .55s cubic-bezier(.45,.02,.2,1),
-      width .55s cubic-bezier(.45,.02,.2,1), height .55s cubic-bezier(.45,.02,.2,1)}
-  .gCell.sel{box-shadow:0 0 0 2px var(--accent); z-index:2}
-  .gCell.gone{transform:scale(.4); opacity:0}
-  .gCell .gThumb{border:0}
-  /* 저장 네이밍의 _01 번호표 */
-  .gNum{position:absolute; font-size:8px; color:#1a1a1a; background:var(--accent);
-    border-radius:4px; padding:1px 5px; font-weight:700; line-height:1.5;
-    transition:opacity .4s ease}
-  /* 끌어다 놓는 파일 */
-  .gDragFile{position:absolute; left:120px; top:-26px; font-size:8.5px; color:#e5e4e3;
-    background:#252423; border:1px solid #464544; border-radius:6px; padding:4px 7px;
-    box-shadow:0 8px 20px rgba(1,0,0,.6); z-index:7; opacity:0;
-    transition:transform .9s cubic-bezier(.4,.05,.3,1), opacity .4s ease}
-  .gDragFile.go{opacity:1; transform:translate(-62px,62px)}
-  .gDragFile.drop{opacity:0; transform:translate(-62px,62px) scale(.7)}
-  .gDrop.hot{border-color:var(--accent); color:#d8d2c6;
-    box-shadow:0 0 0 1px rgba(216,210,198,.5) inset}
-  /* 한 컷 안의 프레임 띠 (분석 · 스타트가 무엇인지) */
-  .gStrip{background:rgba(13,12,11,.94); border:1px solid #333231; border-radius:8px;
-    transition:opacity .5s ease; z-index:3}
-  .gStrip .gCell{border:1px solid #333231}
-  .gStrip .gCell.blur .gThumb{filter:blur(1.7px) brightness(.85)}
-  .gStrip .gNum{opacity:0}
-  .gFrame{position:absolute; font-size:7px; color:#d6d5d4; background:rgba(13,12,11,.8);
-    border-radius:3px; padding:1px 4px}
-  /* 컷을 한 장에 모은 샷리스트 */
-  .gSheet{background:#0f0e0d; border:1px solid #464544; border-radius:8px;
-    box-shadow:0 16px 40px rgba(1,0,0,.7); transition:opacity .5s ease; z-index:4}
-  /* 복사한 컷을 받아 주는 다른 창 (웹 · 문서 · 피그마) */
-  .gWeb{background:#f7f6f5; border:1px solid #c9c8c7; border-radius:8px;
-    box-shadow:0 16px 40px rgba(1,0,0,.7); transition:opacity .45s ease; z-index:5}
-  .gWebBar{background:#e8e7e6; border-bottom:1px solid #d0cfce;
-    border-radius:7px 7px 0 0; font-size:7.5px}
-  .gSlot{border:1px dashed #bfbebd; border-radius:5px;
-    background:#fff no-repeat center/cover;
-    opacity:.5; transform:scale(.94); transition:opacity .28s ease, transform .28s ease}
-  .gSlot.on{border:1px solid #979695; opacity:1; transform:scale(1);
-    box-shadow:0 3px 10px rgba(1,0,0,.18)}
-  /* 컷을 고르면 뜨는 줄 (실제 화면과 같은 자리) */
-  .gSel{background:#1c1b1a; border:1px solid #383736; border-radius:6px;
-    transition:opacity .3s ease}
-  /* Enter 전체화면 · Tab 영상 정보 */
-  .gFull{position:absolute; background:#080706 no-repeat center/contain;
-    border-radius:6px; box-shadow:0 0 0 2px #d8d2c6 inset; transition:opacity .4s ease; z-index:8}
-  /* D · F — 재생 화면 위에 한 프레임씩 갈아 끼운다 */
-  .gDF{border-radius:5px; background:#0f0e0d center/cover no-repeat;
-    border:1px solid #333231; transition:opacity .25s ease; z-index:3}
-  .gInfo{background:rgba(14,13,12,.97); border:1px solid #464544; border-radius:6px;
-    box-shadow:0 12px 30px rgba(1,0,0,.6); transition:opacity .3s ease; z-index:7}
-  /* 아래 슬라이드바 — 직접 장면을 옮겨 본다 */
-  .gRun{display:flex; align-items:center; gap:8px; margin:10px 6px 0}
-  .gRun .mini{padding:4px 8px; font-size:11px}
-  #gScrub{flex:1; accent-color:var(--accent); height:4px; cursor:pointer}
-  #gScrubNo{font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums;
-    min-width:34px; text-align:right}
-  @keyframes gFade{0%,100%{opacity:0} 8%,92%{opacity:1}}
-  @keyframes gOut{to{opacity:0; transform:translateY(-4px)}}
-  @keyframes gIn{0%{opacity:0; transform:translateY(6px) scale(.96)}
-    14%{opacity:1; transform:translateY(0) scale(1)} 100%{opacity:1}}
-  @keyframes gPop{0%{opacity:0; transform:scale(.8)} 55%{opacity:1; transform:scale(1.05)}
-    100%{opacity:1; transform:scale(1)}}
-  @keyframes gPress{0%,100%{transform:scale(1)} 45%{transform:scale(.88)}}
-  @keyframes gFill{0%{width:0} 100%{width:100%}}
-  @keyframes gType{0%{width:0} 100%{width:var(--w,100%)}}
-  @keyframes gDrop{0%{opacity:0; transform:translate(46px,-64px) rotate(-10deg)}
-    40%{opacity:1} 65%,100%{opacity:1; transform:translate(0,0) rotate(0)}}
-  @keyframes gRing{0%{opacity:0; transform:scale(.4)} 30%{opacity:1; transform:scale(1)}
-    70%{opacity:0; transform:scale(1.8)} 100%{opacity:0}}
-  @keyframes gSlideX{0%{opacity:0; transform:translateX(-10px)} 100%{opacity:1; transform:translateX(0)}}
-  @keyframes gFly{0%{opacity:0; transform:translate(0,0) scale(1)} 12%{opacity:1}
-    100%{opacity:0; transform:translate(var(--dx,120px),var(--dy,-60px)) scale(.45)}}
-  @keyframes gPlay{0%{transform:translateX(0)} 100%{transform:translateX(var(--dx,200px))}}
+  /* 사용법(처음 오신 분을 위한 안내)의 모양은 app/guide.js 가 들고 있다 (12/27 새로 지으며 옮겼다) */
+  #guide{display:none}
 
   #dlg{display:none; position:fixed; inset:0; background:rgba(1,0,0,.8); z-index:600;
     align-items:center; justify-content:center; padding:24px}
@@ -1666,7 +1435,8 @@
   #drop:hover{border-color:#747372}
   #drop.hot{border-color:var(--accent); background:#1c1b18; box-shadow:var(--glow)}
   aside #dIcon{font-size:17px; display:block}
-  .dTxt{min-width:0}
+  .dTxt{min-width:0; flex:1 1 auto}
+  aside #dMain,aside #dSub{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   aside #dMain{font-size:12.5px; margin-top:0}
   aside #dSub{font-size:10.5px; margin-top:1px; display:block}
   #orLine,#orLine.on{display:none}
@@ -2024,7 +1794,7 @@
       <div id="dIcon">🎬</div>
       <div class="dTxt">
         <div id="dMain">영상 파일 끌어다 놓기</div>
-        <div id="dSub">또는 눌러서 고르기 · 여러 개 한 번에</div>
+        <div id="dSub">눌러서 골라도 됩니다 · 여러 개 가능</div>
       </div>
     </div>
 
@@ -2126,6 +1896,7 @@
   <main>
     <div class="head">
       <button id="sideBtn" title="왼쪽 칸 접기 · 펴기 (Ctrl + B)">☰</button>
+      <span data-mascot id="headMascot" title="Reftown"></span>
       <h1>Reftown</h1>
       <button id="openFav" title="즐겨찾기 보관함 — 내가 담은 프레임">
         <span class="hIcon"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span> <span class="lbl">즐겨찾기</span> <b id="favCount">0</b>
@@ -2142,12 +1913,18 @@
     </div>
     <div class="sub">영상을 넣으면 컷이 바뀔 때마다 대표 프레임을 한 장씩 뽑습니다</div>
     <div id="update"></div>
+    <div id="hello"><span data-mascot></span>
+      <div class="helloT">영상을 넣으면 컷이 바뀔 때마다 대표 프레임을 한 장씩 뽑습니다</div>
+      <div class="helloS">왼쪽에 영상 파일을 끌어다 놓거나 주소를 붙여넣고 [추출 시작] 을 누르세요</div></div>
 
 
     <div id="res">
       <div class="resHead">
         <div id="resTitle"></div>
-        <div class="actions">
+        <!-- 전체 ZIP · 시간 표시 · 샷리스트 · 전체화면 단추는 12/27 에 뺐다 ("모두 삭제할게").
+             시각 적는 법은 재생기의 시각을 누르면 바뀌고, 전체화면은 Enter · 눈금 옆 단추로 한다.
+             단추에 걸린 일(글쇠 · 다른 창)이 남아 있어 자리만 숨겨 둔다. -->
+        <div class="actions" id="oldActs" aria-hidden="true">
           <button id="dlZip" class="main" title="전체 ZIP">📦<span class="lbl"> 전체 ZIP</span></button>
           <button id="prefBtn" title="시각을 어떻게 적을지 정합니다 (재생기의 시각을 눌러서도 바꿉니다)">⏱<span class="lbl"> 시간 표시</span></button>
           <button id="viewSheet" title="지금 고른 기준(분석/스타트)의 컷을 한 장에 모아 봅니다">🖼<span class="lbl"> 샷리스트</span> <b id="sheetKind">분석</b></button>
@@ -2163,8 +1940,8 @@
               <button class="mini" id="favVid" title="이 영상을 즐겨찾기">♡</button>
               <button class="mini" id="saveVid" title="원본 영상 파일 저장">⬇<span class="lbl"> 영상</span></button>
               <button class="mini" id="cmpVid" title="이 영상을 비교 재생 칸에 올립니다 (새로 받지 않고 이 파일을 그대로 틉니다)">◫<span class="lbl"> 비교</span></button>
-              <!-- 12/24 추출한 영상을 작업실로 보낸다 — 구조 분석 · 트리트의 REF 로 이어 쓰게 -->
-              <button class="mini" id="roomVid" title="작업실로 — 이 영상을 작업실 「전체 REF」에 담습니다. 이어서 구조 분석을 하거나 트리트에서 REF 로 쓸 수 있어요">🗂<span class="lbl"> 작업실로</span></button>
+              <!-- 12/24 추출한 영상을 작업실로 보낸다 (12/27 — 묻지 않고 「REF 보관함」에 바로 담는다) -->
+              <button class="mini" id="roomVid" title="작업실로 — 이 영상을 작업실 「REF 보관함」에 바로 담습니다. 구조 분석 · 트리트의 REF 는 작업실에서 이어서 합니다">🗂<span class="lbl"> 작업실로</span></button>
               <!-- 이 파일을 다른 형식 · 다른 용량으로 새로 만든다 — 파일에 하는 일이라 파일 단추 곁에 둔다.
                    ★ 아래 컷 정리 줄 구석에 있을 때는 글자가 길어 줄이 넘치고 스크롤이 생겼다 (12/1) -->
               <button class="mini" id="prVid" style="display:none"
@@ -2257,6 +2034,9 @@
                 title="지금 화면을 복사 (Ctrl+C · 화면에서 오른쪽 클릭)">📋<span class="lbl"> 복사</span></button>
             </span>
             <button class="mini" id="markView">⋮ 눈금 보기</button>
+            <!-- 12/27 Enter · Tab 은 글쇠를 아는 사람만 썼다 — 눈금 옆에 글쇠 이름과 함께 단추로 둔다 -->
+            <button class="mini keyBtn" id="fullKey" title="영상 화면을 크게 봅니다 (Enter · 나올 때는 Esc)"><span class="ic">⛶</span><span class="lbl"> 전체화면</span><kbd>Enter</kbd></button>
+            <button class="mini keyBtn" id="infoKey" title="영상 정보 · 코덱을 화면 위에 띄웁니다 (Tab)"><span class="ic">ℹ</span><span class="lbl"> 정보</span><kbd>Tab</kbd></button>
           </div>
         </div>
         <div id="colGrip" class="vGrip" title="좌우로 끌어 영상 · 컷 칸의 폭을 나눕니다 (두 번 누르면 처음대로)"></div>
@@ -2341,29 +2121,8 @@
   </div>
 </div>
 
-<div id="guide">
-  <div class="gBox">
-    <div class="gTop">
-      <span class="gStep" id="gStepNo">1 / 10</span>
-      <b id="gTitle"></b>
-      <button class="mini" id="gSkip">건너뛰기</button>
-    </div>
-    <div class="gStage" id="gStage"></div>
-    <div class="gCap" id="gCap"></div>
-    <div class="gRun">
-      <button class="mini" id="gAuto" title="저절로 넘기기 / 멈춤">⏸</button>
-      <input type="range" id="gScrub" min="0" max="3" step="1" value="0"
-             title="직접 옮겨 보기">
-      <span id="gScrubNo">1 / 4</span>
-    </div>
-    <div class="gFoot">
-      <label class="gAgain"><input type="checkbox" id="gAgain"> 다시 보지 않기</label>
-      <span class="gDots" id="gDots"></span>
-      <button class="mini" id="gPrev">이전</button>
-      <button class="mini main" id="gNext">다음</button>
-    </div>
-  </div>
-</div>
+<!-- 사용법 — 안은 app/guide.js 가 채운다 -->
+<div id="guide"></div>
 
 <!-- 버전과 업데이트 확인 — 언제나 오른쪽 아래 구석에 있다.
      예전에는 결과 화면 안에 있어서, 기록을 하나 열기 전에는 보이지도 않았다. -->
@@ -3143,8 +2902,15 @@ function download(blob,name){
    같은 날 두 번째로 내보내면 26.8.1602 로 올린다.
    업데이트 확인은 마디마다 숫자로 비교하므로(verNum) 자리수가 달라도 안전하다. */
 /* 앱으로 켰으면 설치된 진짜 버전을 그대로 쓴다 (여기 숫자는 웹으로 열 때의 몫) */
-const APP_VERSION = (window.CG && window.CG.version) || "26.9.1122";
-const APP_DATE    = "2026.12.25";
+const APP_VERSION = (window.CG && window.CG.version) || "26.1227.0";
+/* 버전 이름 — 12/27 부터 날짜로 부른다 ("26.9.1123 말고 261227 처럼, 점 없이").
+   안쪽 번호는 업데이트가 앞뒤를 견줄 수 있게 점 셋을 둔다: 26.1227.0 → 「261227」, 같은 날 두 번째는 26.1227.1 → 「261227-2」.
+   (가운데 칸이 월일 네 자리다. 예전 26.9.1123 꼴은 적힌 그대로 보인다) */
+function verName(v){
+  const m=/^(\d{2})\.(\d{3,4})\.(\d+)$/.exec(String(v||"")); if(!m) return "v"+String(v||"");
+  return m[1]+m[2].padStart(4,"0")+(+m[3] ? "-"+(+m[3]+1) : "");
+}
+const APP_DATE    = "2026.12.27";
 /* 최신 index.html 이 올라가 있는 주소.
    여기에 넣어두면 [업데이트] 버튼이 새 버전을 확인합니다.
    설치 폴더의 update_url.txt 에 같은 주소를 적어두면
@@ -3163,11 +2929,19 @@ const DUPC=["#fbbf24","#60a5fa","#f472b6","#4ade80","#a78bfa","#fb923c"];
 const drop=$("drop"), fileInput=$("file"), runBtn=$("run");
 const progWrap=$("progWrap"), fill=$("fill"), statusEl=$("status"), etaEl=$("eta");
 const res=$("res"), resTitle=$("resTitle"), grid=$("grid"), pv=$("pv");
+/* 결과 제목 줄 — 이름 하나만 글로 두고, 장수와 나머지(걸린 시간 · 뽑은 날)는 작은 알약으로 옆에 단다 */
+function 제목쓰기(name, n, ...tail){
+  const e=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  resTitle.title=name;
+  resTitle.innerHTML=`<span class="rtName">${e(name)}</span><span class="rtMeta"><i class="rtN">${n}장</i>`
+    +tail.filter(Boolean).map(t=>`<i>${e(t)}</i>`).join("")+`</span>`;
+}
 
-$("ver").textContent=`v${APP_VERSION} · ${APP_DATE}`;
+$("ver").textContent=/^v/.test(verName(APP_VERSION)) ? `${verName(APP_VERSION)} · ${APP_DATE}` : verName(APP_VERSION);
+$("ver").title=`Reftown ${verName(APP_VERSION)} (${APP_DATE})`;
 if(location.protocol==="file:" && APP_URL){
   $("update").style.display="block";
-  $("update").innerHTML=`이 파일은 내려받은 사본(v${APP_VERSION})입니다. `+
+  $("update").innerHTML=`이 파일은 내려받은 사본(${verName(APP_VERSION)})입니다. `+
     `<a href="${APP_URL}" target="_blank">항상 최신 버전 열기 →</a>`;
 }
 /* ---------- 안내문 정리 ----------
@@ -5085,7 +4859,7 @@ async function mcpRun(j){
   await window.REFLIB.addVideos([{path:video,name:String(name).replace(/\.[^.]+$/,"")}]);
   const ref=(window.REFLIB.data.ref||[]).find(x=>String(x.src).toLowerCase()===String(video).toLowerCase());
   if(!ref) throw new Error("작업실에 담지 못했어요");
-  mcpPut(j,{state:"in_workroom",ref_k:ref.id,ref_name:ref.name,message:"작업실 「전체 REF」에 담았어요"});
+  mcpPut(j,{state:"in_workroom",ref_k:ref.id,ref_name:ref.name,message:"작업실 「REF 보관함」에 담았어요"});
   if(!j.analyze) return mcpPut(j,{state:"done",message:"작업실에 담았어요"});
   return mcpAnalyze(j,ref);
 }
@@ -5341,7 +5115,7 @@ async function startRun(){
     if(!ok) toast("저장 폴더 권한이 없습니다. 브라우저 저장소에만 담깁니다");
   }
   ABORT=false;
-  S.running=true;
+  S.running=true; if(window.MASCOT) MASCOT.set("work");
   runBtn.classList.remove("ready"); runBtn.classList.add("busy");
   runBtn.textContent="추출 중...";
   $("cancel").classList.add("on"); $("cancel").disabled=false;
@@ -5385,7 +5159,7 @@ async function startRun(){
     renderQueue();
   }
   ABORT=false;
-  S.running=false; S.keepView=false;
+  S.running=false; S.keepView=false; if(window.MASCOT) MASCOT.set("yay");
   runBtn.classList.remove("busy");
   $("cancel").classList.remove("on");
   S.queue=S.queue.filter(x=>x.status!=="done");
@@ -5714,11 +5488,9 @@ async function runOneEl(item,tag,t0){
     S.meta={name:item.name,duration:item.duration,size:item.size,fps:item.fps,
             fpsSrc:item.fpsSrc||null, w:item.w,h:item.h,type:item.type};
     const 걸린=(performance.now()-t0)/1000;
-    resTitle.textContent=`✓ ${item.name} — ${shots.length}장 · `
-      +(item.받기초!=null
-          ? `받기 ${길이글(item.받기초)} · 분석 ${길이글(걸린-item.받기초)}`
-          : 길이글(걸린))
-      +` · 폴더에 저장됨`;
+    제목쓰기(item.name, shots.length,
+      ...(item.받기초!=null ? [`받기 ${길이글(item.받기초)}`, `분석 ${길이글(걸린-item.받기초)}`] : [길이글(걸린)]),
+      "폴더에 저장됨");
     showResultEl(item);
   }
   await renderHist();
@@ -6096,8 +5868,7 @@ async function runOne(item,tag){
     S.fps=fps; S.playFile=item.file; S.jobId=job.id;
     S.meta={name:item.name,duration:item.duration,size:item.size,fps,
             w:v.videoWidth,h:v.videoHeight,type:item.type};
-    resTitle.textContent=`✓ ${item.name} — ${shots.length}장 · ${길이글((performance.now()-t0)/1000)}`
-      +(saved?" · 폴더에 저장됨":"");
+    제목쓰기(item.name, shots.length, 길이글((performance.now()-t0)/1000), saved?"폴더에 저장됨":"");
     showResult(item.file);
   }
   await renderHist();
@@ -6527,6 +6298,9 @@ $("dlZip").onclick=async e=>{
 };
 $("viewSheet").onclick=()=>openSheet();
 $("goFull").onclick=()=>toggleFull($("vPane"));
+$("fullKey").onclick=()=>toggleFull($("vPane"));
+{ const b=document.querySelector("#vPane .ioBar"); if(b && window.ResizeObserver) new ResizeObserver(()=>fitIoBar()).observe(b); addEventListener("resize",fitIoBar); }
+$("infoKey").onclick=()=>{ if(!hasVideo()) return toast("원본 영상이 연결되어 있어야 정보를 볼 수 있습니다"); toggleInfo(); };
 
 /* ======================= 인라인 플레이어 ======================= */
 let _pvUrl=null;
@@ -6628,7 +6402,9 @@ $("cmpVid").onclick=()=>{
   const j=HIST.find(x=>x.id===S.jobId);
   sendToCompare([{path:p, name:(j&&j.name)||undefined}]);
 };
-/* 작업실로 (12/24) — 지금 보고 있는 추출 영상을 작업실에 담고, 다음에 할 일을 고르게 한다 */
+/* 작업실로 — 지금 보고 있는 추출 영상을 작업실 「REF 보관함」에 담는다.
+   ★ 12/24 에는 담은 뒤 "구조 분석 · 트리트 · 작업실에서 보기 · 그대로" 를 물었다. 누를 때마다 창이 떠서 번거롭다는 말에
+     12/27 부터는 묻지 않고 늘 REF 보관함에 담기만 한다 — 분석 · 트리트는 작업실에서 그 영상으로 이어서 한다. */
 $("roomVid").onclick=async()=>{
   const R=window.REFLIB, p=S.playSrc || (S.out&&S.out.srcPath) || null;
   if(!R) return toast("이 판에는 작업실이 없습니다");
@@ -6637,21 +6413,9 @@ $("roomVid").onclick=async()=>{
   await R.ensure();
   if(!R.own) return toast("작업실이 예전 라이브러리로 잡혀 있어요 — 작업실을 열고 이름을 눌러 내 작업실로 바꿔 주세요");
   const find=()=>(R.data.ref||[]).find(x=>String(x.src).toLowerCase()===String(p).toLowerCase());
-  const had=!!find(); if(!had) await R.addVideos([{path:p,name}]);
-  const ref=find(); if(!ref) return;                                   // 못 담았으면 addVideos 가 까닭을 알렸다
-  const done=(R.data.ad&&R.data.ad.ads||[]).some(a=>a.k===ref.id);
-  const pick=await appChoice(had?"이미 작업실에 있는 영상입니다":"작업실에 담았습니다", `「${String(ref.name).replace(/&/g,"&amp;").replace(/</g,"&lt;")}」 — 이어서 무엇을 할까요?`, [
-    done?{k:"ad",icon:"🔎",t:"구조 분석 보기",d:"이미 분석해 둔 영상입니다. 작업실에서 분석을 엽니다."}
-        :{k:"an",icon:"🔎",t:"구조 분석하기",d:"내 AI(Claude · ChatGPT 구독)가 장면 단위로 뜯어 줍니다. 보통 3~6분 걸려요."},
-    {k:"plan",icon:"🎬",t:"트리트에서 REF 로 쓰기",d:"트리트를 열고 [내 REF]에서 이 영상의 장면을 컷 위에 올립니다."},
-    {k:"room",icon:"🗂",t:"작업실에서 보기",d:"작업실 「전체 REF」를 엽니다."},
-    {k:"stay",t:"여기 그대로 있기",d:"담기만 하고 추출 화면에 남습니다."}]);
-  if(!pick||pick==="stay") return;
-  await R.open();
-  if(pick==="plan"){ R.go("plan",0); toast("트리트에서 위쪽 [내 REF]를 누르면 방금 담은 영상이 있어요"); }
-  else if(pick==="an"){ R.go("ad",1); R.analyze(ref); }
-  else if(pick==="ad"){ R.go("ad",1); }
-  else R.go("ref",0);
+  if(find()) return toast("이미 작업실 「REF 보관함」에 있는 영상입니다");
+  await R.addVideos([{path:p,name}]);
+  if(find()) toast("작업실 「REF 보관함」에 담았습니다");          // 못 담았으면 addVideos 가 까닭을 알렸다
 };
 $("favVid").onclick=async()=>{
   if(!S.jobId) return toast("먼저 결과를 열어주세요");
@@ -7212,7 +6976,19 @@ async function buildStartShots(){
 
 /* ======================= 구간(I/O) ======================= */
 function clearIO(){ S.inT=null; S.outT=null; paintIO(); }
-function paintIO(){
+/* 눈금 옆 글쇠 단추(Enter · Tab)는 자리가 모자라면 스스로 줄어든다 —
+   ① 이름을 접고  ② 그림도 접어 글쇠만 남기고  ③ 그래도 넘치면 숨는다 (같은 일을 하는 단추가 위에 따로 있다).
+   구간을 잡으면 구간 글이 길어져 줄이 넘치므로 paintIO 끝과 창 크기가 바뀔 때마다 다시 잰다. */
+function fitIoBar(){
+  const b=document.querySelector("#vPane .ioBar"); if(!b) return;
+  /* 줄이 넘치는 모습은 둘이다 — 줄 안에서 넘치거나(가로 스크롤), 줄이 칸을 밀어 오른쪽 컷 칸이 창 밖으로 나가거나 */
+  const host=$("vPane").parentElement, last=host&&host.lastElementChild;
+  const over=()=> b.scrollWidth>b.clientWidth || (!document.fullscreenElement && last && last!==$("vPane") && last.getBoundingClientRect().right>innerWidth+0.5);
+  b.classList.remove("k1","k2","k3");
+  for(const c of ["k1","k2","k3"]){ if(!over()) break; b.classList.add(c); }
+}
+function paintIO(){ 구간그리기(); fitIoBar(); }
+function 구간그리기(){
   const band=$("ioBand"), pin1=$("ioIn"), pin2=$("ioOut"), dur=pv.duration||0;
   const a=S.inT, b=S.outT;
   if(!dur || (a==null && b==null)){
@@ -7494,8 +7270,7 @@ async function afterEdit(sel){
   await persistCuts();
   refreshShots();
   /* 맨 위 제목의 장수도 맞춰 둔다 — 추출 직후에 적어둔 숫자라 손보면 어긋난다 */
-  if(resTitle.textContent)
-    resTitle.textContent=resTitle.textContent.replace(/[0-9]+장/,`${S.out.shots.length}장`);
+  { const rn=resTitle.querySelector(".rtN"); if(rn) rn.textContent=`${S.out.shots.length}장`; }
   if(sel!=null && sel>=0 && sel<S.out.shots.length){
     S.sel.clear(); S.sel.add(sel); S.anchor=sel; paintSel();
     const el=grid.querySelector(`figure[data-i="${sel}"]`);
@@ -8314,7 +8089,7 @@ function paintLBVideo(){
   $("lbGo").style.display=""; $("lbGo").textContent="▶ 결과 화면에서 열기";
   $("lbFoot").textContent=
     "재생 줄에 마우스를 올리면 그 지점 화면이 보입니다 · ♥ 는 내가 담아둔 순간"
-    +" · 스페이스 재생·멈춤 · ← → 5초 이동 · Enter 전체화면 · Esc 닫기";
+    +" · 스페이스 재생·멈춤 · ← → 1초 이동 · Enter 전체화면 · Esc 닫기";
   const v=$("lbVid");
   $("lbMute").textContent=v.muted?"🔇":"🔊";
   paintLBHearts(); lbBarTick();
@@ -8986,7 +8761,7 @@ async function loadJob(id){
       : {...x, url:x.blob?URL.createObjectURL(x.blob):x.url}),
     startVer: j.startVer||0,
     startShots: (j.startShots && j.startVer===3) ? j.startShots.map(mk) : null};
-  resTitle.textContent=`✓ ${j.name} — ${j.shots.length}장 · ${fmtDate(j.createdAt)} 추출`;
+  제목쓰기(j.name, j.shots.length, fmtDate(j.createdAt));
   progWrap.style.display="none";
   if(IS_EL){
     if(my!==_loadToken) return;
@@ -9697,13 +9472,10 @@ $("clearAll").onclick=async()=>{
 
 /* ======================= 단축키 ======================= */
 document.addEventListener("keydown",e=>{
-  /* 안내가 떠 있으면 그것부터 — Esc 로 닫고, ← → 로 넘긴다 */
+  /* 사용법이 떠 있으면 글쇠는 모두 그쪽으로 — Esc 로 닫고 ← → 로 넘기고, 「직접 해보기」에서는 글쇠 연습에 쓴다 (app/guide.js) */
   if($("guide").classList.contains("on")){
-    if(e.key==="Escape"){ e.preventDefault(); closeGuide(); return; }
-    if(e.key==="ArrowRight"||e.key==="Enter"){
-      e.preventDefault(); if(!$("gNext").classList.contains("wait")) guideStep(1); return; }
-    if(e.key==="ArrowLeft"){ e.preventDefault(); guideStep(-1); return; }
-    e.preventDefault(); return;          // 뒤쪽 화면으로 새어 나가지 않게
+    if(window.GUIDE2) GUIDE2.key(e); else e.preventDefault();
+    return;                              // 뒤쪽 화면으로 새어 나가지 않게
   }
   /* 안내 창(단축키 · 업데이트 등)은 Esc 로 닫는다 */
   if($("howto").classList.contains("on")){
@@ -9768,15 +9540,15 @@ document.addEventListener("keydown",e=>{
     }
     if(e.key==="Enter"){ e.preventDefault(); toggleFull($("lb")); return; }
     /* 영상을 보는 중에는 재생기와 같은 손버릇을 따른다
-       (← → 는 장 넘기기가 아니라 5초 이동, 스페이스는 재생·멈춤) */
+       (← → 는 장 넘기기가 아니라 1초 이동, 스페이스는 재생·멈춤) */
     if(LB.mode==="video"){
       const v=$("lbVid");
       if(e.key===" "||e.code==="Space"){ e.preventDefault();
         if(v.paused) v.play().catch(()=>{}); else v.pause(); return; }
       if(e.key==="ArrowRight"){ e.preventDefault();
-        v.currentTime=Math.min(v.duration||Infinity,(v.currentTime||0)+5); return; }
+        v.currentTime=Math.min(v.duration||Infinity,(v.currentTime||0)+1); return; }
       if(e.key==="ArrowLeft"){ e.preventDefault();
-        v.currentTime=Math.max(0,(v.currentTime||0)-5); return; }
+        v.currentTime=Math.max(0,(v.currentTime||0)-1); return; }
       return;
     }
     if(e.key==="ArrowRight"){ e.preventDefault(); lbMove(1); }
@@ -9838,8 +9610,9 @@ document.addEventListener("keydown",e=>{
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
     pv.paused?pv.play():pv.pause();
   }
-  else if(e.key==="ArrowRight"){ e.preventDefault(); pv.currentTime=Math.min(pv.duration,pv.currentTime+5); paintHead(); }
-  else if(e.key==="ArrowLeft"){ e.preventDefault(); pv.currentTime=Math.max(0,pv.currentTime-5); paintHead(); }
+  /* ← → 는 1초씩 (12/27 — 5초는 너무 멀리 뛰어 원하는 자리를 지나쳤다). 한 프레임은 D · F */
+  else if(e.key==="ArrowRight"){ e.preventDefault(); pv.currentTime=Math.min(pv.duration,pv.currentTime+1); paintHead(); }
+  else if(e.key==="ArrowLeft"){ e.preventDefault(); pv.currentTime=Math.max(0,pv.currentTime-1); paintHead(); }
   else if(e.key==="ArrowUp"){ e.preventDefault(); pv.muted=false;
     pv.volume=Math.min(1,pv.volume+0.05); paintVol(); 볼륨살짝();
     toast(`볼륨 ${Math.round(pv.volume*100)}%`); }
@@ -9965,993 +9738,8 @@ document.addEventListener("contextmenu", async e=>{
   }catch(e){}
 })();
 
-/* ================= 처음 오신 분을 위한 안내 =================
-   ★ 여러 번 고쳐 여기까지 왔다.
-       "네모와 색으로만 그리니 모르겠다"      → 실제 화면을 세웠다
-       "한꺼번에 보여주니 복잡하다"          → 한 번에 한 곳만 비춘다
-       "컷컷컷 끊긴다"                      → 화면은 한 번만 세우고 카메라만 움직인다
-       "설명이 애니메이션을 못 따라간다"      → 말한 것을 그 자리에서 해 보인다
-       "동그라미 자리가 자꾸 어긋난다"        → 동그라미를 걷어내고,
-                                             볼 곳만 환하게 두고 나머지를 어둡게 한다
-       "직접 돌려보고 싶다"                  → 아래 슬라이드바로 장면을 직접 옮긴다
-   이야기 순서 —
-     ① 이게 무엇인가 → ② 넣기·받기 → ③ 뽑힌 컷 다루기 → ④ 재생과 글쇠·구간 → ⑤ 모아두기
-     → ⑥ 비교 재생 (나란히 · 겹쳐 보기 · 차이 · 소리) */
-const GUIDE_KEY="cg_guide";
-const GW=740, GH=330;
-const el=(cls,style,inner="")=>`<div class="${cls}" style="position:absolute;${style}">${inner}</div>`;
-const idEl=(cls,id,style,inner="")=>
-  `<div class="${cls}" id="${id}" style="position:absolute;${style}">${inner}</div>`;
-
-/* ---------- 예시로 쓸 그림과 기록 (실제로 뽑아둔 것) ---------- */
-const 장면들=[
- ["#2a2928","#4a6ea8","#131211"],["#3a1f2e","#b4566a","#170d13"],
- ["#292827","#4f9e7d","#141312"],["#2a2928","#7d6bb0","#121110"],
- ["#3a2c16","#c79a4a","#171106"],["#201f1e","#57879e","#0f0e0d"],
- ["#2e1a1a","#9e5a4f","#140a0a"],["#1a2418","#7d9e57","#0b1009"]];
-function 그린장면(i){
-  const c=장면들[i%장면들.length];
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90">'
-    +'<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1">'
-    +'<stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/>'
-    +'</linearGradient></defs><rect width="160" height="90" fill="url(#s)"/>'
-    +'<circle cx="'+(112-(i%3)*22)+'" cy="32" r="9" fill="#ffe8a8" opacity=".85"/>'
-    +'<path d="M0 62 L38 44 L72 60 L104 40 L140 58 L160 48 L160 90 L0 90 Z" fill="'+c[2]+'"/>'
-    +'<ellipse cx="'+(46+(i%4)*18)+'" cy="66" rx="7" ry="13" fill="#080706" opacity=".85"/>'
-    +'</svg>';
-  return "data:image/svg+xml,"+encodeURIComponent(svg)
-    .split("(").join("%28").split(")").join("%29");
-}
-/* ★ D · F 는 '한 프레임' 이다 — 같은 장면에서 인물만 한 걸음씩 옮겨 그린다.
-   (다른 스틸로 갈아 끼우면 '한 컷씩' 건너뛰는 것으로 읽힌다) */
-function 프레임그림(k){
-  const x=52+k*6, 흔들=k%2;
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90">'
-   +'<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1">'
-   +'<stop offset="0" stop-color="#424140"/><stop offset="1" stop-color="#100f0e"/>'
-   +'</linearGradient></defs>'
-   +'<rect width="160" height="90" fill="url(#f)"/>'
-   +'<circle cx="'+(118-k*0.8)+'" cy="23" r="10" fill="#ffe8a8" opacity=".8"/>'
-   +'<path d="M0 64 L'+(42-k)+' 50 L'+(80-k)+' 62 L'+(116-k)+' 48 L160 60 L160 90 L0 90 Z"'
-   +' fill="#1b1a19"/>'
-   +'<rect x="0" y="78" width="160" height="12" fill="#0f0e0d"/>'
-   /* 인물 — 머리 · 몸 · 두 다리 */
-   +'<circle cx="'+x+'" cy="47" r="4.6" fill="#080706"/>'
-   +'<path d="M'+(x-4.6)+' 53 L'+(x+4.6)+' 53 L'+(x+3.6)+' 68 L'+(x-3.6)+' 68 Z" fill="#080706"/>'
-   +'<path d="M'+(x-3)+' 68 L'+(x-6-흔들*3)+' 79" stroke="#080706" stroke-width="3.2"/>'
-   +'<path d="M'+(x+3)+' 68 L'+(x+6+흔들*3)+' 79" stroke="#080706" stroke-width="3.2"/>'
-   +'<path d="M'+(x-4.4)+' 56 L'+(x-9+흔들*4)+' 63" stroke="#080706" stroke-width="2.6"/>'
-   +'</svg>';
-  return "data:image/svg+xml,"+encodeURIComponent(svg)
-    .split("(").join("%28").split(")").join("%29");
-}
-function 가이드그림들(){
-  const out=[];
-  (HIST||[]).forEach(j=>(j.shots||[]).forEach(s=>{ if(out.length<12 && s && s.url) out.push(s.url); }));
-  for(let i=out.length;i<12;i++) out.push(그린장면(i));
-  return out;
-}
-function 가이드기록들(){
-  const 산것=(HIST||[]).filter(j=>!j.archived).slice(0,3);
-  if(산것.length) return 산것.map(j=>({
-    이름:j.name, 잔수:(j.shots||[]).length,
-    그림:((j.shots||[])[0]||{}).url||그린장면(0), 날:fmtDate(j.createdAt)}));
-  return [["샘플_레퍼런스.mp4",12],["인터뷰_02.mov",9],["무드컷.mp4",7]]
-    .map(([이름,잔수],i)=>({이름, 잔수, 그림:그린장면(i), 날:"오늘"}));
-}
-const 썸틀=(u,style,id,extra)=>
-  `<div class="gThumb${extra||""}"${id?` id="${id}"`:""} style="position:absolute;${style};`
-  +`background-image:url('${String(u).split("'").join("%27")}')"></div>`;
-const 연속그림=`<svg class="gIco" viewBox="0 0 24 24"><rect x="8" y="2.6" width="13.5" height="10"
-  rx="2" fill="#252423" stroke="#747372" stroke-width="1.3"/><rect x="5.2" y="5.3" width="14.3"
-  height="11" rx="2.1" fill="#2b2a29" stroke="#a1a09f" stroke-width="1.35"/><rect x="2.5" y="8"
-  width="15" height="12.5" rx="2.2" fill="#151413" stroke="#ebeae9" stroke-width="1.5"/>
-  <circle cx="6.4" cy="12" r="1.5" fill="#d8d2c6"/></svg>`;
-const 음원그림=`<svg class="gIco" viewBox="0 0 24 24"><g stroke="#6ee7b7" stroke-width="1.7"
-  stroke-linecap="round"><path d="M3 10.5v3"/><path d="M6.2 7.6v8.8"/><path d="M9.4 9.4v5.2"/></g>
-  <path d="M13.2 17.2V6.4l7-1.6v10.8" fill="none" stroke="#ebeae9" stroke-width="1.6"
-  stroke-linejoin="round"/><circle cx="11.6" cy="17.4" r="2.2" fill="#d8d2c6"/>
-  <circle cx="18.4" cy="15.8" r="2.2" fill="#d8d2c6"/></svg>`;
-
-/* ================= 무대 1 — 본 화면 (영상을 넣어 둔 상태) ================= */
-function 앱세우기(){
-  const 그림=가이드그림들(), 기록=가이드기록들();
-  const 왼쪽=idEl("gPart","gSide","left:10px;top:10px;width:186px;bottom:10px",
-     el("gTitle2","left:10px;top:8px","Reftown")
-    +idEl("gDrop","gDropZone","left:10px;top:24px;width:166px;height:28px","🎬 영상 파일 끌어다 놓기")
-    +idEl("gFld","gUrl","left:10px;top:58px;width:80px","<i id='gUrlTxt'>주소 붙여넣고 Enter</i>")
-    +idEl("gBtn","gQual","left:94px;top:58px;width:38px","1080p▾")
-    +idEl("gBtn key","gAdd","left:136px;top:58px","추가")
-    +el("gBtn","left:164px;top:58px","⚙")
-    +el("gLbl","left:10px;top:82px;font-size:8px","유튜브 · 비메오 · 인스타 · TVCF")
-    +idEl("gBtn","gRun","left:10px;top:162px;width:166px","추출 시작")
-    +idEl("gBar","gBar","left:10px;top:186px;width:166px","<i></i>")
-    +idEl("gLbl","gRunNote","left:10px;top:198px;font-size:8px;color:#9fe6c4;opacity:0","받는 중...")
-    /* 주소를 넣으면 대기열에 올라간다 — 여기서 '받기만' 도 고를 수 있다 */
-    +idEl("gRow","gQueue","left:10px;top:210px;width:166px;height:40px;opacity:0",
-        el("gNo","left:6px;top:6px","1")
-       +el("gLbl","left:20px;top:4px;font-size:8.5px","youtu.be/AbCd1234")
-       +el("gLbl","left:20px;top:15px;font-size:8px;color:#646362","1080p · 대기 중")
-       +idEl("gBtn sm","gGetVid","left:20px;top:24px","⬇ 영상다운")
-       +idEl("gBtn sm","gGetAud","left:80px;top:24px","♪ 음원만")
-       +el("gBtn sm","left:132px;top:24px","✕"))
-    +idEl("gLbl","gHistLbl","left:10px;top:212px","추출 기록")
-    +기록.map((j,i)=>idEl("gRow"+(i?"":" key"),"gHist"+i,"left:10px;top:"+(226+i*30)+"px;width:166px;height:26px",
-        el("gNo","left:6px;top:8px",String(기록.length-i))
-       +썸틀(j.그림,"left:20px;top:3px;width:34px;height:20px")
-       +el("gLbl","left:60px;top:2px;max-width:100px;overflow:hidden;text-overflow:ellipsis",j.이름)
-       +el("gLbl","left:60px;top:14px;font-size:8px;color:#646362",j.잔수+"장 · "+j.날))).join(""));
-
-  const 가운데=idEl("gPart","gPlayer","left:204px;top:10px;width:330px;bottom:10px",
-     el("gLbl","left:10px;top:8px","원본 영상  "+기록[0].이름)
-    +el("gHeart","left:246px;top:6px","♡")
-    +el("gBtn sm","left:262px;top:4px","📂 영상 위치")
-    +썸틀(그림[3],"left:10px;top:24px;width:310px;height:146px","gScreen")
-    +idEl("gLbl","gPlaying","left:18px;top:32px;color:#d8d2c6;font-size:10px;opacity:0","▶ 재생 중")
-    +idEl("gLbl","gFrameNo","left:268px;top:32px;color:#d8d2c6;font-size:9px;opacity:0","0초 13장")
-    +idEl("gLbl","gTime","left:10px;top:176px","0초 12장 / 1분 04초")
-    +idEl("gTrack","gTrack","left:10px;top:196px;width:310px")
-    /* ★ 구간은 재생바 위 칸에 따로 잡힌다 */
-    +el("gIoLane","left:10px;top:187px;width:310px")
-    +idEl("gBand","gBand","left:80px;top:187px;width:0")
-    +idEl("gFill","gFill","left:10px;top:196px;width:96px")
-    /* 눈금은 노란 줄보다 앞에 온다 — 뒤로 숨으면 보이지 않는다 */
-    +[46,102,158,214,262].map(x=>el("gMk","left:"+(10+x)+"px;top:193px")).join("")
-    +idEl("gHead","gPlayhead","left:102px;top:194px")
-    +idEl("gPin","gPinI","left:76px;top:178px;opacity:0")
-    +idEl("gPin","gPinO","left:256px;top:178px;opacity:0")
-    +el("gLbl","left:10px;top:214px","구간")
-    +idEl("gBtn sm","gInBtn","left:34px;top:210px","［ 인점")
-    +idEl("gBtn sm","gOutBtn","left:78px;top:210px","아웃점 ］")
-    +el("gLbl","left:134px;top:214px","내보내기")
-    +idEl("gBtn sm ico","gExp1","left:180px;top:208px",연속그림)
-    +idEl("gBtn sm ico","gExp2","left:210px;top:208px",음원그림)
-    +idEl("gBtn sm ico","gExp3","left:240px;top:208px","🎬")
-    +idEl("gBtn sm","gGrab","left:10px;top:236px","현재 화면 저장")
-    +idEl("gTag","gShift","left:238px;top:166px;opacity:0","⇧ Shift 누른 채")
-    +idEl("gTag","gToast","left:110px;top:150px;opacity:0","복사했습니다")
-    /* 복사한 컷을 그대로 받아 주는 다른 창 (웹 · 문서 · 피그마) */
-    +idEl("gWeb","gWeb","left:140px;top:72px;width:180px;height:104px;opacity:0",
-        el("gWebBar","left:0;top:0;right:0;height:14px",
-          el("gLbl","left:6px;top:2px;color:#646362","● ● ●  웹 · 문서 · 피그마"))
-       +[0,1,2,3].map(i=>idEl("gSlot","gSlot"+i,
-          "left:"+(6+(i%2)*86)+"px;top:"+(20+Math.floor(i/2)*40)+"px;"
-          +"width:80px;height:36px","")).join(""))
-    /* D · F — 재생 화면 위에 한 프레임씩 */
-    +idEl("gDF","gDF","left:10px;top:24px;width:310px;height:146px;opacity:0","")
-    /* 내보낸 것 */
-    +idEl("gTag","gOut","left:10px;top:150px;opacity:0","")
-    /* Tab — 영상 정보 · 코덱 */
-    +idEl("gInfo","gInfo","left:170px;top:32px;width:148px;height:112px;opacity:0",
-        el("gLbl","left:8px;top:5px;color:#e5e4e3","ℹ 영상 정보 · 코덱")
-       +[["파일",기록[0].이름],["해상도","1920×1080 (16:9)"],["길이","1분 04초"],
-         ["프레임","23.98 fps"],["용량","128.4 MB"],["코덱","H.264 · AAC"]].map((r,i)=>
-          el("gLbl","left:8px;top:"+(21+i*15)+"px;font-size:7.5px;color:#949392",r[0])
-         +el("gLbl","left:46px;top:"+(21+i*15)+"px;font-size:7.5px;color:#d6d5d4;"
-            +"max-width:94px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",r[1]))
-        .join(""))
-    /* 컷을 한 장에 모은 샷리스트 — 팀에 그대로 넘긴다 */
-    +idEl("gSheet","gSheet","left:26px;top:30px;width:278px;height:150px;opacity:0",
-        el("gLbl","left:6px;top:4px;color:#e5e4e3","샘플_샷리스트_분석프레임.png")
-       +[0,1,2,3,4,5,6,7,8].map(i=>
-          썸틀(그림[(i+1)%12],"left:"+(6+(i%3)*90)+"px;top:"+(18+Math.floor(i/3)*42)+"px;"
-            +"width:86px;height:38px")
-         +el("gNo","left:"+(9+(i%3)*90)+"px;top:"+(21+Math.floor(i/3)*42)+"px","CUT"+(i+1))).join(""))
-    /* 한 컷 안의 프레임들 — 분석 · 스타트가 무엇인지 그대로 보여준다 */
-    +idEl("gStrip","gStrip","left:10px;top:44px;width:310px;height:108px;opacity:0",
-        el("gLbl","left:4px;top:2px","CUT 3 · 한 컷 안의 프레임들")
-       /* ★ 다섯 장 모두 '같은 컷의 다른 순간' 이다 — 그림을 하나로 두고
-          흔들린 장면만 흐리게 해서, 한 컷 안이라는 것이 한눈에 보이게 한다 */
-       +[0,1,2,3,4].map(i=>
-          idEl("gCell"+([1,3,4].indexOf(i)>=0?" blur":""),"gSt"+i,
-            "left:"+(4+i*61)+"px;top:18px;width:57px;height:36px",
-            썸틀(그림[4],"left:0;top:0;right:0;bottom:0")
-           +el("gFrame","left:2px;bottom:2px",(i+1)+"번째 장")
-           +(i?"":idEl("gNum","gStA","left:2px;top:2px","첫 장"))
-           +(i===2?idEl("gNum","gStB","left:2px;top:2px","또렷"):""))).join("")
-       +idEl("gLbl","gStNote","left:4px;top:62px;color:#9fe6c4;font-size:8.5px","")));
-
-  const 오른쪽=idEl("gPart","gCuts","left:542px;top:10px;right:10px;bottom:10px",
-     idEl("gLbl","gCutN","left:10px;top:8px","캡쳐된 컷 6장")
-    +idEl("gBtn sm key","gTabA","left:10px;top:24px","분석 프레임")
-    +idEl("gBtn sm","gTabS","left:80px;top:24px","스타트")
-    /* 컷을 고르면 위에 뜨는 줄 — 실제 화면 그대로 (병합 · ♥ · ⬇ 저장 · 📋 복사 · 해제) */
-    +idEl("gSel","gSelBar","left:10px;top:44px;width:172px;height:18px;opacity:0",
-        idEl("gLbl","gSelN","left:5px;top:4px;color:#d8d2c6","2장")
-       +idEl("gBtn sm","gSelMerge","left:26px;top:1px","⧉")
-       +idEl("gBtn sm","gSelFav","left:48px;top:1px","♥")
-       +idEl("gBtn sm","gSelDl","left:70px;top:1px","⬇ 저장")
-       +idEl("gBtn sm","gSelCopy","left:118px;top:1px","📋")
-       +idEl("gBtn sm","gSelClr","left:140px;top:1px","해제"))
-    +[0,1,2,3,4,5].map(i=>
-        idEl("gCell","gCell"+i,"left:"+(10+(i%2)*86)+"px;top:"+(66+Math.floor(i/2)*56)+"px;"
-          +"width:78px;height:46px",
-          썸틀(그림[(i+2)%12],"left:0;top:0;right:0;bottom:0","gCut"+i)
-         +el("gNo","left:4px;top:4px","CUT"+(i+1))
-         +idEl("gHeart","gHeart"+i,"right:4px;top:3px","♡"))).join("")
-    /* 저장 네이밍 — 지금 화면 그대로: 칸 세 개 · _01 · [기본] · 미리보기 */
-    +el("gLbl","left:10px;top:240px","저장 네이밍")
-    +idEl("gFld","gSeg0","left:10px;top:254px;width:44px","<i>샘플</i>")
-    +el("gLbl","left:57px;top:258px","_")
-    +idEl("gFld","gSeg1","left:64px;top:254px;width:44px","<i>추가</i>")
-    +el("gLbl","left:111px;top:258px","_")
-    +idEl("gFld","gSeg2","left:118px;top:254px;width:44px","<i>추가</i>")
-    +idEl("gNum","gNo01","left:10px;top:276px","_01")
-    +idEl("gBtn sm","gBase","left:38px;top:274px","기본")
-    +idEl("gLbl","gFileName","left:76px;top:278px;color:#d8d2c6;font-size:8px","샘플_01.png"));
-
-  /* ★ Enter — 창 하나를 통째로 덮어야 '전체화면' 으로 보인다 */
-  const 큰창=`<div class="gFull" id="gFull" style="left:6px;top:6px;right:6px;bottom:6px;`
-    +`opacity:0;background-image:url('`+String(그림[3]).split("'").join("%27")+`')">`
-    +el("gTag","left:10px;top:10px","⤢ 전체화면 — Esc 로 나갑니다")
-    +`</div>`;
-  return `<div class="gApp" id="gApp">${왼쪽}${가운데}${오른쪽}${큰창}`
-    +`<div class="gSpot" id="gSpot" style="opacity:0"></div></div>`;
-}
-
-/* ================= 무대 2 — 즐겨찾기 보관함 ================= */
-function 보관함세우기(){
-  const 그림=가이드그림들();
-  const 카드=(i,id)=>idEl("gCell","a"+id,칸꼴(4,0,58),
-      썸틀(그림[i%12],"left:0;top:0;right:0;bottom:0",id)
-     +el("gHeartS","right:4px;top:3px","♥"));
-  const 왼쪽=idEl("gPart","aSide","left:10px;top:44px;width:150px;bottom:10px",
-     el("gLbl","left:10px;top:8px","폴더")
-    +idEl("gRow key","aFolderAll","left:10px;top:24px;width:130px;height:26px",
-        el("gLbl","left:8px;top:8px;color:#1a1a1a;font-weight:700","🗂 전체")
-       +el("gLbl","left:104px;top:8px;color:#1a1a1a","24"))
-    +idEl("gRow","aFolder1","left:10px;top:56px;width:130px;height:26px",
-        el("gLbl","left:8px;top:8px","🎬 인물")+el("gLbl","left:106px;top:8px","8"))
-    +idEl("gRow","aFolder2","left:10px;top:88px;width:130px;height:26px",
-        el("gLbl","left:8px;top:8px","💡 조명")+el("gLbl","left:106px;top:8px","5"))
-    +el("gBtn","left:10px;top:120px;width:130px","＋ 새 폴더")
-    +el("gLbl","left:10px;top:154px;font-size:8px;color:#646362",
-        "스틸을 폴더 칸에 끌어다 놓으면")
-    +el("gLbl","left:10px;top:166px;font-size:8px;color:#646362","그대로 정리됩니다"));
-  const 오른쪽=idEl("gPart","aMain","left:170px;top:44px;right:10px;bottom:10px",
-     el("gLbl","left:10px;top:8px","전체  24개")
-    +idEl("gBtn sm","aSize2","left:392px;top:4px","2×")
-    +idEl("gBtn sm key","aSize4","left:422px;top:4px","4×")
-    +idEl("gBtn sm","aSize8","left:452px;top:4px","8×")
-    +idEl("gRow","aBar","left:10px;top:26px;width:480px;height:22px",
-        el("gLbl","left:8px;top:6px;font-size:8.5px",
-          "눌러서 고르기 · 두 번 눌러 크게 보기 · 폴더 칸에 던져 넣기")
-       +el("gBtn sm","left:290px;top:3px","전체 선택")
-       +el("gBtn sm","left:342px;top:3px","⬇ 저장")
-       +el("gBtn sm","left:386px;top:3px","📁 폴더로")
-       +el("gBtn sm","left:442px;top:3px","♡ 해제"))
-    +[0,1,2,3,4,5].map(i=>카드(i+1,"Card"+i)).join("")
-    +idEl("gLbl","aFoldLbl","left:10px;top:134px","🎬 인물   8개")
-    +[0,1,2,3,4,5].map(i=>카드(i+5,"Cut"+i)).join(""));
-  return `<div class="gApp" id="gApp">`
-    +el("gLbl","left:16px;top:12px;font-size:12px;color:#f871a0;font-weight:700","♥ 즐겨찾기 보관함")
-    +el("gLbl","left:132px;top:15px","모아온 영감 24개 · 폴더 3개")
-    +el("gBtn sm","left:640px;top:10px","✕ 닫기  Esc")
-    +왼쪽+오른쪽
-    +`<div class="gSpot" id="gSpot" style="opacity:0"></div></div>`;
-}
-
-/* ================= 무대 3 — 비교 재생 ================= */
-function 비교세우기(){
-  const 이름=["내영상_v1.mp4","내영상_v2.mp4"], 색=["#d8d2c6","#5eb8ff"], 글=["A","B"];
-  const 칩=i=>`<span class="gCChip" style="background:${색[i]}">${글[i]}</span>`;
-  const 위=el("gLbl","left:16px;top:10px;font-size:12px;color:#5eb8ff;font-weight:700","◫ 비교 재생")
-    +el("gLbl","left:96px;top:13px","내 영상 A · B 버전을 함께 재생합니다")
-    +idEl("gBtn sm","cAdd","left:290px;top:9px","＋ 영상 추가")
-    /* 보는 방식 — 단추 셋이 한 줄로 붙어 있다 (진짜 화면과 같다) */
-    +idEl("gBtn sm","cV_side","left:360px;top:9px;border-radius:6px 0 0 6px","◫ 나란히")
-    +idEl("gBtn sm","cV_mix","left:409px;top:9px;border-radius:0","◩ 겹쳐 보기")
-    +idEl("gBtn sm","cV_diff","left:473px;top:9px;border-radius:0 6px 6px 0","◪ 차이")
-    +idEl("gBtn sm","cExp","left:520px;top:9px;color:#8fe3b5;border-color:#3d7a5c","⬇ 내보내기")
-    +idEl("gBtn sm","cKeys","left:588px;top:9px","⌨ 단축키")
-    +el("gBtn sm","left:650px;top:9px","✕ 닫기  Esc");
-  const 무대=idEl("gPart","cStage","left:10px;top:32px;width:720px;height:176px;background:#000",
-     idEl("gCEmpty","cEmpty","left:150px;top:34px;width:420px;height:106px",
-        "<b>비교할 영상을 넣어주세요</b>영상 파일을 끌어다 놓거나, 파일 · 영상 주소를 복사해 Ctrl+V")
-    +[0,1].map(i=>idEl("gCImg","cImg"+i,"left:4px;top:4px;width:354px;height:168px;opacity:0")).join("")
-    +idEl("gLbl","cMsg","left:462px;top:80px;color:#d0cfce;font-size:10px;opacity:0",
-        "youtu.be/AbCd1234 · 받는 중...")
-    +[0,1].map(i=>idEl("gCTag","cTag"+i,"left:10px;top:10px;opacity:0",칩(i)+이름[i])).join("")
-    +[0,1].map(i=>idEl("gCSnd","cSnd"+i,"left:10px;top:150px;opacity:0;--c:"+색[i])).join("")
-    /* Tab — 칸마다 영상 정보 */
-    +[0,1].map(i=>idEl("gCDet","cDet"+i,"left:230px;top:10px;opacity:0;--c:"+색[i],
-        [["파일",이름[i]],["해상도","1920×1080 (16:9)"],["길이","00:01:04:00"],["프레임","23.976 fps"],
-         ["영상 코덱",i?"hevc · Main 10":"h264 · High"],["소리","aac 2ch 48kHz"]]
-        .map(r=>`<span>${r[0]}</span><b>${r[1]}</b>`).join(""))).join("")
-    /* E — 내보내기 창 (이름 · 저장할 곳 · 범위 · 모습) */
-    +idEl("gCEx","cExDlg","left:190px;top:12px;width:340px;height:152px;opacity:0",
-        el("gLbl","left:12px;top:8px;font-size:10.5px;color:#ebeae9;font-weight:700","⬇ 비교 영상 내보내기")
-       +el("gLbl","left:12px;top:32px","이름")
-       +idEl("gFld","cExName","left:66px;top:28px;width:226px","<i id='cExNameTxt' class='on'></i>")
-       +el("gLbl","left:298px;top:32px",".mp4")
-       +el("gLbl","left:12px;top:57px","저장할 곳")
-       +el("gLbl","left:66px;top:57px;color:#d0cfce","…/검수/비교 재생")
-       +el("gBtn sm","left:248px;top:54px","📂 폴더 바꾸기")
-       +el("gLbl","left:12px;top:81px","범위")
-       +idEl("gBtn sm","cExAll","left:66px;top:78px","전체")
-       +idEl("gBtn sm","cExRange","left:102px;top:78px","잡아둔 구간  I ~ O")
-       +el("gLbl","left:12px;top:105px","모습")
-       +el("gBtn sm","left:66px;top:102px","◫ 나란히")
-       +el("gBtn sm key","left:116px;top:102px","◩ 겹쳐 보기")
-       +el("gBtn sm","left:180px;top:102px","◪ 차이")
-       +idEl("gBtn sm key","cExGo","left:270px;top:128px","내보내기")
-       +idEl("gBar","cExBar","left:12px;top:134px;width:240px;opacity:0","<i></i>"))
-    +idEl("gTag","cExDone","left:228px;top:76px;opacity:0","✓ 비교_v1_vs_v2.mp4 — 영상 한 편으로 저장했습니다")
-    +idEl("gCKey","cKey","left:326px;top:112px;opacity:0"));
-  const 줄=idEl("gBtn sm key","cPlay","left:16px;top:214px","▶")
-    +idEl("gLbl","cTC","left:44px;top:217px;color:#e5e4e3;font-weight:700","00:00:00:00")
-    +el("gBtn sm","left:124px;top:214px","🔁 반복")
-    +idEl("gBtn sm","cMute","left:652px;top:214px","🔊 소리 켜짐");
-  const 타임라인=idEl("gPart","cTL","left:10px;top:236px;width:720px;height:86px",
-     el("gLbl","left:8px;top:5px","타임라인")
-    +[0,1,2,3,4,5,6,7].map(k=>el("gLbl","left:"+(160+k*70)+"px;top:5px;font-size:8px;color:#646362",
-        "0"+k+":00")).join("")
-    +[0,1].map(i=>idEl("gRow","cRow"+i,"left:6px;top:"+(22+i*30)+"px;width:144px;height:24px;opacity:0",
-        `<div style="position:absolute;left:5px;top:6px">${칩(i)}</div>`
-       +el("gLbl","left:22px;top:7px;max-width:88px;overflow:hidden;text-overflow:ellipsis",이름[i])
-       +idEl("gLbl","cHS"+i,"left:122px;top:5px;font-size:11px","🔊"))).join("")
-    +[0,1].map(i=>idEl("gCClip","cClip"+i,
-        "left:160px;top:"+(23+i*30)+"px;width:"+(i?400:470)+"px;opacity:0;--c:"+색[i],
-        글[i]+" · "+이름[i])).join("")
-    /* I · O 로 잡아둔 구간 */
-    +idEl("gCRange","cRange","left:230px;top:2px;width:170px;height:82px;opacity:0")
-    +idEl("gCHead","cHeadLine","left:160px;top:2px;height:82px"));
-  return `<div class="gApp" id="gApp">${위}${무대}${줄}${타임라인}`
-    +`<div class="gSpot" id="gSpot" style="opacity:0"></div></div>`;
-}
-/* 비교 재생 무대를 한 번에 차린다 — 장면마다 '지금 어떤 모습이어야 하는지' 를 통째로 적는다
-   (슬라이드바로 아무 장면에나 건너뛰어도 앞 장면의 흔적이 남지 않게).
-     칸 0~2 · 보기 side|mix|diff · 크게 null|0|1 · 밀림 B 막대를 민 만큼(px)
-     머리 재생 머리(px) · 소리 [A,B] · 프레임 지금 장 · 받는중 B 를 웹에서 받는 중
-     정보 칸마다 영상 정보 · 구간 I~O 를 잡아 둠
-     내보내기 null | "dlg" 창 | "range" 구간을 고름 | "run" 뽑는 중 | "done" 끝남 */
-function 비교꼴(o){
-  o=Object.assign({칸:2, 보기:"side", 크게:null, 밀림:0, 머리:40, 소리:[true,false],
-                   프레임:0, 받는중:false, 정보:false, 구간:false, 내보내기:null}, o||{});
-  const 하나=o.크게!=null, 겹=o.보기!=="side" && !하나;
-  보임("cEmpty", o.칸===0);
-  [0,1].forEach(i=>{
-    const 있다=i<o.칸, 보인다=있다 && (!하나 || o.크게===i);
-    const 넓게=겹 || 하나 || o.칸===1;
-    const x=넓게?4:4+i*358, w=넓게?712:354;
-    const im=$("cImg"+i);
-    if(im){
-      im.style.left=x+"px"; im.style.width=w+"px";
-      /* 겹쳐 보기는 위 칸을 50% 로, 차이는 아래 그림과 다른 만큼만 남긴다 — 진짜 화면과 같은 방식이다 */
-      im.style.opacity = !보인다 ? 0 : (겹 && i===1 && o.보기==="mix") ? .5 : 1;
-      im.style.mixBlendMode = (겹 && i===1 && o.보기==="diff") ? "difference" : "";
-      im.style.backgroundImage = (i===1 && o.받는중) ? "none"
-        : "url('"+프레임그림(o.프레임+(i?3:0))+"')";
-    }
-    const tg=$("cTag"+i);
-    if(tg){ tg.style.left=(x+6)+"px"; tg.style.top=(10+(겹?i*18:0))+"px"; tg.style.opacity=보인다?1:0; }
-    const sn=$("cSnd"+i), 켬=!!o.소리[i];
-    if(sn){
-      sn.style.left=(x+6)+"px"; sn.style.top=(150-(겹?i*22:0))+"px";
-      sn.style.opacity = 보인다 && !(i===1 && o.받는중) ? 1 : 0;
-      sn.classList.toggle("on",켬);
-      sn.textContent=(겹?"AB"[i]+" ":"")+(켬?"🔊 소리 켜짐":"🔇 소리 꺼짐");
-    }
-    const dt=$("cDet"+i);
-    if(dt){ dt.style.left=(x+w-146)+"px"; dt.style.top=(10+(겹?i*82:0))+"px";
-            dt.style.opacity = o.정보 && 보인다 ? 1 : 0; }
-    const hs=$("cHS"+i); if(hs){ hs.textContent=켬?"🔊":"🔇"; hs.style.color=켬?"#e5e4e3":"#ff9a9a"; }
-    보임("cRow"+i,있다);
-    const cl=$("cClip"+i);
-    if(cl){ cl.style.opacity=있다?(i===1&&o.받는중?.45:1):0; cl.style.left=(160+(i?o.밀림:0))+"px"; }
-  });
-  보임("cMsg",o.받는중);
-  ["side","mix","diff"].forEach(k=>켜기("cV_"+k, o.보기===k));
-  보임("cRange", o.구간);
-  /* 내보내기 — 창이 뜨고, 이름이 적히고, 막대가 차고, 다 됐다고 알린다 */
-  const 뽑=o.내보내기;
-  보임("cExDlg", 뽑==="dlg" || 뽑==="range" || 뽑==="run");
-  보임("cExDone", 뽑==="done");
-  켜기("cExAll", 뽑==="dlg"); 켜기("cExRange", 뽑==="range" || 뽑==="run");
-  보임("cExBar", 뽑==="run"); 보임("cExGo", 뽑!=="run");
-  const 막대=$("cExBar"); if(막대) 막대.classList.toggle("run", 뽑==="run");
-  const 적힌=$("cExNameTxt"); if(적힌 && 뽑!=="dlg") 적힌.textContent="비교_v1_vs_v2";
-  const h=$("cHeadLine"); if(h){ h.style.left=(160+o.머리)+"px"; h.style.opacity=o.칸?1:0; }
-  const 장=Math.round(o.머리*0.6), p=n=>String(n).padStart(2,"0");
-  const tc=$("cTC"); if(tc) tc.textContent="00:00:"+p(Math.floor(장/24))+":"+p(장%24);
-  const pl=$("cPlay"); if(pl) pl.textContent=o.도는중?"⏸":"▶";
-}
-/* 지금 누른 글쇠를 화면 한가운데에 큼직하게 띄운다 — 눌리는 시늉까지 */
-function 글쇠누름(글){
-  const e=$("cKey"); if(!e) return;
-  e.textContent=글; e.style.opacity=1; e.style.transform="translateY(3px) scale(.94)";
-  뒤에(170,()=>{ e.style.transform=""; });
-  뒤에(1250,()=>{ e.style.opacity=0; });
-}
-
-/* ---------- 보관함 한 줄에 몇 장 ---------- */
-let 칸수=4;
-function 칸재기(n){
-  const 사이=(n===8?6:8);
-  const 너비=Math.floor((540-(n-1)*사이)/n);
-  return { 사이, 너비, 높이:Math.round(너비*9/16) };
-}
-function 칸꼴(n,i,시작){
-  const {사이,너비,높이}=칸재기(n);
-  const 칸=i%n, 줄=Math.floor(i/n);
-  return "left:"+(10+칸*(너비+사이))+"px;top:"+(시작+줄*(높이+10))+"px;"
-       + "width:"+너비+"px;height:"+높이+"px";
-}
-function 보기바꾸기(n){
-  칸수=n;
-  const {높이}=칸재기(n);
-  const 놓기=(id,꼴)=>{ const e=$(id); if(!e) return;
-    꼴.split(";").forEach(한쌍=>{ const [k,v]=한쌍.split(":");
-      if(k) e.style[k.trim()]=v; }); };
-  [0,1,2,3,4,5].forEach(i=>놓기("aCard"+i, 칸꼴(n,i,58)));
-  const 아래=58+Math.ceil(6/n)*(높이+10)+2;
-  const L=$("aFoldLbl"); if(L) L.style.top=아래+"px";
-  [0,1,2,3,4,5].forEach(i=>놓기("aCut"+i, 칸꼴(n,i,아래+18)));
-  [2,4,8].forEach(k=>켜기("aSize"+k, k===n));
-}
-/* ---------- 장면 적용 ---------- */
-let 지금무대=null, 동작들=[];
-const 보임=(id,on)=>{ const e=$(id); if(e) e.style.opacity=on?1:0; };
-const 켜기=(id,on)=>{ const e=$(id); if(e) e.classList.toggle("key",!!on); };
-const 뒤에=(ms,fn)=>동작들.push(setTimeout(fn,ms));
-function 동작멈춤(){ 동작들.forEach(clearTimeout); 동작들=[]; }
-function 무대세우기(어느){
-  if(지금무대===어느) return;
-  지금무대=어느;
-  const st=$("gStage");
-  st.classList.add("swap");
-  st.innerHTML = 어느==="arc" ? 보관함세우기() : 어느==="cmp" ? 비교세우기() : 앱세우기();
-  if(어느==="arc") 보기바꾸기(4);
-  setTimeout(()=>st.classList.remove("swap"),30);
-}
-function 장면적용(s){
-  동작멈춤();
-  무대세우기(s.무대||"app");
-  const [x,y,w,h]=s.창||[0,0,GW,GH];
-  const z=Math.min(GW/w, GH/h, 2.4);
-  $("gApp").style.transform=
-    `translate(${(GW-w*z)/2-x*z}px, ${(GH-h*z)/2-y*z}px) scale(${z})`;
-  덮개치우기();
-  if(s.차림) s.차림();
-  /* ★ 동그라미로 짚지 않는다 — 볼 곳만 환하게 두고 나머지를 어둡게 덮는다.
-     자리는 차림이 끝난 뒤에 잰다 (칸이 밀려 있으면 엉뚱한 곳을 비춘다) */
-  const sp=$("gSpot");
-  if(sp){
-    const 곳 = (typeof s.구역==="string"
-             || (Array.isArray(s.구역) && typeof s.구역[0]==="string"))
-             ? 자리들(s.구역, s.여백) : s.구역;
-    if(곳){
-      sp.style.left=곳[0]+"px"; sp.style.top=곳[1]+"px";
-      sp.style.width=곳[2]+"px"; sp.style.height=곳[3]+"px";
-      sp.style.opacity=1;
-    } else sp.style.opacity=0;
-  }
-  if(s.동작) 뒤에(700, s.동작);
-}
-
-/* ---------- 작은 손짓들 ---------- */
-const 그림들=()=>가이드그림들();
-function 머리옮기기(px){
-  const f=$("gFill"), h=$("gPlayhead");
-  if(f) f.style.width=px+"px";
-  if(h) h.style.left=(10+px-4)+"px";
-}
-function 화면바꾸기(i){
-  const sc=$("gScreen");
-  if(sc) sc.style.backgroundImage=`url('${String(그림들()[i%12]).split("'").join("%27")}')`;
-}
-function 컷고르기(){
-  const 고른=[].slice.call(arguments);
-  [0,1,2,3,4,5].forEach(k=>{ const c=$("gCell"+k); if(c) c.classList.toggle("sel",고른.indexOf(k)>=0); });
-  /* 고르면 위에 줄이 뜬다 — 진짜 화면과 같다 */
-  보임("gSelBar", 고른.length>0);
-  const n=$("gSelN"); if(n) n.textContent=고른.length+"장";
-}
-function 하트채우기(i,on){
-  const h=$("gHeart"+i);
-  if(h){ h.textContent=on?"♥":"♡"; h.classList.toggle("on",!!on); }
-}
-function 컷숨기기(i,on){ const c=$("gCell"+i); if(c) c.classList.toggle("gone",!!on); }
-
-const 전체창=[0,0,GW,GH];
-/* 작은 손짓 몇 가지 더 */
-function 띠보이기(on,어느){
-  보임("gStrip",on);
-  흔들림(true);
-  보임("gStA", 어느==="start");
-  보임("gStB", 어느==="sharp");
-  const n=$("gStNote");
-  if(n) n.textContent = 어느==="start" ? "컷이 시작되는 첫 장을 뽑습니다"
-                      : 어느==="sharp" ? "흔들리지 않은, 가장 또렷한 한 장을 뽑습니다" : "";
-  [0,1,2,3,4].forEach(i=>{ const c=$("gSt"+i);
-    if(c) c.classList.toggle("sel", (어느==="start"&&i===0)||(어느==="sharp"&&i===2)); });
-}
-/* ★ 짚는 자리는 '그 단추의 진짜 자리' 를 재서 쓴다 — 눈대중으로 적으면 늘 삐져나온다 */
-function 잰자리(id){
-  const e=$(id); if(!e) return null;
-  let x=0, y=0, n=e; const 끝=$("gApp");
-  while(n && n!==끝){ x+=n.offsetLeft; y+=n.offsetTop; n=n.offsetParent; }
-  return [x,y,e.offsetWidth,e.offsetHeight];
-}
-function 자리들(ids,여백){
-  const 목=[].concat(ids).map(잰자리).filter(Boolean);
-  if(!목.length) return null;
-  const x1=Math.min.apply(null,목.map(r=>r[0])), y1=Math.min.apply(null,목.map(r=>r[1]));
-  const x2=Math.max.apply(null,목.map(r=>r[0]+r[2])), y2=Math.max.apply(null,목.map(r=>r[1]+r[3]));
-  const p=(여백==null?6:여백);
-  return [x1-p, y1-p, (x2-x1)+p*2, (y2-y1)+p*2];
-}
-/* ★ 덮개(웹 창 · 전체화면 · 정보 · 샷리스트)는 장면이 바뀌면 무조건 걷는다 —
-   슬라이드바로 되돌아갔을 때 남아서 화면을 가리던 일이 있었다 */
-function 덮개치우기(){
-  ["gWeb","gFull","gInfo","gSheet","gDF","gOut","gStrip","gShift","cKey"].forEach(id=>보임(id,false));
-  const 끌던것=$("cDrag"); if(끌던것) 끌던것.remove();
-  붙인것지우기();
-}
-function 프레임보이기(k){
-  const e=$("gDF"); if(!e) return;
-  e.style.backgroundImage="url('"+프레임그림(k)+"')";
-  e.style.opacity=1;
-}
-function 내보낸것(말){
-  const e=$("gOut"); if(!e) return;
-  e.textContent=말; e.style.opacity=말?1:0;
-}
-/* 띠의 흔들린 장면 흐리게 — D · F 를 보여줄 때는 끈다 */
-function 흔들림(on){
-  [1,3,4].forEach(i=>{ const c=$("gSt"+i); if(c) c.classList.toggle("blur",!!on); });
-}
-/* 띠에서 지금 보고 있는 한 장을 짚는다 */
-function 프레임짚기(i){
-  [0,1,2,3,4].forEach(k=>{ const c=$("gSt"+k); if(c) c.classList.toggle("sel",k===i); });
-}
-function 큰화면(on){
-  /* 전체화면은 지금 보고 있는 그 화면이어야 한다 */
-  const e=$("gFull"), sc=$("gScreen");
-  if(e && sc && on) e.style.backgroundImage=getComputedStyle(sc).backgroundImage;
-  보임("gFull",on);
-}
-function 정보보이기(on){ 보임("gInfo",on); }
-/* 한 프레임씩 — 그림을 바꾸지 않고 아주 조금만 민다
-   (그림을 통째로 바꾸면 '한 컷씩 건너뛰는' 것처럼 보인다) */
-function 한프레임(i){
-  const sc=$("gScreen");
-  if(sc) sc.style.backgroundPosition=(50+i*1.6)+"% "+(50+i*0.7)+"%";
-}
-/* 복사한 컷이 다른 창에 그대로 붙는다 */
-function 붙여넣기(n){
-  const 칸=$("gSlot"+n), 컷=$("gCut"+n);
-  if(!칸) return;
-  if(컷) 칸.style.backgroundImage=getComputedStyle(컷).backgroundImage;
-  칸.classList.add("on");
-}
-function 붙인것지우기(){
-  [0,1,2,3].forEach(i=>{ const c=$("gSlot"+i);
-    if(c){ c.classList.remove("on"); c.style.backgroundImage=""; } });
-}
-function 내보내기끄기(){ [1,2,3].forEach(i=>켜기("gExp"+i,false)); }
-function 구간보이기(){
-  보임("gPinI",true); 보임("gPinO",true); 머리옮기기(250);
-  const b=$("gBand"); if(b) b.style.width="180px";
-}
-function 구간지우기(){
-  보임("gPinI",false); 보임("gPinO",false);
-  const b=$("gBand"); if(b) b.style.width="0";
-}
-function 대기열보이기(on){
-  보임("gQueue",on);
-  const l=$("gHistLbl"); if(l) l.style.top=on?"256px":"212px";
-  [0,1,2].forEach(i=>{ const h=$("gHist"+i);
-    if(h) h.style.top=(on?270:226)+i*30+"px"; });
-}
-const GUIDE=[
-/* ---------------- ① 이게 무엇인가 ---------------- */
-{ t:"① 이 프로그램이 하는 일", 장면:[
-  { 말:"영상을 <b>편집</b>하는 프로그램이 아니에요 — 레퍼런스를 <b>모으고 · 골라 보고 · 나누는</b> 도구입니다.",
-    창:전체창, ms:4200,
-    차림:()=>{ 띠보이기(false); 대기열보이기(false); 컷고르기(); 구간지우기(); 내보내기끄기(); } },
-  { 말:"왼쪽 — 영상을 <b>넣는 자리</b>. 파일도 주소도 여기로 넣고, 지나간 것은 <b>기록</b>에 남습니다.",
-    창:[6,14,196,310], 구역:"gSide", ms:3400 },
-  { 말:"가운데 — <b>원본 영상</b>을 보는 자리. 필요하면 <b>원하는 구간만</b> 따로 뽑아 둘 수 있어요.",
-    창:[200,14,338,310], 구역:"gPlayer", ms:3600 },
-  { 말:"오른쪽 — 영상에서 뽑아낸 <b>컷 리스트</b>. 이 목록이 그대로 <b>레퍼런스</b>가 됩니다.",
-    창:[534,14,204,310], 구역:"gCuts", ms:3600 },
-]},
-/* ---------------- ② 넣기 · 받기 ---------------- */
-{ t:"② 영상 넣기 — 파일도, 주소도", 장면:[
-  { 말:"가지고 있는 영상은 여기에 <b>툭 끌어다 놓으면</b> 됩니다. 여러 개를 한꺼번에 놓아도 괜찮아요.",
-    창:[6,14,196,46], 구역:"gDropZone", ms:3800,
-    차림:()=>{ 대기열보이기(false); 띠보이기(false);
-      const t=$("gUrlTxt"); if(t){ t.textContent="주소 붙여넣고 Enter"; t.classList.remove("on"); }
-      켜기("gRun",false); $("gBar").classList.remove("run"); 보임("gRunNote",false);
-      const d=$("gDrag"); if(d) d.remove(); },
-    동작:()=>{ /* 파일 하나를 끌어다 놓는 시늉 */
-      const p=$("gSide"); if(!p) return;
-      const box=document.createElement("div");
-      box.id="gDrag"; box.className="gDragFile";
-      box.innerHTML="🎬 레퍼런스_01.mp4";
-      p.appendChild(box);
-      뒤에(60,()=>box.classList.add("go"));
-      뒤에(1000,()=>{ const dz=$("gDropZone"); if(dz) dz.classList.add("hot"); });
-      뒤에(1500,()=>{ box.classList.add("drop"); });
-      뒤에(2000,()=>{ const dz=$("gDropZone"); if(dz) dz.classList.remove("hot");
-                      box.remove(); 대기열보이기(true); }); } },
-  { 말:"유튜브 · 비메오 · 인스타는 <b>주소를 붙여넣고 [추가]</b> — 받아오는 것까지 알아서 합니다.",
-    창:[6,50,196,44], 구역:["gUrl","gAdd"], ms:3800,
-    차림:()=>{ 대기열보이기(false); const t=$("gUrlTxt"); if(t){ t.textContent=""; t.classList.add("on"); } },
-    동작:()=>{ const t=$("gUrlTxt"); if(!t) return;
-      const 글="https://youtu.be/AbCd1234";
-      글.split("").forEach((c,i)=>뒤에(40*i,()=>{ t.textContent=글.slice(0,i+1); }));
-      뒤에(1300,()=>대기열보이기(true)); } },
-  { 말:"컷 리스트는 필요 없고 <b>영상만 [⬇ 영상다운]</b> · <b>소리만 [♪ 음원만]</b> — 파일만 받아 둡니다.",
-    창:[6,198,196,72], 구역:["gGetVid","gGetAud"], ms:4000,
-    차림:()=>{ const t=$("gUrlTxt"); if(t){ t.textContent="https://youtu.be/AbCd1234"; t.classList.add("on"); }
-               대기열보이기(true); },
-    동작:()=>{ 켜기("gGetVid",true);
-      뒤에(1200,()=>{ const n=$("gRunNote");
-        if(n){ n.textContent="✓ [받은 영상] 폴더에 저장했습니다"; n.style.opacity=1; } }); } },
-  { 말:"받을 <b>화질</b>도 미리 정해 두세요 — 4K 까지, 1080p 까지처럼요.",
-    창:[6,50,196,44], 구역:"gQual", ms:3200,
-    차림:()=>{ 켜기("gGetVid",false); 보임("gRunNote",false); 대기열보이기(false); } },
-  { 말:"<b>[추출 시작]</b> 한 번이면 받아오기부터 <b>컷 리스트 만들기</b>까지 혼자 다 합니다.",
-    창:[6,150,196,72], 구역:["gRun","gBar"], ms:4200,
-    동작:()=>{ 켜기("gRun",true); $("gBar").classList.add("run"); 보임("gRunNote",true);
-      const n=$("gRunNote"); if(n) n.textContent="받는 중...";
-      뒤에(1500,()=>{ if(n) n.textContent="컷 뽑는 중..."; }); } },
-  { 말:"끝난 것은 <b>기록</b>에 쌓입니다. <b>원본 영상도 함께</b> 남아 있어 언제든 다시 열어 볼 수 있어요.",
-    창:[6,196,196,132], 구역:["gHistLbl","gHist0","gHist1","gHist2"], ms:4000,
-    차림:()=>{ 대기열보이기(false); $("gBar").classList.remove("run"); 켜기("gRun",false);
-               const n=$("gRunNote");
-               if(n){ n.textContent="✓ 12장을 뽑았습니다"; n.style.opacity=1; } } },
-]},
-/* ---------------- ③ 뽑힌 컷 다루기 ---------------- */
-{ t:"③ 컷 리스트 — 레퍼런스 목록 만들기", 장면:[
-  /* ★ 먼저 '무엇이 생기는지' — 샷리스트가 쭈르륵 쌓이는 모습부터 */
-  { 말:"<b>컷</b>은 장면이 바뀌기 전까지의 한 토막. 컷마다 <b>또렷한 한 장</b>씩 골라 <b>컷 리스트</b>가 쭈르륵 세워집니다.",
-    창:[534,14,204,250], 구역:["gCutN","gCell0","gCell5"], ms:4600,
-    차림:()=>{ 대기열보이기(false); 보임("gRunNote",false); 띠보이기(false); 컷고르기();
-      켜기("gTabA",true); 켜기("gTabS",false);
-      [0,1,2,3,4,5].forEach(i=>{ 컷숨기기(i,true); const c=$("gCut"+i);
-        if(c) c.style.backgroundImage=`url('${String(그림들()[(i+2)%12]).split("'").join("%27")}')`; });
-      const n=$("gCutN"); if(n) n.textContent="캡쳐된 컷 6장"; },
-    동작:()=>{ [0,1,2,3,4,5].forEach(i=>뒤에(260*i,()=>컷숨기기(i,false))); } },
-  { 말:"기본은 <b>분석 프레임</b>. 위에서 <b>스타트 프레임</b>으로 바꾸면 같은 리스트를 <b>컷이 시작되는 순간</b>으로 봅니다.",
-    창:[534,14,204,120], 구역:["gTabA","gTabS"], ms:4400,
-    차림:()=>{ [0,1,2,3,4,5].forEach(i=>컷숨기기(i,false));
-      켜기("gTabA",true); 켜기("gTabS",false);
-      [0,1,2,3,4,5].forEach(i=>{ const c=$("gCut"+i);
-        if(c) c.style.backgroundImage=`url('${String(그림들()[(i+2)%12]).split("'").join("%27")}')`; }); },
-    동작:()=>{ 켜기("gTabA",false); 켜기("gTabS",true);
-      뒤에(700,()=>{ [0,1,2,3,4,5].forEach(i=>{ const c=$("gCut"+i);
-        if(c) c.style.backgroundImage=`url('${String(그림들()[(i+6)%12]).split("'").join("%27")}')`; }); }); } },
-  /* ★ 두 가지가 무엇이 다른지는 그 다음에 */
-  { 말:"컷 하나 안에는 프레임이 수십 장 들어 있어요. 그중 <b>어떤 한 장</b>을 리스트에 세울지 고르는 겁니다.",
-    창:[200,30,338,140], 구역:"gStrip", ms:4000,
-    차림:()=>{ 띠보이기(true,""); 켜기("gTabA",true); 켜기("gTabS",false);
-      [0,1,2,3,4,5].forEach(i=>{ 컷숨기기(i,false); const c=$("gCut"+i);
-        if(c) c.style.backgroundImage=`url('${String(그림들()[(i+2)%12]).split("'").join("%27")}')`; }); } },
-  { 말:"<b>분석 프레임</b> — 흔들리지 않은 <b>가장 또렷한 한 장</b>. 레퍼런스로 보기에 좋은 쪽입니다.",
-    창:[200,30,338,140], 구역:"gStrip", ms:4200,
-    차림:()=>{ 띠보이기(true,""); 켜기("gTabA",true); 켜기("gTabS",false); },
-    동작:()=>띠보이기(true,"sharp") },
-  { 말:"<b>스타트 프레임</b> — 컷의 <b>맨 앞 장</b>. 장면이 어디서 갈리는지 볼 때 좋아요.",
-    창:[200,30,338,140], 구역:"gStrip", ms:4200,
-    차림:()=>{ 띠보이기(true,""); },
-    동작:()=>{ 띠보이기(true,"start"); 켜기("gTabA",false); 켜기("gTabS",true); } },
-  { 말:"리스트에서 컷을 누르면 <b>영상도 그 지점으로</b> 갑니다 — 앞뒤 흐름까지 바로 확인해요.",
-    창:[300,20,434,240], 구역:["gCell0","gCell5"], ms:3800,
-    차림:()=>{ 켜기("gTabS",false); 켜기("gTabA",true);
-      [0,1,2,3,4,5].forEach(i=>{ const c=$("gCut"+i);
-        if(c) c.style.backgroundImage=`url('${String(그림들()[(i+2)%12]).split("'").join("%27")}')`; }); },
-    동작:()=>{ 컷고르기(2); 머리옮기기(158); 화면바꾸기(4); } },
-  { 말:"<b>Ctrl · Shift 로 여러 장</b>을 골라 한 번에 저장 · 복사 · 즐겨찾기할 수 있어요.",
-    창:[300,20,434,250], 구역:["gCell0","gCell5"], ms:3800,
-    동작:()=>컷고르기(2,3) },
-  { 말:"<b>저장 네이밍</b> — 칸에 적은 말이 <b>_</b> 로 이어져 파일 이름이 됩니다. 번호는 저절로 붙어요.",
-    창:[534,212,204,116], 구역:["gSeg0","gSeg2","gNo01","gBase","gFileName"], ms:4400,
-    차림:()=>{ 켜기("gFix3",false);
-      const a0=$("gSeg0"), a1=$("gSeg1"), a2=$("gSeg2"), f=$("gFileName");
-      if(a0) a0.innerHTML="<i class='on'>샘플</i>";
-      if(a1) a1.innerHTML="<i>추가</i>";
-      if(a2) a2.innerHTML="<i>추가</i>";
-      if(f) f.textContent="샘플_01.png"; },
-    동작:()=>{
-      뒤에(500,()=>{ const a1=$("gSeg1"), f=$("gFileName");
-        if(a1) a1.innerHTML="<i class='on'>러프</i>";
-        if(f) f.textContent="샘플_러프_01.png"; });
-      뒤에(1500,()=>{ const a2=$("gSeg2"), f=$("gFileName");
-        if(a2) a2.innerHTML="<i class='on'>A</i>";
-        if(f) f.textContent="샘플_러프_A_01.png"; }); } },
-  { 말:"컷을 고르고 <b>Ctrl+C</b> — 파일로 저장하지 않아도 <b>그대로 복사</b>됩니다.",
-    창:[534,20,204,220], 구역:["gCell0","gCell5"], ms:3600,
-    차림:()=>{ 띠보이기(false); 컷고르기(); },
-    동작:()=>{ 컷고르기(0); 보임("gToast",true);
-      뒤에(1600,()=>보임("gToast",false)); } },
-  { 말:"<b>피그마 · 슬랙 · 문서에 그대로 붙여넣기</b> — 한 장씩 주르륵 옮겨 붙습니다.",
-    창:[200,14,338,210], 구역:"gWeb", ms:5600,
-    /* ★ 웹 창은 다 보고 난 뒤에 살짝 올라온다 — 처음부터 떠 있으면 화면을 가린다 */
-    차림:()=>{ 보임("gToast",false); 컷고르기(0); },
-    동작:()=>{ 보임("gWeb",true);
-      [0,1,2,3].forEach(i=>뒤에(400+550*i,()=>{ 컷고르기(i); 붙여넣기(i); })); } },
-  { 말:"저장하고 찾아 올릴 일이 없어요 — <b>레퍼런스 공유가 몇 초면 끝납니다</b>.",
-    창:[200,14,338,210], 구역:"gWeb", ms:4000,
-    차림:()=>{ 보임("gWeb",true); [0,1,2,3].forEach(i=>붙여넣기(i)); } },
-  { 말:"파일로 갖고 싶다면 리스트 위 <b>[⬇ 저장]</b> — 저장 네이밍 그대로 이름이 붙어 내려옵니다.",
-    창:[534,14,204,314], 구역:"gSelDl", ms:4600,
-    차림:()=>{ 컷고르기(0,1);
-      const f=$("gFileName"); if(f) f.textContent="샘플_러프_A_01.png"; },
-    동작:()=>{ 켜기("gSelDl",true);
-      뒤에(1500,()=>{ const f=$("gFileName");
-        if(f){ f.textContent="✓ 샘플_러프_A_01.png 저장했습니다"; } });
-      뒤에(3200,()=>{ 켜기("gSelDl",false); const f=$("gFileName");
-        if(f) f.textContent="샘플_러프_A_01.png"; }); } },
-]},
-/* ---------------- ④ 재생과 글쇠 · 구간 ---------------- */
-{ t:"④ 영상 보기 · 원하는 구간만 뽑기", 장면:[
-  { 말:"재생 줄의 <b>연두색 눈금</b>이 <b>컷이 갈리는 지점</b>이에요.",
-    창:[200,166,338,62], 구역:"gTrack", 여백:10, ms:3400,
-    차림:()=>{ 컷고르기(); 내보내기끄기(); 구간지우기(); 내보낸것("");
-               보임("gPlaying",false); 보임("gFrameNo",false); 머리옮기기(96); } },
-  { 말:"<b>Shift</b> 를 누른 채 끌면 <b>컷 눈금에 자석처럼</b> 착 붙어요 — 컷 단위로 건너뛰며 보기 좋습니다.",
-    창:[200,160,338,80], 구역:"gTrack", 여백:14, ms:6400,
-    차림:()=>{ 머리옮기기(46); 보임("gShift",true); },
-    /* 끌린 자리와 붙은 자리가 달라야 '자석' 이 보인다 */
-    동작:()=>{
-      const 걸음=[[0,72,102],[1100,132,158],[2200,196,214],[3300,244,262]];
-      걸음.forEach(([t,끈자리,눈금])=>{
-        뒤에(t,()=>머리옮기기(끈자리));
-        뒤에(t+320,()=>머리옮기기(눈금));          /* 착! */
-      });
-      뒤에(4400,()=>화면바꾸기(6)); } },
-  { 말:"<b>Space</b> 로 재생하고 멈춥니다.",
-    창:[200,14,338,200], 구역:"gScreen", ms:3200,
-    동작:()=>{ 보임("gPlaying",true); 머리옮기기(250);
-      뒤에(1400,()=>보임("gPlaying",false)); } },
-  { 말:"<b>D · F</b> — 누를 때마다 화면이 <b>딱 한 프레임씩</b> 움직여요. 원하는 그 순간을 정확히 잡습니다.",
-    창:[200,14,338,200], 구역:"gScreen", ms:5200,
-    차림:()=>{ 보임("gPlaying",false); 보임("gFrameNo",true); 머리옮기기(214);
-               프레임보이기(0);
-               const n=$("gFrameNo"); if(n) n.textContent="0초 13장"; },
-    동작:()=>{ [1,2,3,4,5,6].forEach(i=>뒤에(620*(i-1),()=>{
-        머리옮기기(214+i); 프레임보이기(i);
-        const n=$("gFrameNo"); if(n) n.textContent="0초 "+(13+i)+"장"; })); } },
-  { 말:"<b>Enter</b> — 화면만 남기고 <b>크게</b> 봅니다 (Esc 로 나와요).",
-    창:전체창, ms:4400,
-    차림:()=>{ 보임("gFrameNo",false); },
-    동작:()=>{ 큰화면(true); 뒤에(2600,()=>큰화면(false)); } },
-  { 말:"<b>Tab</b> — <b>해상도 · 길이 · fps · 용량 · 코덱</b>까지, 이 영상의 정보를 그 자리에서.",
-    창:[200,14,338,200], 구역:"gInfo", ms:4400,
-    동작:()=>{ 보임("gInfo",true); } },
-  { 말:"여기서 저기까지만 필요할 때 — <b>I</b> 와 <b>O</b> 로 재생 줄 <b>위 칸에 파란 구간</b>을 잡습니다.",
-    창:[200,168,338,72], 구역:["gPinI","gPinO","gTrack"], ms:5000,
-    차림:()=>{ 내보내기끄기(); 구간지우기(); 내보낸것(""); 머리옮기기(70); },
-    동작:()=>{ 보임("gPinI",true);
-      뒤에(600,()=>머리옮기기(130));
-      뒤에(1100,()=>머리옮기기(190));
-      뒤에(1600,()=>{ 머리옮기기(250); 보임("gPinO",true); });
-      뒤에(1950,()=>{ const b=$("gBand"); if(b) b.style.width="180px"; }); } },
-  /* ★ 잡은 구간을 무엇으로 내보내는지 — 아이콘 하나씩, 무엇이 나오는지까지 */
-  { 말:"<b>연속 프레임</b> — 그 구간을 <b>PNG 여러 장</b>으로 뽑아 ZIP 한 묶음으로 줍니다.",
-    창:[200,140,338,112], 구역:"gExp1", ms:4400,
-    차림:()=>{ 구간보이기(); 내보내기끄기(); 내보낸것(""); },
-    동작:()=>{ 켜기("gExp1",true);
-      뒤에(900,()=>내보낸것("🖼 샘플_0012 ~ 0148.png — ZIP 한 묶음"));
-      뒤에(3400,()=>{ 내보내기끄기(); 내보낸것(""); }); } },
-  { 말:"<b>음원</b> — 그림 없이 <b>소리만</b>. 몇 초면 끝나고 파일도 가장 작아요.",
-    창:[200,140,338,112], 구역:"gExp2", ms:4400,
-    차림:()=>{ 구간보이기(); 내보내기끄기(); 내보낸것(""); },
-    동작:()=>{ 켜기("gExp2",true);
-      뒤에(900,()=>내보낸것("🎵 샘플_구간.mp3 — 소리만"));
-      뒤에(3400,()=>{ 내보내기끄기(); 내보낸것(""); }); } },
-  { 말:"<b>영상</b> — 화질 · fps · 소리를 <b>건드리지 않고</b> 그 구간만 잘라 냅니다.",
-    창:[200,140,338,112], 구역:"gExp3", ms:4400,
-    차림:()=>{ 구간보이기(); 내보내기끄기(); 내보낸것(""); },
-    동작:()=>{ 켜기("gExp3",true);
-      뒤에(900,()=>내보낸것("🎬 샘플_구간.mp4 — 원본 화질 그대로"));
-      뒤에(3400,()=>{ 내보내기끄기(); 내보낸것(""); }); } },
-]},
-/* ---------------- ⑤ 모아두기 (보관함 화면) ---------------- */
-{ t:"⑤ 레퍼런스 보관함에 모아두기", 장면:[
-  { 말:"마음에 드는 컷은 <b>♡</b> — 보관함에 담깁니다. 기록을 지워도 담아둔 것은 남아요.",
-    창:[534,20,204,190], 구역:["gCell0","gCell5"], ms:3800, 무대:"app",
-    차림:()=>{ 내보내기끄기(); 구간지우기(); 내보낸것(""); 띠보이기(false);
-               [0,1,2,3,4,5].forEach(i=>하트채우기(i,false)); },
-    동작:()=>{ 하트채우기(1,true);
-      뒤에(900,()=>하트채우기(2,true)); 뒤에(1700,()=>하트채우기(4,true)); } },
-  { 말:"위쪽 <b>[♥ 즐겨찾기]</b> 를 누르면 담아둔 컷이 한자리에 모여 있습니다.",
-    창:전체창, ms:3600, 무대:"arc" },
-  { 말:"<b>한 번 누르면 골라지고, 두 번 누르면 크게</b> 봅니다 (영상은 그대로 재생돼요).",
-    창:[166,40,568,190], 구역:["aCard0","aCard3"], ms:4000, 무대:"arc",
-    동작:()=>{ const c=$("aCard0"); if(c) c.classList.add("sel");
-      뒤에(1500,()=>{ if(c){ c.classList.remove("sel"); c.classList.add("big"); } });
-      뒤에(3000,()=>{ if(c) c.classList.remove("big"); }); } },
-  { 말:"컷을 <b>폴더 칸에 끌어다 놓으면</b> 그대로 정리됩니다 — 인물, 조명, 색감처럼요.",
-    창:[6,40,340,286], 구역:["aFolderAll","aFolder2"], ms:4200, 무대:"arc",
-    동작:()=>{ const c=$("Cut0"); if(c) c.classList.add("fly");
-      뒤에(1200,()=>켜기("aFolder1",true));
-      뒤에(2400,()=>{ 켜기("aFolder1",false); if(c) c.classList.remove("fly"); }); } },
-  { 말:"한 줄에 <b>2 · 4 · 8장</b> — 누르는 대로 <b>그 자리에서</b> 크기가 바뀝니다.",
-    창:[166,34,568,290], 구역:["aSize2","aSize8"], ms:6400, 무대:"arc",
-    차림:()=>보기바꾸기(4),
-    동작:()=>{ 보기바꾸기(2);
-      뒤에(1700,()=>보기바꾸기(8));
-      뒤에(3400,()=>보기바꾸기(4)); } },
-  { 말:"이렇게 모인 컷이 <b>나만의 레퍼런스 보관함</b>이 됩니다.",
-    창:전체창, ms:4000, 무대:"arc" },
-]},
-/* ---------------- ⑥ 비교 재생 (비교 재생 화면) ----------------
-   ★ 넣는 법 → 함께 재생 → 시점 맞추기 → 겹쳐 보기 · 차이 → 한 칸만 크게 → 소리.
-     글쇠는 말로만 적지 않고, 누르는 글쇠를 화면에 띄운 다음 그 일이 일어나게 한다. */
-{ t:"⑥ 비교 재생 — 영상을 나란히 · 겹쳐서", 장면:[
-  { 말:"새로 생긴 <b>◫ 비교 재생</b> — 위쪽 단추로 엽니다. 내 영상의 <b>A · B 버전</b>을 한 화면에 놓고 <b>함께 재생</b>하며 견줘 보는 칸이에요.",
-    창:전체창, ms:5200, 무대:"cmp",
-    차림:()=>비교꼴({칸:0}) },
-  { 말:"영상 파일을 <b>여기로 끌어다 놓으면</b> 끝. 컷을 뽑지도 기록에 남기지도 않고 <b>바로 재생 준비</b>가 됩니다.",
-    창:전체창, 구역:"cStage", 여백:2, ms:4800, 무대:"cmp",
-    차림:()=>비교꼴({칸:0}),
-    동작:()=>{ const p=$("gApp"); if(!p) return;
-      const box=document.createElement("div");
-      box.id="cDrag"; box.className="gDragFile"; box.style.left="430px"; box.style.top="30px";
-      box.style.zIndex=7; box.innerHTML="🎬 내영상_v1.mp4";
-      p.appendChild(box);
-      뒤에(60,()=>box.classList.add("go"));
-      뒤에(1500,()=>box.classList.add("drop"));
-      뒤에(1900,()=>{ box.remove(); 비교꼴({칸:1}); }); } },
-  { 말:"웹에 있는 영상도 그대로 — 유튜브 · 비메오 · 인스타 <b>주소를 복사해서 Ctrl+V</b>. 알아서 받아 <b>옆 칸에</b> 놓습니다.",
-    창:전체창, 구역:"cStage", 여백:2, ms:5600, 무대:"cmp",
-    차림:()=>비교꼴({칸:1}),
-    동작:()=>{ 글쇠누름("Ctrl + V");
-      뒤에(700,()=>비교꼴({받는중:true}));
-      뒤에(2900,()=>비교꼴({})); } },
-  { 말:"<b>Space</b> — 넣은 영상들이 <b>같은 시점에 맞춰 함께</b> 재생됩니다. <b>← · →</b> 는 한 장씩 넘겨요.",
-    창:전체창, ms:5600, 무대:"cmp",
-    차림:()=>비교꼴({}),
-    동작:()=>{ 글쇠누름("Space");
-      [1,2,3,4,5,6,7].forEach(i=>뒤에(300+i*480,()=>비교꼴({머리:40+i*34, 프레임:i, 도는중:i<7}))); } },
-  { 말:"시작이 어긋나 있으면 타임라인의 <b>막대를 좌우로 끌어</b> 맞춥니다. <b>, · .</b> 글쇠는 고른 영상을 <b>한 장씩</b> 밀어요.",
-    창:전체창, 구역:"cTL", 여백:2, ms:5200, 무대:"cmp",
-    차림:()=>비교꼴({머리:120}),
-    동작:()=>{ 뒤에(500,()=>비교꼴({머리:120, 밀림:78}));
-      뒤에(2200,()=>비교꼴({머리:120, 밀림:48})); } },
-  { 말:"위쪽 <b>[◩ 겹쳐 보기]</b> 단추나 <b>V</b> — 두 영상이 <b>50%씩</b> 포개져서 어긋난 곳이 한눈에 보입니다.",
-    창:전체창, 구역:"cStage", 여백:2, ms:5200, 무대:"cmp",
-    차림:()=>비교꼴({머리:120}),
-    동작:()=>{ 글쇠누름("V"); 뒤에(600,()=>비교꼴({머리:120, 보기:"mix"})); } },
-  { 말:"<b>[◪ 차이]</b> 단추나 한 번 더 <b>V</b> — 똑같은 곳은 <b>까맣게 사라지고</b> 달라진 곳만 남아요. <b>[◫ 나란히]</b> 로 언제든 돌아옵니다.",
-    창:전체창, 구역:"cStage", 여백:2, ms:5600, 무대:"cmp",
-    차림:()=>비교꼴({머리:120, 보기:"mix"}),
-    동작:()=>{ 글쇠누름("V"); 뒤에(600,()=>비교꼴({머리:120, 보기:"diff"})); } },
-  { 말:"숫자 <b>1 · 2</b> — 그 칸만 <b>크게</b>. 같은 자리에서 A/B 를 <b>번갈아 넘겨</b> 보세요. <b>휠</b>로 확대하면 모든 칸이 함께 확대됩니다.",
-    창:전체창, 구역:"cStage", 여백:2, ms:6200, 무대:"cmp",
-    차림:()=>비교꼴({머리:120}),
-    동작:()=>{ 글쇠누름("1"); 뒤에(350,()=>비교꼴({머리:120, 크게:0}));
-      뒤에(1700,()=>{ 글쇠누름("2"); 비교꼴({머리:120, 크게:1}); });
-      뒤에(3300,()=>{ 글쇠누름("1"); 비교꼴({머리:120, 크게:0}); });
-      뒤에(4800,()=>비교꼴({머리:120})); } },
-  { 말:"소리는 칸마다 있는 <b>🔊 / 🔇 단추</b>로 따로 켜고 끕니다 — <b>양쪽을 함께</b> 켤 수도 있어요. <b>S</b> 는 고른 영상, <b>M</b> 은 전체 소리.",
-    /* 단추가 자리를 옮기는 중에 재면 엉뚱한 곳을 비춘다 — 이 장면만 자리를 적어 둔다 */
-    창:[0,28,470,210], 구역:[12,174,448,30], ms:6200, 무대:"cmp",
-    차림:()=>비교꼴({머리:120, 소리:[true,false]}),
-    동작:()=>{ 뒤에(900,()=>비교꼴({머리:120, 소리:[true,true]}));
-      뒤에(2900,()=>비교꼴({머리:120, 소리:[false,true]}));
-      뒤에(4500,()=>비교꼴({머리:120, 소리:[true,true]})); } },
-  { 말:"<b>Tab</b> — 칸마다 <b>영상 정보</b>가 뜹니다. 해상도 · 길이 · fps · 코덱 · 소리까지, 두 버전이 <b>어떻게 다른지</b> 바로 견줘 보세요.",
-    창:전체창, 구역:"cStage", 여백:2, ms:5200, 무대:"cmp",
-    차림:()=>비교꼴({머리:120}),
-    동작:()=>{ 글쇠누름("Tab"); 뒤에(450,()=>비교꼴({머리:120, 정보:true})); } },
-  { 말:"견줘 본 모습 그대로 <b>영상 한 편</b>으로 — <b>[⬇ 내보내기]</b> 나 <b>E</b>. <b>이름</b>을 짓고 <b>저장할 곳</b>을 고릅니다.",
-    창:전체창, 구역:"cStage", 여백:2, ms:6000, 무대:"cmp",
-    차림:()=>{ 비교꼴({머리:120, 보기:"mix", 내보내기:"dlg"});
-               const t=$("cExNameTxt"); if(t) t.textContent=""; 보임("cExDlg",false); },
-    동작:()=>{ 글쇠누름("E");
-      뒤에(500,()=>보임("cExDlg",true));
-      const t=$("cExNameTxt"), 글="비교_v1_vs_v2";
-      글.split("").forEach((c,i)=>뒤에(1300+70*i,()=>{ if(t) t.textContent=글.slice(0,i+1); })); } },
-  { 말:"<b>전체</b>를 뽑거나, <b>I · O</b> 로 잡아둔 <b>구간만</b> 뽑을 수 있어요. 나란히 · 겹쳐 보기 · 차이도 고르는 대로 나옵니다.",
-    창:전체창, ms:6400, 무대:"cmp",
-    차림:()=>비교꼴({머리:120, 보기:"mix", 구간:true, 내보내기:"dlg"}),
-    동작:()=>{ const t=$("cExNameTxt"); if(t) t.textContent="비교_v1_vs_v2";
-      뒤에(900,()=>비교꼴({머리:120, 보기:"mix", 구간:true, 내보내기:"range"}));
-      뒤에(2200,()=>비교꼴({머리:120, 보기:"mix", 구간:true, 내보내기:"run"}));
-      뒤에(4300,()=>비교꼴({머리:120, 보기:"mix", 구간:true, 내보내기:"done"})); } },
-  { 말:"나머지 글쇠는 위쪽 <b>[⌨ 단축키]</b> 에 모두 적혀 있어요. 이제 시작해 보세요.",
-    창:[380,0,360,160], 구역:"cKeys", ms:4200, 무대:"cmp",
-    차림:()=>비교꼴({머리:120}) },
-]},
-];
-/* ---------- 넘기기 · 직접 돌려보기 ---------- */
-let gIdx=0, g장면=0, g타이머=null, 자동=true, 진행타이머=null, 끄는중=false;
-function 진행멈춤(){ if(진행타이머){ clearInterval(진행타이머); 진행타이머=null; } }
-function 장면보이기(){
-  const 마당=GUIDE[gIdx], s=마당.장면[g장면];
-  장면적용(s);
-  const cap=$("gCap");
-  cap.classList.remove("in"); void cap.offsetWidth;
-  cap.innerHTML="<span>"+s.말+"</span>";
-  cap.classList.add("in");
-  /* 슬라이드바는 잘게 나눠 둔다 — 끌 때 툭툭 끊기지 않도록 (장면당 100칸) */
-  const sc=$("gScrub");
-  if(sc){ sc.max=마당.장면.length*100-1; sc.value=g장면*100; }
-  const nn=$("gScrubNo");
-  if(nn) nn.textContent=(g장면+1)+" / "+마당.장면.length;
-  clearTimeout(g타이머); 진행멈춤();
-  if(자동){
-    const 길이=s.ms||3600, 시작=Date.now();
-    진행타이머=setInterval(()=>{
-      const p=Math.min(1,(Date.now()-시작)/길이);
-      const bar=$("gScrub");
-      if(bar && !끄는중) bar.value=Math.round((g장면+p)*100);
-    },80);
-    g타이머=setTimeout(()=>{ g장면=(g장면+1)%마당.장면.length; 장면보이기(); }, 길이);
-  }
-}
-function 자동토글(on){
-  자동 = (on===undefined) ? !자동 : !!on;
-  const b=$("gAuto"); if(b) b.textContent = 자동 ? "⏸" : "▶";
-  if(자동) 장면보이기(); else { clearTimeout(g타이머); 진행멈춤(); }
-}
-function paintGuide(){
-  const 마당=GUIDE[gIdx];
-  $("gStepNo").textContent=`${gIdx+1} / ${GUIDE.length}`;
-  $("gTitle").textContent=마당.t;
-  $("gDots").innerHTML=GUIDE.map((_,i)=>`<s class="${i===gIdx?"on":""}"></s>`).join("");
-  $("gPrev").style.visibility = gIdx ? "" : "hidden";
-  $("gNext").textContent = gIdx===GUIDE.length-1 ? "다 봤습니다" : "다음";
-  /* ★ 멈춰 둔 채로 넘어가면 다음 마당이 얼어붙은 것처럼 보인다 — 늘 다시 돈다 */
-  자동=true; const ab=$("gAuto"); if(ab) ab.textContent="⏸";
-  g장면=0; 장면보이기();
-}
-function openGuide(){
-  gIdx=0; $("gAgain").checked=false; 자동=true;
-  const b=$("gAuto"); if(b) b.textContent="⏸";
-  지금무대=null; $("gStage").innerHTML="";
-  $("guide").classList.add("on");
-  paintGuide();
-}
-function closeGuide(){
-  clearTimeout(g타이머); g타이머=null; 진행멈춤(); 동작멈춤();
-  $("guide").classList.remove("on");
-  $("gStage").innerHTML=""; 지금무대=null;
-  try{ localStorage.setItem(GUIDE_KEY, $("gAgain").checked ? "off" : APP_VERSION); }catch(e){}
-}
-function guideStep(d){
-  const n=gIdx+d;
-  if(n<0) return;
-  if(n>=GUIDE.length) return closeGuide();
-  gIdx=n; paintGuide();
-}
-on$("gNext","onclick",()=>guideStep(1));
-on$("gPrev","onclick",()=>guideStep(-1));
-on$("gSkip","onclick",()=>closeGuide());
-on$("guideBtn","onclick",()=>openGuide());
-on$("gAuto","onclick",()=>자동토글());
-/* 슬라이드바 — 직접 장면을 옮겨 본다 (옮기면 저절로 넘어가는 것은 멈춘다) */
-/* 끄는 동안에는 그 장면을 곧바로 보여준다 (100칸 중 어디든 같은 장면) */
-on$("gScrub","oninput",e=>{
-  끄는중=true;
-  자동토글(false);
-  const 칸=Math.floor((+e.target.value||0)/100);
-  const 새장면=Math.max(0,Math.min(GUIDE[gIdx].장면.length-1, 칸));
-  if(새장면!==g장면){ g장면=새장면; 장면보이기(); }
-  const nn=$("gScrubNo");
-  if(nn) nn.textContent=(g장면+1)+" / "+GUIDE[gIdx].장면.length;
-});
-on$("gScrub","onchange",()=>{ 끄는중=false; });
-(()=>{
-  let v=null;
-  try{ v=localStorage.getItem(GUIDE_KEY); }catch(e){}
-  if(v==="off" || v===APP_VERSION || BG) return;
-  let 기다린횟수=0;
-  const 기다렸다열기=()=>{
-    if($("guide").classList.contains("on")) return;
-    const 바쁘다 = $("dlg").classList.contains("on") || $("howto").classList.contains("on")
-      || S.running || (S.queue && S.queue.length) || res.classList.contains("on");
-    if(!바쁘다) return openGuide();
-    if(++기다린횟수 > 200) return;
-    setTimeout(기다렸다열기, 600);
-  };
-  setTimeout(기다렸다열기, 1200);
-})();
+/* 사용법(처음 오신 분을 위한 안내)은 app/guide.js 에 있다 — 12/27 에 새로 지으며 이 파일에서 떼어 냈다.
+   저절로 뜨는 것 · [📖 사용법] 단추 · 글쇠 처리(GUIDE2.key)까지 그쪽이 맡는다. */
 
 /* ---------- 바뀐 내용을 한 줄씩 반듯하게 ----------
    ★ 예전에는 적어둔 글을 pre-wrap 으로 통째로 부어 놓았다. 창은 좁고 글은
@@ -11011,7 +9799,7 @@ async function checkUpdateEl(quiet){
       return;
     }
     if(!newerThan(r.version, APP_VERSION)){
-      if(!quiet) toast(`이미 최신입니다 (v${APP_VERSION})`);
+      if(!quiet) toast(`이미 최신입니다 (${verName(APP_VERSION)})`);
       return;
     }
     /* ★ 새 버전이 있으면 물어보지 않는다 (12/21). 업데이트를 미루고 옛 버전을 계속 쓰는
@@ -11030,7 +9818,7 @@ async function 강제업데이트(r){
     await new Promise(res=>setTimeout(res,5000));
   const box=$("forceUpd");
   $("fuTitle").textContent="새 버전이 나왔습니다";
-  $("fuBody").innerHTML=`<div class="fuVer">v${APP_VERSION}  →  <b>v${r.version}</b></div>`
+  $("fuBody").innerHTML=`<div class="fuVer">${verName(APP_VERSION)}  →  <b>${verName(r.version)}</b></div>`
     +`<div class="fuWhy">새 버전을 받아야 계속 쓸 수 있습니다. 기록과 이미지는 그대로 유지됩니다.</div>`
     +(r.notes?`<div class="fuNotes">${바뀐내용(r.notes)}</div>`:"");
   $("fuProg").classList.remove("on");
@@ -11075,7 +9863,7 @@ document.addEventListener("keydown",e=>{
 /* 내려받는 동안 보여주는 창. 버튼이 없다 — 끝나면 저절로 닫힌다. */
 function updProgOpen(ver){
   $("dlgTitle").textContent="업데이트";
-  $("dlgBody").innerHTML=`<b>v${ver} 를 받고 있습니다</b><br><br>
+  $("dlgBody").innerHTML=`<b>${verName(ver)} 을 받고 있습니다</b><br><br>
     <div style="height:10px;background:#151413;border:1px solid #2b2a29;
                 border-radius:6px;overflow:hidden">
       <div id="updBar" style="height:100%;width:0%;background:#d8d2c6;
@@ -11115,7 +9903,7 @@ if(!IS_EL) on$("updBtn","onclick",async()=>{
              <b>update_url.txt</b> 에 그 주소를 붙여넣습니다</li>
          <li>다음부터는 앱을 켤 때마다 자동으로 최신 버전이 됩니다</li>
        </ol>
-       현재 버전 <b>v${APP_VERSION}</b> (${APP_DATE})`;
+       현재 버전 <b>${verName(APP_VERSION)}</b> (${APP_DATE})`;
     $("howto").classList.add("on"); return;
   }
   const b=$("updBtn"); const old=b.textContent;
@@ -11129,7 +9917,7 @@ if(!IS_EL) on$("updBtn","onclick",async()=>{
     if(newerThan(latest,APP_VERSION)){
       $("howTitle").textContent="업데이트";
       $("howBody").innerHTML=
-        `<b>새 버전 v${latest}</b> 이 있습니다. (지금 v${APP_VERSION})<br><br>`+
+        `<b>새 버전 ${verName(latest)}</b> 이 있습니다. (지금 ${verName(APP_VERSION)})<br><br>`+
         (local
           ? `앱을 <b>껐다가 다시 켜면</b> 자동으로 최신 버전으로 바뀝니다.<br>
              (설치 폴더의 update_url.txt 가 설정되어 있는 경우)<br><br>
@@ -11141,7 +9929,7 @@ if(!IS_EL) on$("updBtn","onclick",async()=>{
       if(dn) dn.onclick=()=>{ download(new Blob([t],{type:"text/html"}),"index.html");
         toast("설치 폴더의 index.html 을 덮어쓰면 됩니다"); };
     }else{
-      toast(`최신 버전입니다 (v${APP_VERSION})`);
+      toast(`최신 버전입니다 (${verName(APP_VERSION)})`);
     }
   }catch(e){
     $("howTitle").textContent="업데이트";
@@ -11149,7 +9937,7 @@ if(!IS_EL) on$("updBtn","onclick",async()=>{
       `업데이트 확인에 실패했습니다.<br><br>
        파일로 직접 연 상태에서는 보안 정책 때문에 확인이 막힐 수 있습니다.<br>
        이 경우 앱을 <b>껐다 켜면</b> 실행기가 알아서 최신 버전을 받아옵니다.<br><br>
-       현재 버전 <b>v${APP_VERSION}</b>`;
+       현재 버전 <b>${verName(APP_VERSION)}</b>`;
     $("howto").classList.add("on");
   } finally { b.textContent=old; b.disabled=false; }
 });
@@ -11171,7 +9959,7 @@ function openKeys(){
   $("howTitle").textContent="⌨ 단축키";
   $("howBody").innerHTML=`<div class="keyGrid">
     <h4>영상 보기</h4>
-    ${k("Space","재생 / 멈춤")}${k("← →","5초 앞뒤로")}
+    ${k("Space","재생 / 멈춤")}${k("← →","1초 앞뒤로")}
     ${k("D F","한 프레임 앞뒤로")}${k("↑ ↓","소리 크게 · 작게")}
     ${k("Enter","전체화면")}${k("Tab","영상 정보 · 코덱")}
     <h4>구간 · 저장</h4>
@@ -11471,6 +10259,8 @@ if(!BG) setTimeout(askOutDirOnce, 700);   // 화면이 다 그려진 뒤에 띄�
 
 </script>
 <!-- 비교 재생 (내 영상 A·B 버전 나란히 보기) — 화면·모양·동작이 모두 이 파일 하나에 있다 -->
+<script src="mascot.js"></script>
+<script src="guide.js"></script>
 <script src="compare.js"></script>
 <script src="treatcore.js"></script><script src="planboard.js"></script>
 <script src="reflib.js"></script>

@@ -264,12 +264,12 @@ app.whenReady().then(async () => {
       await js(`(()=>{ const b=document.querySelector('#dlg .choiceBtn[data-k="y"]'); if(b) b.click(); return !!b })()`); await sleep(800);
       const L = JSON.parse(fs.readFileSync(path.join(SAVE, "작업실", "_기획", "기획 목록.json"), "utf8"));
       ok(await js(`document.querySelectorAll("#reflib [data-tropen]").length`) === n - 1 && !L.some(x => x.id === id) && fs.existsSync(path.join(SAVE, "작업실", "_기획", "_지운 트리트", id + ".json")), "목록의 ✕ 로 트리트를 지운다 — 파일은 「_지운 트리트」에 남는다"); }
-    /* 12/24 — [예시 먼저 보기]: 실제 필름(becoming 클로징 필름 E안) 콘티 38컷 + 고른 톤 이미지 */
+    /* 12/24 — [예시 먼저 보기]: 실제 필름(becoming 클로징 필름 E안) 콘티 36컷 + 고른 톤 이미지 (12/27 회사 로고 · 이름이 나오는 두 컷은 뺐다) */
     { await js(`document.querySelector("#reflib [data-pbnew]").click(); 1`); await sleep(400);
       await js(`document.querySelector('#reflib [data-way="sample"]').click(); 1`);
       for (let i = 0; i < 240 && !(await js(`!!document.querySelector("#reflib .pb-view")`)); i++) await sleep(250); await sleep(900);
       const a = await items(), cu = a.filter(x => x.t === "cut"), pg = a.filter(x => x.t === "page").sort((p, q) => p.y - q.y), im = a.filter(x => x.t === "img");
-      ok(cu.length === 38 && cu.filter(x => /^data:image\/jpeg/.test(x.img)).length === 34 && cu.filter(x => !x.img).every(x => x.scene) && a.filter(x => x.t === "sec").length === 6 && await js(`document.querySelector("#reflib .pb .nm").value`) === "예시 — becoming 클로징 필름 E안", `[예시 먼저 보기] — becoming E안 콘티 38컷(그림 ${cu.filter(x => x.img).length}장, 그림 없는 컷은 장면 글) · 막 6줄`);
+      ok(cu.length === 36 && cu.filter(x => /^data:image\/jpeg/.test(x.img)).length === 32 && !cu.some(x => /프리윌|로고/.test(x.name + x.scene + x.snd)) && cu.filter(x => !x.img).every(x => x.scene) && a.filter(x => x.t === "sec").length === 6 && await js(`document.querySelector("#reflib .pb .nm").value`) === "예시 — becoming 클로징 필름 E안", `[예시 먼저 보기] — becoming E안 콘티 38컷(그림 ${cu.filter(x => x.img).length}장, 그림 없는 컷은 장면 글) · 막 6줄`);
       ok(JSON.stringify(pg.map(p => p.text)) === JSON.stringify(["CONCEPT", "TONE", "TONE", "TONE", "TONE", "TONE", "TREATMENT", "TREATMENT", "TREATMENT"]), "쪽 — CONCEPT · TONE 다섯 쪽 · TREATMENT 세 쪽: " + pg.map(p => p.text).join(" / "));
       const on = (p) => im.filter(x => x.y >= p.y && x.y < p.y + p.h), area = (l) => l.reduce((n, x) => n + x.w * x.h, 0);
       /* 빈틈없는 모자이크 — 쪽 폭 가득, 쪽 바닥까지, 그림 넓이의 합 = 그 네모의 넓이(겹침도 틈도 없다) */

@@ -44,6 +44,7 @@ const FS = [...new Set(refs.flatMap((r) => (r.ad.f || []).map((x) => x[0])))].so
 const K = D.k;
 const out = { name: "예시 — becoming 클로징 필름 E안", proj: P.proj || "TOWNHALL CLOSING", title: D.title, tag: "예시 콘티 · 1분 · 16:9 · 타운홀 클로징 필름 E안", one: K.one || K.short || "",
   blocks: (K.blocks || []).map(([h, b]) => [h, plain(b)]), tone_lead: (D.tone.cover || {}).lead || "", acts, tone, key, refs, F };
+const gone = require("./sample-scrub")(out, IMG); if (gone.length) console.log("회사 이름 · 로고 컷은 뺐습니다: " + gone.join(" · "));      // 12/27
 fs.writeFileSync(path.join(OUT, "becoming.json"), JSON.stringify(out));
 const sz = fs.readdirSync(IMG).reduce((n, f) => n + fs.statSync(path.join(IMG, f)).size, 0);
 const vz = fs.readdirSync(REFD).reduce((n, f) => n + fs.statSync(path.join(REFD, f)).size, 0);
