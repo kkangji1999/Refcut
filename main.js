@@ -1230,8 +1230,18 @@ ipcMain.handle("cmpDir", () => {
    view   side 나란히(cols 칸씩 줄지어) · mix 겹쳐 보기 · diff 차이
    alpha  겹쳐 보기에서 맨 아래 위에 얹는 영상의 불투명도 (0.5 · 1) — 화면과 똑같이 쌓는다
    start · dur  타임라인의 어디서부터 얼마만큼
-   ★ 칸 크기는 첫 영상을 따른다. 나머지는 그 칸 안에 비율을 지켜 넣는다 (남는 곳은 검게).
+   ★ 칸 크기는 가장 큰 영상을 따른다 (cw × ch — 화면 쪽이 정해 준다). 나머지는 그 칸 안에 비율을 지켜 넣는다 (남는 곳은 검게).
      전체가 4K(3840×2160)를 넘으면 그 안에 들도록 줄인다.
+   ★ 12/28 원본을 덜 깎고, 그렇다고 부풀리지도 않는다.
+     · 칸 크기 — 예전에는 첫 영상을 따라서, 첫 칸이 작으면 큰 영상이 줄어들었다. 가장 큰 영상에 맞춘다.
+     · 초당 장수 — 가장 촘촘한 영상에 맞춘다 (느린 쪽에 맞추면 장이 빠진다).
+     · 크기를 바꿀 때는 lanczos 로 (기본값보다 또렷하다). 색 꼬리표(bt709 등)는 원본 것을 그대로 적는다.
+     · 화질은 crf 16 · preset medium. 여기에 '원본들의 속도 × 1.5' 를 천장으로 건다 —
+       원본이 가벼운 영상이면 crf 만으로는 원본보다 몇 배 큰 파일이 나왔다 (담긴 것보다 더 담을 수는 없다).
+       ProRes 처럼 원본이 무거우면 천장에 닿지 않고 crf 가 정한다.
+   ★ 이름표(label) — 칸마다 왼쪽 위에 "A 파일이름" 을 박는다. 화면 쪽이 그림(PNG)으로 그려 보낸다
+     (ffmpeg 의 글자 넣기는 한글 글꼴을 따로 찾아야 해서, 컴퓨터마다 깨질 수 있다).
+     겹쳐 보기 · 차이는 칸이 한자리라, 보이는 영상의 이름표를 위에 있는 것부터 세로로 쌓는다.
    ★ 영상이 아직 시작하지 않았거나 이미 끝난 시점은 검은 화면으로 채운다.
    ★ 소리는 켜 둔 칸의 것을 모두 섞는다. 깎이지 않게 크기는 그대로 더한다.
    진행률과 그만두기는 구간 영상과 같은 통로를 쓴다 (clipProgress · clipCancel). */
@@ -1249,7 +1259,7 @@ ipcMain.handle("cmpExport", async (e, o) => {
   const 열 = 겹 ? 1 : Math.max(1, Math.min(n, o.cols || n)), 줄 = 겹 ? 1 : Math.ceil(n / 열);
   const 짝수 = (v) => Math.max(2, Math.round(v / 2) * 2);
   const 첫 = items[보임.indexOf(true)];
-  let W = 첫.w || 1920, H = 첫.h || 1080;
+  let W = o.cw > 0 ? o.cw : (첫.w || 1920), H = o.ch > 0 ? o.ch : (첫.h || 1080);
   const 줄임 = Math.min(1, 3840 / (W * 열), 2160 / (H * 줄));
   W = 짝수(W * 줄임); H = 짝수(H * 줄임);
   const F = o.fps > 0 ? +(+o.fps).toFixed(3) : 30;
@@ -1257,6 +1267,7 @@ ipcMain.handle("cmpExport", async (e, o) => {
   const 입력 = [], 그래프 = [], 소리 = [];
   const 빈색 = 투명 ? "black@0" : "black";
   let 바닥 = -1;
+  const 속도들 = []; let 색 = "", 속도모름 = false;
   for (let i = 0; i < n; i++) {
     const it = items[i];
     const 앞 = Math.max(0, start - it.off);        // 이 영상의 어디서부터 쓰는가
@@ -1264,10 +1275,16 @@ ipcMain.handle("cmpExport", async (e, o) => {
     const 있다 = 앞 < it.dur - 0.02 && 늦게 < dur;
     if (있다) 입력.push("-ss", 앞.toFixed(4), "-i", it.src);
     else 입력.push("-f", "lavfi", "-t", String(dur), "-i", `color=c=${빈색}:s=${W}x${H}:r=${F}`);
+    const 속 = 있다 ? await 매체속내용(it.src) : null;
     if (보임[i]) {
       const 얹음 = 바닥 >= 0;                       // 맨 아래 보이는 영상 위에 얹는 층인가
       if (!얹음) 바닥 = i;
-      그래프.push(`[${i}:v:0]fps=${F},scale=${W}:${H}:force_original_aspect_ratio=decrease,` +
+      if (있다) {
+        const kb = 속 && (속.vkbps || 속.kbps);
+        if (kb > 0) 속도들.push(kb); else 속도모름 = true;
+        if (!색 && 속 && 속.color) 색 = 속.color;
+      }
+      그래프.push(`[${i}:v:0]fps=${F},scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos+accurate_rnd+full_chroma_int,` +
         (투명 ? "format=rgba," : "") +
         `pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:${빈색},setsar=1,` +
         `tpad=start_duration=${늦게.toFixed(4)}:stop_duration=${Math.ceil(dur) + 1}:color=${빈색}` +
@@ -1276,7 +1293,6 @@ ipcMain.handle("cmpExport", async (e, o) => {
         (view === "diff" ? ",format=gbrp" : "") + `[v${i}]`);
     }
     if (있다 && it.snd) {
-      const 속 = await 매체속내용(it.src);
       if (속 && 속.acodec) {
         그래프.push(`[${i}:a:0]aresample=48000,aformat=channel_layouts=stereo,` +
           `adelay=${Math.round(늦게 * 1000)}:all=1[a${i}]`);
@@ -1293,19 +1309,55 @@ ipcMain.handle("cmpExport", async (e, o) => {
       그래프.push(`${앞것}${c}overlay=eof_action=pass[m${j}]`);
       앞것 = `[m${j}]`;
     });
-    그래프.push(`${앞것}format=yuv420p[vout]`);
-  } else if (칸들.length === 1) 그래프.push(`${칸들[0]}format=yuv420p[vout]`);
+    그래프.push(`${앞것}format=yuv420p[vbase]`);
+  } else if (칸들.length === 1) 그래프.push(`${칸들[0]}format=yuv420p[vbase]`);
   else if (view === "diff") {
     let 앞것 = 칸들[0];
     for (let j = 1; j < 칸들.length; j++) {
       그래프.push(`${앞것}${칸들[j]}blend=all_mode=difference[d${j}]`);
       앞것 = `[d${j}]`;
     }
-    그래프.push(`${앞것}format=yuv420p[vout]`);
+    그래프.push(`${앞것}format=yuv420p[vbase]`);
   } else {
     const 자리 = items.map((_, i) => `${(i % 열) * W}_${Math.floor(i / 열) * H}`).join("|");
-    그래프.push(`${칸들.join("")}xstack=inputs=${n}:layout=${자리}:fill=black,format=yuv420p[vout]`);
+    그래프.push(`${칸들.join("")}xstack=inputs=${n}:layout=${자리}:fill=black,format=yuv420p[vbase]`);
   }
+  /* 이름표 — 높이는 칸 높이의 5% (작은 영상에서도 읽히게 20px 아래로는 안 줄인다) */
+  const 표들 = [];
+  const 표높이 = 짝수(Math.max(20, Math.min(96, H * 0.05))), 표띄움 = Math.round(표높이 * 0.3);
+  try {
+    const 곳 = path.join(app.getPath("temp"), "Reftown_비교재생");
+    fs.mkdirSync(곳, { recursive: true });
+    const 차례 = 겹 ? items.map((_, i) => i).filter((i) => 보임[i]).reverse() : items.map((_, i) => i);
+    차례.forEach((i, j) => {
+      const m = /^data:image\/png;base64,(.+)$/.exec(String(items[i].label || ""));
+      if (!m) return;
+      const f = path.join(곳, `이름표_${jobId}_${i}.png`);
+      fs.writeFileSync(f, Buffer.from(m[1], "base64"));
+      표들.push({ f, x: (겹 ? 0 : (i % 열) * W) + 표띄움,
+                  y: (겹 ? j * (표높이 + Math.round(표높이 * 0.2)) : Math.floor(i / 열) * H) + 표띄움 });
+    });
+  } catch (x) {}
+  let 그림끝 = "[vbase]";
+  표들.forEach((t, j) => {
+    입력.push("-i", t.f);
+    그래프.push(`[${n + j}:v:0]scale=-1:${표높이}:flags=lanczos[lb${j}]`);
+    그래프.push(`${그림끝}[lb${j}]overlay=${t.x}:${t.y}[lv${j}]`);
+    그림끝 = `[lv${j}]`;
+  });
+  그래프.push(`${그림끝}null[vout]`);
+  const 표치우기 = () => { for (const t of 표들) { try { fs.rmSync(t.f, { force: true }); } catch (x) {} } };
+  /* 속도 천장 — 나란히는 원본들의 합, 겹쳐 보기 · 차이는 한 장에 포개니 가장 큰 것. 하나라도 모르면 걸지 않는다 */
+  const 천장 = (!속도모름 && 속도들.length)
+    ? Math.max(3000, Math.round(1.5 * (겹 ? Math.max(...속도들) : 속도들.reduce((a, b) => a + b, 0)))) : 0;
+  /* 색 꼬리표 — "bt709" 하나면 셋 다 그것, "a/b/c" 면 색공간/원색/감마 */
+  const 색줄 = (() => {
+    const t = 색.split(",").map((x) => x.trim()).find((x) => /^(bt|smpte|fcc|iec|arib|unknown\/)/i.test(x));
+    if (!t) return [];
+    const [a, b, c] = t.includes("/") ? t.split("/") : [t, t, t];
+    const ok = (v) => v && v !== "unknown";
+    return [...(ok(a) ? ["-colorspace", a] : []), ...(ok(b) ? ["-color_primaries", b] : []), ...(ok(c) ? ["-color_trc", c] : [])];
+  })();
   if (소리.length > 1)
     그래프.push(`${소리.join("")}amix=inputs=${소리.length}:normalize=0:duration=longest[aout]`);
   const 소리줄 = 소리.length > 1 ? "[aout]" : 소리[0];
@@ -1319,7 +1371,8 @@ ipcMain.handle("cmpExport", async (e, o) => {
       "-filter_complex", 그래프.join(";"),
       "-map", "[vout]", ...(소리줄 ? ["-map", 소리줄] : ["-an"]),
       "-t", String(dur),
-      "-c:v", "libx264", "-preset", "fast", "-crf", "15", "-pix_fmt", "yuv420p",
+      "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p",
+      ...(천장 ? ["-maxrate", 천장 + "k", "-bufsize", 천장 * 2 + "k"] : []), ...색줄,
       ...(소리줄 ? ["-c:a", "aac", "-b:a", "256k"] : []),
       "-movflags", "+faststart", tmp,
     ], { windowsHide: true });
@@ -1336,11 +1389,11 @@ ipcMain.handle("cmpExport", async (e, o) => {
       err = (err + t).slice(-4000);
     });
     ff.on("error", (x) => {
-      CLIP.delete(jobId);
+      CLIP.delete(jobId); 표치우기();
       resolve({ ok: false, error: "ffmpeg 를 실행하지 못했습니다: " + x.message });
     });
     ff.on("close", (code) => {
-      CLIP.delete(jobId);
+      CLIP.delete(jobId); 표치우기();
       if (killed || code !== 0) {
         try { fs.rmSync(tmp, { force: true }); } catch (x) {}
         return resolve(killed ? { ok: false, aborted: true } : { ok: false, error: readErr(err, null) });
@@ -1349,7 +1402,7 @@ ipcMain.handle("cmpExport", async (e, o) => {
       catch (x) { return resolve({ ok: false, error: String(x.message || x) }); }
       let size = 0;
       try { size = fs.statSync(dest).size; } catch (x) {}
-      resolve({ ok: true, path: dest, size, width: W * 열, height: H * 줄 });
+      resolve({ ok: true, path: dest, size, width: W * 열, height: H * 줄, labels: 표들.length, maxrate: 천장 });
     });
   });
 });

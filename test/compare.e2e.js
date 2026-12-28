@@ -117,8 +117,20 @@ app.whenReady().then(async () => {
     await 쉼(250);
   };
   win.focus(); win.webContents.focus();
-  await 누르기("Right");
+  await 누르기("F");
   const 한장 = await js("CMP.C.T");
+  await 누르기("Right");
+  const 일초 = await js("CMP.C.T");
+  await 누르기("D"); await 누르기("Left");
+  const 되돌림 = await js("CMP.C.T");
+  /* Space 를 누른 채 끌면(확대한 화면 옮기기) 재생되지 않는다 — 12/28 */
+  win.webContents.sendInputEvent({ type: "keyDown", keyCode: "Space" }); await 쉼(80);
+  await js("window.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))");
+  win.webContents.sendInputEvent({ type: "keyUp", keyCode: "Space" }); await 쉼(200);
+  const 끌고 = await js("CMP.C.playing");
+  win.webContents.sendInputEvent({ type: "keyDown", keyCode: "Space" }); await 쉼(600);
+  win.webContents.sendInputEvent({ type: "keyUp", keyCode: "Space" }); await 쉼(200);
+  const 오래 = await js("CMP.C.playing");
   await 누르기("Space"); await 쉼(700);
   const 돈다 = await js("({도는중:CMP.C.playing, 뒤:(typeof pv!=='undefined' && !pv.paused)})");
   await 누르기("Space");
@@ -127,7 +139,10 @@ app.whenReady().then(async () => {
     " 보이는칸:[...document.querySelectorAll('#cmpStage .cmpPane')].filter(p=>p.offsetWidth>0).length})");
   await 누르기("2");
   console.log("\n=== 글쇠 ===");
-  ok("→ 는 한 장 넘긴다", Math.abs(한장 - (1 + 1 / 24)) < 0.002, 한장.toFixed(4) + "초");
+  ok("F 는 한 장 넘긴다", Math.abs(한장 - (1 + 1 / 24)) < 0.002, 한장.toFixed(4) + "초");
+  ok("→ 는 1초 넘긴다", Math.abs(일초 - (2 + 1 / 24)) < 0.002, 일초.toFixed(4) + "초");
+  ok("D · ← 로 제자리에 돌아온다", Math.abs(되돌림 - 1) < 0.002, 되돌림.toFixed(4) + "초");
+  ok("Space 를 누른 채 끌거나 오래 누르면 재생되지 않는다", !끌고 && !오래);
   ok("Space 로 재생된다", 돈다.도는중);
   ok("뒤쪽 재생기는 움직이지 않는다", !돈다.뒤);
   ok("숫자 2 는 B 칸만 크게 보여준다", 크게.크게 === 1 && 크게.보이는칸 === 1);
@@ -232,6 +247,7 @@ app.whenReady().then(async () => {
     /* 맨 위를 숨기고 100% 로 — 남은 영상만 그대로 나와야 한다 */
     " const 위=CMP.layers().slice(-1)[0]; CMP.eye(위); CMP.alpha(1);" +
     " r.숨김=await CMP.exportNow({name:'숨김', dir:곳, range:true, view:'mix'});" +
+    " r.표없이=await CMP.exportNow({name:'표없이', dir:곳, range:true, view:'side', label:false});" +
     " CMP.eye(위); CMP.alpha(0.5);" +
     " r.길이=CMP.total(); CMP.C.inP=CMP.C.outP=null; return r; })()");
   const 속 = (f) => {
@@ -254,6 +270,15 @@ app.whenReady().then(async () => {
        path.basename(r.path) + " · " + p.길이.toFixed(2) + "초 · " + p.크기 + (p.소리 ? " · 소리" : " · 소리 없음"));
   }
 
+  /* 12/28 — 영상마다 이름표가 박히고, 용량은 원본들의 속도 × 1.5 를 넘지 않게 묶인다 */
+  const 표 = (k) => (냄[k] && 냄[k].labels) || 0;
+  ok("나란히 · 겹쳐 보기 · 차이 — 보이는 영상마다 이름표가 들어간다", 표("전체") === 2 && 표("구간") === 2 && 표("차이") === 2,
+     [표("전체"), 표("구간"), 표("차이")].join(","));
+  ok("숨긴 영상의 이름표는 빠지고, 이름표를 끄면 하나도 안 들어간다", 표("숨김") === 1 && 냄.표없이 && 냄.표없이.ok && 표("표없이") === 0,
+     표("숨김") + " · " + 표("표없이"));
+  ok("용량 천장이 걸린다 (원본들의 속도를 읽었다)", 냄.전체 && 냄.전체.maxrate >= 3000 && 냄.전체.size * 8 / 1000 / 냄.길이 < 냄.전체.maxrate * 1.25 + 300,
+     냄.전체 && (냄.전체.maxrate + "k 천장 · 실제 " + Math.round(냄.전체.size * 8 / 1000 / 냄.길이) + "k"));
+
   /* ---- 5-4) 추출 기록 · 즐겨찾기에서 보내기 ---- */
   const 보냄 = await js("(async()=>{ while(CMP.C.items.length) CMP.remove(CMP.C.items[0]); CMP.close();" +
     " await sendToCompare([{path:" + JSON.stringify(A) + ",name:'가'},{path:" + JSON.stringify(A) + "}," +
@@ -265,6 +290,50 @@ app.whenReady().then(async () => {
   ok("보내면 비교 재생이 열리고 영상이 올라간다", 보냄.켜짐 && 보냄.상태 === "ready,ready", 보냄.상태);
   ok("같은 영상은 한 번만, 없는 파일은 빼고 올린다", 보냄.칸 === 2 && 보냄.이름 === "가,B.mp4", 보냄.이름);
   ok("이미 올라간 영상은 또 넣지 않는다", 보냄.또 === 2);
+
+  /* ---- 5-5) 크게 확대 · 끊긴 영상 다시 열기 · ✕ 로 빼기 (12/28) ----
+     Ctrl+휠로 10배쯤 확대하면 그래픽 쪽이 죽어 영상이 모두 "이 형식은 재생하지 못했습니다" 로 까맣게 떨어졌다.
+     · 확대해도 영상은 칸보다 커지지 않고(보이는 부분만 잘라 그린다), 중간 면을 거치게 필터가 걸린다
+     · 잘 나오던 영상이 끊기면 사본을 만들거나 실패로 두지 않고, 같은 것을 다시 열어 보던 자리로 돌아온다
+     · 칸 오른쪽 위에 ✕ 가 늘 보이고, 누르면 그 영상이 빠진다 */
+  let 죽음 = 0; app.on("child-process-gone", () => 죽음++);
+  const 확대 = await js("(async()=>{ CMP.view('side'); CMP.seek(1); CMP.play();" +
+    " const p=CMP.C.items[0].pane, r=p.getBoundingClientRect();" +
+    " for(let i=0;i<30;i++){ p.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-100," +
+    "   clientX:r.left+r.width*0.3,clientY:r.top+r.height*0.4})); await new Promise(r=>setTimeout(r,30)); }" +
+    " await new Promise(r=>setTimeout(r,1500));" +
+    " const out={배율:CMP.C.z.s, 칸안:CMP.C.items.every(x=>{ const a=x.v.getBoundingClientRect(), b=x.pane.getBoundingClientRect();" +
+    "   return a.width<=b.width+1 && a.height<=b.height+1 && a.left>=b.left-1 && a.top>=b.top-1; })," +
+    "  필터:CMP.C.items.every(x=>/brightness/.test(x.v.style.filter)), 키움:CMP.C.items.some(x=>x.v.style.transform)," +
+    "  상태:CMP.C.items.map(x=>x.state).join(',')};" +
+    " for(let i=0;i<40;i++) p.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:100,clientX:r.left+50,clientY:r.top+50}));" +
+    " out.풀림=CMP.C.z.s===1 && CMP.C.items.every(x=>!x.v.style.filter && !x.v.style.objectViewBox && !x.v.style.width); return out; })()");
+  console.log("\n=== 크게 확대 ===");
+  ok("16배까지 확대해도 영상이 칸보다 커지지 않는다 (통째로 키우지 않는다)", 확대.배율 === 16 && 확대.칸안 && !확대.키움, "배율 " + 확대.배율);
+  ok("확대한 동안에는 중간 면을 거치게 필터가 걸린다", 확대.필터);
+  ok("확대해도 그래픽 쪽이 죽지 않고 영상이 그대로 나온다", 죽음 === 0 && 확대.상태 === "ready,ready", 확대.상태 + " · 죽음 " + 죽음);
+  ok("끝까지 줄이면 원래대로 돌아온다", 확대.풀림);
+
+  const 끊김 = await js("(async()=>{ CMP.seek(2); CMP.play(); await new Promise(r=>setTimeout(r,400));" +
+    " const 전=CMP.C.T; for(const x of CMP.C.items) x.v.dispatchEvent(new Event('error'));" +
+    " const 직후=CMP.C.items.map(x=>x.state+':'+x.msg).join(' / ');" + 준비 + " await new Promise(r=>setTimeout(r,500));" +
+    " return {직후, 상태:CMP.C.items.map(x=>x.state).join(','), 사본:CMP.C.items.some(x=>x.tried)," +
+    "  도는중:CMP.C.playing && CMP.C.items.every(x=>!x.v.paused), T:CMP.C.T, 전}; })()");
+  console.log("\n=== 끊긴 영상 다시 열기 ===");
+  ok("잘 나오던 영상이 끊기면 실패로 두지 않고 다시 연다", /다시 여는 중/.test(끊김.직후) && 끊김.상태 === "ready,ready" && !끊김.사본, 끊김.직후 + " → " + 끊김.상태);
+  ok("다시 열리면 보던 자리에서 이어서 재생된다", 끊김.도는중 && 끊김.T >= 끊김.전 - 0.2 && 끊김.T < 끊김.전 + 3, 끊김.전.toFixed(2) + " → " + 끊김.T.toFixed(2));
+
+  const 엑스 = await js("(()=>{ CMP.pause(); const p=CMP.C.items[1].pane, b=p.querySelector('.cmpX'), r=b.getBoundingClientRect(), pr=p.getBoundingClientRect();" +
+    " const 보임=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===b;" +
+    " const 안겹침=(()=>{ const i=p.querySelector('.cmpInfo').getBoundingClientRect(); return i.right<=r.left; })();" +
+    " b.click(); return {보임, 안겹침, 오른쪽위:pr.right-r.right<16 && r.top-pr.top<16, 남음:CMP.C.items.map(x=>x.name).join(',')}; })()");
+  const 판엑스 = await js("(async()=>{ await CMP.addPath(" + JSON.stringify(B) + ");" + 준비 + " CMP.view('mix');" +
+    " const 줄=document.querySelectorAll('#cmpLayers .cmpLyRow'); const 단추=줄[0].querySelector('.x');" +
+    " const r={줄:줄.length, 있음:!!단추}; if(단추) 단추.click(); r.남음=CMP.C.items.length; CMP.view('side'); return r; })()");
+  console.log("\n=== ✕ 로 빼기 ===");
+  ok("칸 오른쪽 위에 ✕ 가 마우스를 올리지 않아도 보인다", 엑스.보임 && 엑스.오른쪽위 && 엑스.안겹침);
+  ok("✕ 를 누르면 그 영상만 빠진다", 엑스.남음 === "가", 엑스.남음);
+  ok("겹쳐 볼 때는 [겹친 순서] 판의 줄마다 ✕ 가 있고, 누르면 빠진다", 판엑스.줄 === 2 && 판엑스.있음 && 판엑스.남음 === 1);
 
   /* ---- 6) 닫기 ---- */
   await 누르기("Escape");

@@ -41,7 +41,12 @@ module.exports = function media(ffmpegPath, readErr = 기본readErr) {
           const pm = vm ? vm[2].match(/,\s*((?:yuv|yuvj|rgb|bgr|gbr|gray|nv|p0|ya)[a-z0-9]*)/i) : null;
           const sm = vm ? vm[2].match(/,\s*(\d{2,5})x(\d{2,5})/) : null;
           const fm = vm ? vm[2].match(/([\d.]+)\s*fps/) : null;
+          /* 그림 줄의 속도(kb/s) · 색 꼬리표 "yuv420p(tv, bt709, progressive)" — 비교 영상을 내보낼 때 쓴다 */
+          const km = vm ? vm[2].match(/,\s*(\d+)\s*kb\/s/) : null;
+          const tm = txt.match(/bitrate:\s*(\d+)\s*kb\/s/);
+          const cm = vm ? vm[2].match(/,\s*(?:yuv|yuvj|nv|p0)[a-z0-9]*\(([^)]*)\)/i) : null;
           resolve({
+            vkbps: km ? +km[1] : 0, kbps: tm ? +tm[1] : 0, color: cm ? cm[1] : "",
             format: im ? im[1] : "",
             vcodec: vm ? vm[1].toLowerCase() : "",
             pix: pm ? pm[1].toLowerCase() : "",
